@@ -12,8 +12,8 @@ import { apiRequest } from "@/utils/api";
  * the outgoing image stays visible behind it.
  */
 
-const DURATION = 8000;
-const REVEAL_MS = 1350;
+const DURATION = 5000;
+const REVEAL_MS = 1200;
 
 const FALLBACK_IMAGES = [
     "/api/files/2/download?view=true",
@@ -138,17 +138,20 @@ export default function LabsHero() {
                             }}
                             aria-hidden={i() !== index()}
                         >
+                            {/* The text lives inside the masked wrapper so the
+                                kayak wipe crops image and type together, and the
+                                outgoing slide's text stays visible outside it. */}
                             <div class="labs-hero__media-wrap">
                                 <img class="labs-hero__media" src={src} alt="" draggable={false} />
                                 <div class="labs-hero__gradient" aria-hidden="true" />
-                            </div>
 
-                            <div class="labs-hero__text">
-                                <h2 class="labs-hero__heading">{caption(i()).title}</h2>
-                                <p class="labs-hero__subheading">{caption(i()).subtitle}</p>
-                                <a class="labs-hero__cta" href={caption(i()).href}>
-                                    <span>{caption(i()).cta}</span>
-                                </a>
+                                <div class="labs-hero__text">
+                                    <h2 class="labs-hero__heading">{caption(i()).title}</h2>
+                                    <p class="labs-hero__subheading">{caption(i()).subtitle}</p>
+                                    <a class="labs-hero__cta" href={caption(i()).href}>
+                                        <span>{caption(i()).cta}</span>
+                                    </a>
+                                </div>
                             </div>
                         </div>
                     )}
