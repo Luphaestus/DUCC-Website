@@ -23131,6 +23131,9 @@ html {
   left: 0;
   right: 0;
   width: 100%;
+  /* The base styles centre the nav at <=1024px with left:50% + translateX(-50%).
+     We pin it with left/right, so the leftover translate must be cleared. */
+  transform: none;
   padding-inline: 16px;
 }
 
