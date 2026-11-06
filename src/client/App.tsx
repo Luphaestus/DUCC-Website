@@ -2,7 +2,6 @@ import { ParentProps, onMount, onCleanup, createSignal, Show, ErrorBoundary } fr
 import { useNavigate } from "@solidjs/router";
 import Navbar from "./components/Navbar";
 import Background from "./components/Background";
-import LabsBackdrop from "./components/LabsBackdrop";
 import { currentThemeFamily } from "./utils/theme";
 import NotificationContainer from "./components/NotificationContainer";
 import Footer from "./components/Footer";
@@ -82,8 +81,8 @@ export default function App(props: ParentProps) {
 
   return (
     <>
-      <Show when={currentThemeFamily() === "labs"} fallback={<Background />}>
-        <LabsBackdrop />
+      <Show when={currentThemeFamily() !== "labs"}>
+        <Background />
       </Show>
       <Navbar />
       <main class="container">

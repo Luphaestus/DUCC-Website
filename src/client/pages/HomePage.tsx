@@ -3,6 +3,7 @@ import { apiRequest, clearApiCache } from "@/utils/api";
 import { FaSolidCampground, FaSolidUsers } from 'solid-icons/fa';
 import { MdFillKayaking } from 'solid-icons/md';
 import LabsHero from "@/components/labs/LabsHero";
+import LabsSections from "@/components/labs/LabsSections";
 import { currentThemeFamily } from "@/utils/theme";
 
 export default function HomePage() {
@@ -57,6 +58,10 @@ export default function HomePage() {
     <div id="home-view" class="view">
       <Show when={currentThemeFamily() === "labs"}>
         <LabsHero />
+        <LabsSections
+          maidenCastle={globals()?.maidenCastle}
+          boathouse={globals()?.boathouse}
+        />
       </Show>
       <Show when={currentThemeFamily() !== "labs"}>
       <div class="hero">
@@ -98,6 +103,7 @@ export default function HomePage() {
       </div>
       </Show>
 
+      <Show when={currentThemeFamily() !== "labs"}>
       <div class="liquid-container about-us-section">
         <h1>About Us</h1>
         <div class="about-us-para">
@@ -124,6 +130,7 @@ export default function HomePage() {
           <img src={globals()?.boathouse} alt="Path to boathouse" />
         </div>
       </div>
+      </Show>
     </div >
   );
 }
