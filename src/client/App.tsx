@@ -2,6 +2,8 @@ import { ParentProps, onMount, onCleanup, createSignal, Show, ErrorBoundary } fr
 import { useNavigate } from "@solidjs/router";
 import Navbar from "./components/Navbar";
 import Background from "./components/Background";
+import LabsBackdrop from "./components/LabsBackdrop";
+import { resolveFamily, type ThemeFamily } from "./utils/theme";
 import NotificationContainer from "./components/NotificationContainer";
 import Footer from "./components/Footer";
 import { initUpdates, onUpdate } from "./utils/updates";
@@ -24,6 +26,16 @@ export default function App(props: ParentProps) {
   const { notify } = useNotifications();
   const { user } = useAuth();
   const [isOffline, setIsOffline] = createSignal(!isServerConnected);
+  const [themeFamily, setThemeFamily] = createSignal<ThemeFamily>(resolveFamily());
+
+  onMount(() => {
+    const onThemeChange = (event: Event) => {
+      const detail = (event as CustomEvent).detail as { family?: ThemeFamily } | undefined;
+      setThemeFamily(detail?.family ?? resolveFamily());
+    };
+    window.addEventListener("ducc:themechange", onThemeChange);
+    onCleanup(() => window.removeEventListener("ducc:themechange", onThemeChange));
+  });
 
   // Handle dynamic import errors (common after redeploy)
   window.addEventListener('error', (e) => {
@@ -80,7 +92,9 @@ export default function App(props: ParentProps) {
 
   return (
     <>
-      <Background />
+      <Show when={themeFamily() === "labs"} fallback={<Background />}>
+        <LabsBackdrop />
+      </Show>
       <Navbar />
       <main class="container">
         <Show when={isOffline()}>

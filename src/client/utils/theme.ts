@@ -15,7 +15,7 @@
  * user agent's preference natively.
  */
 
-export type ThemeFamily = "ducc" | "corporate" | "material" | "apple" | "windows";
+export type ThemeFamily = "labs" | "ducc" | "corporate" | "material" | "apple" | "windows";
 export type ThemeChoice = "auto" | ThemeFamily;
 export type ColorSchemeChoice = "auto" | "light" | "dark";
 export type ResolvedScheme = "light" | "dark";
@@ -35,6 +35,11 @@ export const THEME_OPTIONS: ThemeOption[] = [
         value: "auto",
         label: "Match device",
         note: "Material on Android, Apple on iOS and macOS, Fluent on Windows.",
+    },
+    {
+        value: "labs",
+        label: "Labs (default)",
+        note: "Google Labs: cream canvas, pastel aurora, near-black pill actions.",
     },
     {
         value: "ducc",
@@ -71,6 +76,7 @@ export const SCHEME_OPTIONS: Array<{ value: ColorSchemeChoice; label: string }> 
 
 /** Browser chrome colour per family and scheme. */
 const THEME_COLORS: Record<ThemeFamily, Record<ResolvedScheme, string>> = {
+    labs: { light: "#f3efea", dark: "#1a1a1a" },
     ducc: { light: "#6c5ce7", dark: "#6c5ce7" },
     corporate: { light: "#1a73e8", dark: "#202124" },
     material: { light: "#6750a4", dark: "#141218" },
@@ -121,7 +127,7 @@ export function detectPlatformFamily(): ThemeFamily {
 export function getThemeChoice(): ThemeChoice {
     const stored = readStorage(THEME_STORAGE_KEY);
     if (stored && VALID_THEMES.has(stored)) return stored as ThemeChoice;
-    return "auto";
+    return "labs";
 }
 
 export function getSchemeChoice(): ColorSchemeChoice {

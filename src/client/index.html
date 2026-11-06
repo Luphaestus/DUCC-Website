@@ -12,8 +12,9 @@
         (function () {
             try {
                 var root = document.documentElement;
-                var family = localStorage.getItem('ducc.theme');
-                if (!family || family === 'auto') {
+                var stored = localStorage.getItem('ducc.theme');
+                var family = stored || 'labs';
+                if (family === 'auto') {
                     var ua = navigator.userAgent || '';
                     var platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
                     if (/Android/i.test(ua)) family = 'material';
@@ -35,14 +36,14 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;700;800&family=Pirata+One&family=Monoton&family=Roboto+Mono:wght@700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;700;800&family=Pirata+One&family=Monoton&family=Roboto+Mono:wght@700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
     
     <!-- PWA Manifest -->
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#6c5ce7">
+    <meta name="theme-color" content="#f3efea">
     <link rel="apple-touch-icon" href="/images/misc/ducc.png">
 
     <title>DUCC</title>

@@ -75,7 +75,8 @@ snippet.
 
 Every themeable decision lives in `src/theme/`:
 
-- `_families.scss` — token values for each family (`ducc`, `corporate`, `material`, `apple`, `windows`), light and dark.
+- `_families.scss` — token values for each family (`labs`, `ducc`, `corporate`, `material`, `apple`, `windows`), light and dark. `labs` is the default: the Google Labs language (warm cream canvas, pastel aurora, Google Sans, near-black pill actions, 24/32px shapes). `ducc` preserves the club's original purple glassmorphism look.
+- `_labs.scss` — the Labs structural layer: floating pill navigation, hero scale, card and form treatments, tables, modals, footer, motion, and responsive rhythm, all scoped to `[data-theme="labs"]`.
 - `_tokens.scss` — shared scales (spacing, type, motion), legacy aliases, and the `:root[data-theme]` / `[data-color-scheme]` emission.
 - `_pico-bridge.scss` — maps Pico's internal variables onto the tokens so its widgets follow the active scheme.
 - `_base.scss`, `_components.scss` — element-level rules and the theme-switcher styling.
@@ -93,10 +94,12 @@ setThemeChoice("material"); // ducc | corporate | material | apple | windows | a
 setSchemeChoice("dark");    // light | dark | auto
 ```
 
+- The default family is `labs`.
 - `auto` selects a family from the user agent: Material on Android, Apple on iOS/iPadOS/macOS, Fluent on Windows, Corporate elsewhere.
 - `scheme: auto` leaves the attribute unset so `prefers-color-scheme` drives light/dark natively; an explicit scheme sets `data-color-scheme`.
 - Choices persist in `localStorage` (`ducc.theme`, `ducc.scheme`) and are applied before first paint by the inline script in `src/client/index.html`.
 - The picker is rendered in the footer, so it is available on every screen.
+- The Labs family also mounts `src/client/components/LabsBackdrop.tsx`: drifting CSS aurora glows plus a canvas of spring-physics orbs that repel the pointer. It honours `prefers-reduced-motion`, pauses when the tab is hidden, and is not mounted for other families.
 
 ## Deployment
 This is optional and is only intended for deploying to a remote server (It allows local testing, without pushing to the server).

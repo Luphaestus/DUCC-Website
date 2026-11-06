@@ -16942,6 +16942,11 @@ textarea[name=description] {
  * 4/8px shapes, blue accent, hairline borders.
  * ---------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------
+ * LABS — Google Labs design language. Palette sampled from labs.google:
+ * cream canvas #f3efea, near-black ink #323232, mint #48f08b, pink #ffbdf9,
+ * blue #5e9bff, yellow #fcc934. Google Sans with DM Sans as the web fallback.
+ * ---------------------------------------------------------------------- */
+/* -------------------------------------------------------------------------
  * Shared scales — identical across families unless a family overrides them.
  * ---------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------
@@ -16970,6 +16975,67 @@ textarea[name=description] {
   --font-heading: var(--font-family-display);
   --card-bg: var(--color-surface);
   --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 0.5rem;
+  --border-radius-md: 1rem;
+  --border-radius-lg: 1.5rem;
+  --border-radius-xl: 2rem;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: var(--color-good);
+  --color-accent-pink: var(--color-secondary);
+  --color-accent-blue: var(--color-info);
+  --color-accent-yellow: var(--color-warning);
+  --color-accent-mint-soft: var(--color-primary-container);
+  --color-accent-pink-soft: var(--color-primary-container);
+  --color-accent-blue-soft: var(--color-primary-container);
+  --color-accent-yellow-soft: var(--color-primary-container);
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: Inter, system-ui, -apple-system, sans-serif;
+  --font-family-display: Outfit, var(--font-family-sans);
+  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 20px;
+  --liquid-saturation: 180%;
+  --card-hover-lift: -4px;
+  --app-background: transparent;
   --theme: white;
   --theme-opposite: black;
   --color-bg: #ffffff;
@@ -17059,59 +17125,6 @@ textarea[name=description] {
   --pico-ins-color: rgb(28.5, 105.5, 84);
   --pico-ins-color-rgb: 29, 106, 84;
   --pico-border-radius: 1rem;
-  --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
-  --border-radius-xs: 0.25rem;
-  --border-radius-sm: 0.5rem;
-  --border-radius-md: 1rem;
-  --border-radius-lg: 1.5rem;
-  --border-radius-xl: 2rem;
-  --border-radius-pill: 9999px;
-  --border-width: 1px;
-  --border-style: solid;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 2rem;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --line-height-tight: 1.25;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.625;
-  --letter-spacing-tight: -0.01em;
-  --letter-spacing-normal: 0;
-  --letter-spacing-wide: 0.05em;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
-  --duration-slow: 320ms;
-  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --control-height: 3rem;
-  --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
-  --card-hover-scale: 1.1;
-  --font-family-sans: Inter, system-ui, -apple-system, sans-serif;
-  --font-family-display: Outfit, var(--font-family-sans);
-  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-  --pico-font-family: var(--font-family-sans);
-  --pico-font-family-display: var(--font-family-display);
-  --liquid-blur: 20px;
-  --liquid-saturation: 180%;
-  --card-hover-lift: -4px;
-  --app-background: transparent;
   color-scheme: light;
 }
 
@@ -17135,6 +17148,67 @@ textarea[name=description] {
     --font-heading: var(--font-family-display);
     --card-bg: var(--color-surface);
     --theme-opposite-bg: var(--color-text);
+    --space-0: 0;
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+    --border-radius-xs: 0.25rem;
+    --border-radius-sm: 0.5rem;
+    --border-radius-md: 1rem;
+    --border-radius-lg: 1.5rem;
+    --border-radius-xl: 2rem;
+    --border-radius-pill: 9999px;
+    --border-width: 1px;
+    --border-style: solid;
+    --font-size-xs: 0.75rem;
+    --font-size-sm: 0.875rem;
+    --font-size-base: 1rem;
+    --font-size-lg: 1.125rem;
+    --font-size-xl: 1.25rem;
+    --font-size-2xl: 1.5rem;
+    --font-size-3xl: 2rem;
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --line-height-tight: 1.25;
+    --line-height-normal: 1.5;
+    --line-height-relaxed: 1.625;
+    --letter-spacing-tight: -0.01em;
+    --letter-spacing-normal: 0;
+    --letter-spacing-wide: 0.05em;
+    --duration-fast: 120ms;
+    --duration-normal: 200ms;
+    --duration-slow: 320ms;
+    --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+    --color-accent-mint: var(--color-good);
+    --color-accent-pink: var(--color-secondary);
+    --color-accent-blue: var(--color-info);
+    --color-accent-yellow: var(--color-warning);
+    --color-accent-mint-soft: var(--color-primary-container);
+    --color-accent-pink-soft: var(--color-primary-container);
+    --color-accent-blue-soft: var(--color-primary-container);
+    --color-accent-yellow-soft: var(--color-primary-container);
+    --control-height: 3rem;
+    --focus-ring-width: 3px;
+    --focus-ring-offset: 2px;
+    --card-hover-scale: 1.1;
+    --font-family-sans: Inter, system-ui, -apple-system, sans-serif;
+    --font-family-display: Outfit, var(--font-family-sans);
+    --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+    --pico-font-family: var(--font-family-sans);
+    --pico-font-family-display: var(--font-family-display);
+    --liquid-blur: 20px;
+    --liquid-saturation: 180%;
+    --card-hover-lift: -4px;
+    --app-background: transparent;
     --theme: black;
     --theme-opposite: white;
     --color-bg: rgb(19, 22.5, 30.5);
@@ -17224,59 +17298,6 @@ textarea[name=description] {
     --pico-ins-color: #62af9a;
     --pico-ins-color-rgb: 98, 175, 154;
     --pico-border-radius: 1rem;
-    --space-0: 0;
-    --space-1: 0.25rem;
-    --space-2: 0.5rem;
-    --space-3: 0.75rem;
-    --space-4: 1rem;
-    --space-5: 1.25rem;
-    --space-6: 1.5rem;
-    --space-8: 2rem;
-    --space-10: 2.5rem;
-    --space-12: 3rem;
-    --space-16: 4rem;
-    --border-radius-xs: 0.25rem;
-    --border-radius-sm: 0.5rem;
-    --border-radius-md: 1rem;
-    --border-radius-lg: 1.5rem;
-    --border-radius-xl: 2rem;
-    --border-radius-pill: 9999px;
-    --border-width: 1px;
-    --border-style: solid;
-    --font-size-xs: 0.75rem;
-    --font-size-sm: 0.875rem;
-    --font-size-base: 1rem;
-    --font-size-lg: 1.125rem;
-    --font-size-xl: 1.25rem;
-    --font-size-2xl: 1.5rem;
-    --font-size-3xl: 2rem;
-    --font-weight-normal: 400;
-    --font-weight-medium: 500;
-    --font-weight-semibold: 600;
-    --font-weight-bold: 700;
-    --line-height-tight: 1.25;
-    --line-height-normal: 1.5;
-    --line-height-relaxed: 1.625;
-    --letter-spacing-tight: -0.01em;
-    --letter-spacing-normal: 0;
-    --letter-spacing-wide: 0.05em;
-    --duration-fast: 120ms;
-    --duration-normal: 200ms;
-    --duration-slow: 320ms;
-    --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-    --control-height: 3rem;
-    --focus-ring-width: 3px;
-    --focus-ring-offset: 2px;
-    --card-hover-scale: 1.1;
-    --font-family-sans: Inter, system-ui, -apple-system, sans-serif;
-    --font-family-display: Outfit, var(--font-family-sans);
-    --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-    --pico-font-family: var(--font-family-sans);
-    --pico-font-family-display: var(--font-family-display);
-    --liquid-blur: 20px;
-    --liquid-saturation: 180%;
-    --card-hover-lift: -4px;
-    --app-background: transparent;
     color-scheme: dark;
   }
 }
@@ -17305,6 +17326,67 @@ textarea[name=description] {
   --font-heading: var(--font-family-display);
   --card-bg: var(--color-surface);
   --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 0.5rem;
+  --border-radius-md: 1rem;
+  --border-radius-lg: 1.5rem;
+  --border-radius-xl: 2rem;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: var(--color-good);
+  --color-accent-pink: var(--color-secondary);
+  --color-accent-blue: var(--color-info);
+  --color-accent-yellow: var(--color-warning);
+  --color-accent-mint-soft: var(--color-primary-container);
+  --color-accent-pink-soft: var(--color-primary-container);
+  --color-accent-blue-soft: var(--color-primary-container);
+  --color-accent-yellow-soft: var(--color-primary-container);
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: Inter, system-ui, -apple-system, sans-serif;
+  --font-family-display: Outfit, var(--font-family-sans);
+  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 20px;
+  --liquid-saturation: 180%;
+  --card-hover-lift: -4px;
+  --app-background: transparent;
   --theme: white;
   --theme-opposite: black;
   --color-bg: #ffffff;
@@ -17394,59 +17476,6 @@ textarea[name=description] {
   --pico-ins-color: rgb(28.5, 105.5, 84);
   --pico-ins-color-rgb: 29, 106, 84;
   --pico-border-radius: 1rem;
-  --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
-  --border-radius-xs: 0.25rem;
-  --border-radius-sm: 0.5rem;
-  --border-radius-md: 1rem;
-  --border-radius-lg: 1.5rem;
-  --border-radius-xl: 2rem;
-  --border-radius-pill: 9999px;
-  --border-width: 1px;
-  --border-style: solid;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 2rem;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --line-height-tight: 1.25;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.625;
-  --letter-spacing-tight: -0.01em;
-  --letter-spacing-normal: 0;
-  --letter-spacing-wide: 0.05em;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
-  --duration-slow: 320ms;
-  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --control-height: 3rem;
-  --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
-  --card-hover-scale: 1.1;
-  --font-family-sans: Inter, system-ui, -apple-system, sans-serif;
-  --font-family-display: Outfit, var(--font-family-sans);
-  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-  --pico-font-family: var(--font-family-sans);
-  --pico-font-family-display: var(--font-family-display);
-  --liquid-blur: 20px;
-  --liquid-saturation: 180%;
-  --card-hover-lift: -4px;
-  --app-background: transparent;
   color-scheme: light;
 }
 
@@ -17469,6 +17498,67 @@ textarea[name=description] {
   --font-heading: var(--font-family-display);
   --card-bg: var(--color-surface);
   --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 0.5rem;
+  --border-radius-md: 1rem;
+  --border-radius-lg: 1.5rem;
+  --border-radius-xl: 2rem;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: var(--color-good);
+  --color-accent-pink: var(--color-secondary);
+  --color-accent-blue: var(--color-info);
+  --color-accent-yellow: var(--color-warning);
+  --color-accent-mint-soft: var(--color-primary-container);
+  --color-accent-pink-soft: var(--color-primary-container);
+  --color-accent-blue-soft: var(--color-primary-container);
+  --color-accent-yellow-soft: var(--color-primary-container);
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: Inter, system-ui, -apple-system, sans-serif;
+  --font-family-display: Outfit, var(--font-family-sans);
+  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 20px;
+  --liquid-saturation: 180%;
+  --card-hover-lift: -4px;
+  --app-background: transparent;
   --theme: white;
   --theme-opposite: black;
   --color-bg: #ffffff;
@@ -17558,59 +17648,6 @@ textarea[name=description] {
   --pico-ins-color: rgb(28.5, 105.5, 84);
   --pico-ins-color-rgb: 29, 106, 84;
   --pico-border-radius: 1rem;
-  --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
-  --border-radius-xs: 0.25rem;
-  --border-radius-sm: 0.5rem;
-  --border-radius-md: 1rem;
-  --border-radius-lg: 1.5rem;
-  --border-radius-xl: 2rem;
-  --border-radius-pill: 9999px;
-  --border-width: 1px;
-  --border-style: solid;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 2rem;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --line-height-tight: 1.25;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.625;
-  --letter-spacing-tight: -0.01em;
-  --letter-spacing-normal: 0;
-  --letter-spacing-wide: 0.05em;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
-  --duration-slow: 320ms;
-  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --control-height: 3rem;
-  --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
-  --card-hover-scale: 1.1;
-  --font-family-sans: Inter, system-ui, -apple-system, sans-serif;
-  --font-family-display: Outfit, var(--font-family-sans);
-  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-  --pico-font-family: var(--font-family-sans);
-  --pico-font-family-display: var(--font-family-display);
-  --liquid-blur: 20px;
-  --liquid-saturation: 180%;
-  --card-hover-lift: -4px;
-  --app-background: transparent;
   color-scheme: light;
 }
 
@@ -17634,6 +17671,67 @@ textarea[name=description] {
     --font-heading: var(--font-family-display);
     --card-bg: var(--color-surface);
     --theme-opposite-bg: var(--color-text);
+    --space-0: 0;
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+    --border-radius-xs: 0.25rem;
+    --border-radius-sm: 0.5rem;
+    --border-radius-md: 1rem;
+    --border-radius-lg: 1.5rem;
+    --border-radius-xl: 2rem;
+    --border-radius-pill: 9999px;
+    --border-width: 1px;
+    --border-style: solid;
+    --font-size-xs: 0.75rem;
+    --font-size-sm: 0.875rem;
+    --font-size-base: 1rem;
+    --font-size-lg: 1.125rem;
+    --font-size-xl: 1.25rem;
+    --font-size-2xl: 1.5rem;
+    --font-size-3xl: 2rem;
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --line-height-tight: 1.25;
+    --line-height-normal: 1.5;
+    --line-height-relaxed: 1.625;
+    --letter-spacing-tight: -0.01em;
+    --letter-spacing-normal: 0;
+    --letter-spacing-wide: 0.05em;
+    --duration-fast: 120ms;
+    --duration-normal: 200ms;
+    --duration-slow: 320ms;
+    --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+    --color-accent-mint: var(--color-good);
+    --color-accent-pink: var(--color-secondary);
+    --color-accent-blue: var(--color-info);
+    --color-accent-yellow: var(--color-warning);
+    --color-accent-mint-soft: var(--color-primary-container);
+    --color-accent-pink-soft: var(--color-primary-container);
+    --color-accent-blue-soft: var(--color-primary-container);
+    --color-accent-yellow-soft: var(--color-primary-container);
+    --control-height: 3rem;
+    --focus-ring-width: 3px;
+    --focus-ring-offset: 2px;
+    --card-hover-scale: 1.1;
+    --font-family-sans: Inter, system-ui, -apple-system, sans-serif;
+    --font-family-display: Outfit, var(--font-family-sans);
+    --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+    --pico-font-family: var(--font-family-sans);
+    --pico-font-family-display: var(--font-family-display);
+    --liquid-blur: 20px;
+    --liquid-saturation: 180%;
+    --card-hover-lift: -4px;
+    --app-background: transparent;
     --theme: black;
     --theme-opposite: white;
     --color-bg: rgb(19, 22.5, 30.5);
@@ -17723,59 +17821,6 @@ textarea[name=description] {
     --pico-ins-color: #62af9a;
     --pico-ins-color-rgb: 98, 175, 154;
     --pico-border-radius: 1rem;
-    --space-0: 0;
-    --space-1: 0.25rem;
-    --space-2: 0.5rem;
-    --space-3: 0.75rem;
-    --space-4: 1rem;
-    --space-5: 1.25rem;
-    --space-6: 1.5rem;
-    --space-8: 2rem;
-    --space-10: 2.5rem;
-    --space-12: 3rem;
-    --space-16: 4rem;
-    --border-radius-xs: 0.25rem;
-    --border-radius-sm: 0.5rem;
-    --border-radius-md: 1rem;
-    --border-radius-lg: 1.5rem;
-    --border-radius-xl: 2rem;
-    --border-radius-pill: 9999px;
-    --border-width: 1px;
-    --border-style: solid;
-    --font-size-xs: 0.75rem;
-    --font-size-sm: 0.875rem;
-    --font-size-base: 1rem;
-    --font-size-lg: 1.125rem;
-    --font-size-xl: 1.25rem;
-    --font-size-2xl: 1.5rem;
-    --font-size-3xl: 2rem;
-    --font-weight-normal: 400;
-    --font-weight-medium: 500;
-    --font-weight-semibold: 600;
-    --font-weight-bold: 700;
-    --line-height-tight: 1.25;
-    --line-height-normal: 1.5;
-    --line-height-relaxed: 1.625;
-    --letter-spacing-tight: -0.01em;
-    --letter-spacing-normal: 0;
-    --letter-spacing-wide: 0.05em;
-    --duration-fast: 120ms;
-    --duration-normal: 200ms;
-    --duration-slow: 320ms;
-    --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-    --control-height: 3rem;
-    --focus-ring-width: 3px;
-    --focus-ring-offset: 2px;
-    --card-hover-scale: 1.1;
-    --font-family-sans: Inter, system-ui, -apple-system, sans-serif;
-    --font-family-display: Outfit, var(--font-family-sans);
-    --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-    --pico-font-family: var(--font-family-sans);
-    --pico-font-family-display: var(--font-family-display);
-    --liquid-blur: 20px;
-    --liquid-saturation: 180%;
-    --card-hover-lift: -4px;
-    --app-background: transparent;
     color-scheme: dark;
   }
 }
@@ -17798,6 +17843,67 @@ textarea[name=description] {
   --font-heading: var(--font-family-display);
   --card-bg: var(--color-surface);
   --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 0.5rem;
+  --border-radius-md: 1rem;
+  --border-radius-lg: 1.5rem;
+  --border-radius-xl: 2rem;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: var(--color-good);
+  --color-accent-pink: var(--color-secondary);
+  --color-accent-blue: var(--color-info);
+  --color-accent-yellow: var(--color-warning);
+  --color-accent-mint-soft: var(--color-primary-container);
+  --color-accent-pink-soft: var(--color-primary-container);
+  --color-accent-blue-soft: var(--color-primary-container);
+  --color-accent-yellow-soft: var(--color-primary-container);
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: Inter, system-ui, -apple-system, sans-serif;
+  --font-family-display: Outfit, var(--font-family-sans);
+  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 20px;
+  --liquid-saturation: 180%;
+  --card-hover-lift: -4px;
+  --app-background: transparent;
   --theme: black;
   --theme-opposite: white;
   --color-bg: rgb(19, 22.5, 30.5);
@@ -17887,6 +17993,28 @@ textarea[name=description] {
   --pico-ins-color: #62af9a;
   --pico-ins-color-rgb: 98, 175, 154;
   --pico-border-radius: 1rem;
+  color-scheme: dark;
+}
+
+:root[data-theme=labs] {
+  --colour-primary: var(--color-primary);
+  --colour-secondary: var(--color-secondary);
+  --colour-good: var(--color-good);
+  --colour-warning: var(--color-warning);
+  --colour-bad: var(--color-bad);
+  --colour-info: var(--color-info);
+  --colour-good-strong: var(--color-good-strong);
+  --colour-warning-strong: var(--color-warning-strong);
+  --colour-bad-strong: var(--color-bad-strong);
+  --success: var(--color-good);
+  --warning: var(--color-warning);
+  --error: var(--color-bad);
+  --ok: var(--color-info);
+  --primary: var(--color-primary);
+  --border-radius: var(--border-radius-md);
+  --font-heading: var(--font-family-display);
+  --card-bg: var(--color-surface);
+  --theme-opposite-bg: var(--color-text);
   --space-0: 0;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -17899,10 +18027,10 @@ textarea[name=description] {
   --space-12: 3rem;
   --space-16: 4rem;
   --border-radius-xs: 0.25rem;
-  --border-radius-sm: 0.5rem;
-  --border-radius-md: 1rem;
-  --border-radius-lg: 1.5rem;
-  --border-radius-xl: 2rem;
+  --border-radius-sm: 12px;
+  --border-radius-md: 16px;
+  --border-radius-lg: 24px;
+  --border-radius-xl: 32px;
   --border-radius-pill: 9999px;
   --border-width: 1px;
   --border-style: solid;
@@ -17927,19 +18055,637 @@ textarea[name=description] {
   --duration-normal: 200ms;
   --duration-slow: 320ms;
   --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: #48f08b;
+  --color-accent-pink: #ffbdf9;
+  --color-accent-blue: #5e9bff;
+  --color-accent-yellow: #fcc934;
+  --color-accent-mint-soft: #d7f7e3;
+  --color-accent-pink-soft: #ffddfd;
+  --color-accent-blue-soft: #ccdcff;
+  --color-accent-yellow-soft: #ffe28d;
   --control-height: 3rem;
   --focus-ring-width: 3px;
   --focus-ring-offset: 2px;
   --card-hover-scale: 1.1;
-  --font-family-sans: Inter, system-ui, -apple-system, sans-serif;
-  --font-family-display: Outfit, var(--font-family-sans);
-  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-family-sans: Google Sans Text, Google Sans, DM Sans, Inter, system-ui, sans-serif;
+  --font-family-display: Google Sans, Google Sans Display, DM Sans, Inter, system-ui, sans-serif;
+  --font-family-mono: Space Mono, Google Sans Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
   --pico-font-family: var(--font-family-sans);
   --pico-font-family-display: var(--font-family-display);
-  --liquid-blur: 20px;
-  --liquid-saturation: 180%;
-  --card-hover-lift: -4px;
-  --app-background: transparent;
+  --liquid-blur: 0px;
+  --liquid-saturation: 100%;
+  --card-hover-lift: -3px;
+  --app-background: var(--color-bg);
+  --translucent-bg: var(--color-surface);
+  --glass-bg: var(--color-surface);
+  --glass-highlight: transparent;
+  --glass-border: 1px solid var(--color-border);
+  --glass-text-colour: var(--color-text);
+  --glass-texture: transparent;
+  --nav-bg: var(--color-nav-bg);
+  --shadow-glass: var(--shadow-sm);
+  --bg-animation-opacity: 0;
+  --bg-icon-opacity: 0;
+  --theme: white;
+  --theme-opposite: black;
+  --color-bg: #f3efea;
+  --color-bg-rgb: 243, 239, 234;
+  --color-bg-sunken: #e8dfd5;
+  --color-surface: #ffffff;
+  --color-surface-hover: #faf8f5;
+  --color-surface-active: #efe9e2;
+  --color-nav-bg: rgba(243, 239, 234, 0.78);
+  --color-text: #323232;
+  --color-text-rgb: 50, 50, 50;
+  --color-text-secondary: #5f5b57;
+  --color-text-tertiary: #7a746d;
+  --color-text-inverse: #ffffff;
+  --color-border: rgba(50, 50, 50, 0.12);
+  --color-border-strong: rgba(50, 50, 50, 0.24);
+  --color-neutral: #5f5b57;
+  --color-neutral-soft: #ddd3c7;
+  --color-primary: #323232;
+  --color-primary-rgb: 50, 50, 50;
+  --color-primary-hover: #1a1a1a;
+  --color-primary-contrast: #ffffff;
+  --color-primary-container: #e8dfd5;
+  --color-secondary: #5e9bff;
+  --color-secondary-hover: #4a86e8;
+  --color-good: #1e8e3e;
+  --color-good-rgb: 30, 142, 62;
+  --color-good-strong: #146c2e;
+  --color-warning: #f9ab00;
+  --color-warning-rgb: 249, 171, 0;
+  --color-warning-strong: #b06000;
+  --color-bad: #ea4335;
+  --color-bad-rgb: 234, 67, 53;
+  --color-bad-strong: #c5221f;
+  --color-info: #5e9bff;
+  --color-info-rgb: 94, 155, 255;
+  --color-highlight: #fcc934;
+  --color-highlight-rgb: 252, 201, 52;
+  --color-medal-gold: #fcc934;
+  --color-medal-silver: #ddd3c7;
+  --color-medal-bronze: #b9805a;
+  --color-focus-ring: rgba(50, 50, 50, 0.2);
+  --color-selection-bg: rgba(94, 155, 255, 0.26);
+  --color-scrollbar-thumb: rgba(50, 50, 50, 0.18);
+  --color-scrollbar-thumb-hover: rgba(50, 50, 50, 0.32);
+  --shadow-xs: 0 1px 2px rgba(50, 50, 50, 0.04);
+  --shadow-sm: 0 2px 8px rgba(50, 50, 50, 0.05);
+  --shadow-soft: 0 4px 16px rgba(50, 50, 50, 0.06);
+  --shadow-hover: 0 10px 32px rgba(50, 50, 50, 0.1);
+  --shadow-lg: 0 18px 48px rgba(50, 50, 50, 0.12);
+  --shadow-xl: 0 32px 80px rgba(50, 50, 50, 0.16);
+  --table-border: 1px solid rgba(50, 50, 50, 0.1);
+  --table-bg-head: transparent;
+  --table-bg-hover-head: rgba(50, 50, 50, 0.04);
+  --table-bg-body: transparent;
+  --table-bg-hover-body: rgba(50, 50, 50, 0.04);
+  --pico-primary: #323232;
+  --pico-primary-rgb: 50, 50, 50;
+  --pico-primary-hover: #1a1a1a;
+  --pico-primary-focus: rgba(50, 50, 50, 0.2);
+  --pico-primary-inverse: #ffffff;
+  --pico-secondary: #5e9bff;
+  --pico-secondary-rgb: 94, 155, 255;
+  --pico-background-color: #f3efea;
+  --pico-background-color-rgb: 243, 239, 234;
+  --pico-color: #323232;
+  --pico-color-rgb: 50, 50, 50;
+  --pico-contrast: #1a1a1a;
+  --pico-muted-color: #5f5b57;
+  --pico-muted-border-color: rgba(50, 50, 50, 0.14);
+  --pico-card-background-color: #ffffff;
+  --pico-card-border-color: rgba(50, 50, 50, 0.12);
+  --pico-form-element-background-color: #ffffff;
+  --pico-form-element-border-color: rgba(50, 50, 50, 0.16);
+  --pico-form-element-color: #323232;
+  --pico-del-color: #ea4335;
+  --pico-del-color-rgb: 234, 67, 53;
+  --pico-ins-color: #1e8e3e;
+  --pico-ins-color-rgb: 30, 142, 62;
+  --pico-border-radius: 16px;
+  color-scheme: light;
+}
+
+:root[data-theme=labs][data-color-scheme=light] {
+  --colour-primary: var(--color-primary);
+  --colour-secondary: var(--color-secondary);
+  --colour-good: var(--color-good);
+  --colour-warning: var(--color-warning);
+  --colour-bad: var(--color-bad);
+  --colour-info: var(--color-info);
+  --colour-good-strong: var(--color-good-strong);
+  --colour-warning-strong: var(--color-warning-strong);
+  --colour-bad-strong: var(--color-bad-strong);
+  --success: var(--color-good);
+  --warning: var(--color-warning);
+  --error: var(--color-bad);
+  --ok: var(--color-info);
+  --primary: var(--color-primary);
+  --border-radius: var(--border-radius-md);
+  --font-heading: var(--font-family-display);
+  --card-bg: var(--color-surface);
+  --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 12px;
+  --border-radius-md: 16px;
+  --border-radius-lg: 24px;
+  --border-radius-xl: 32px;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: #48f08b;
+  --color-accent-pink: #ffbdf9;
+  --color-accent-blue: #5e9bff;
+  --color-accent-yellow: #fcc934;
+  --color-accent-mint-soft: #d7f7e3;
+  --color-accent-pink-soft: #ffddfd;
+  --color-accent-blue-soft: #ccdcff;
+  --color-accent-yellow-soft: #ffe28d;
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: Google Sans Text, Google Sans, DM Sans, Inter, system-ui, sans-serif;
+  --font-family-display: Google Sans, Google Sans Display, DM Sans, Inter, system-ui, sans-serif;
+  --font-family-mono: Space Mono, Google Sans Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 0px;
+  --liquid-saturation: 100%;
+  --card-hover-lift: -3px;
+  --app-background: var(--color-bg);
+  --translucent-bg: var(--color-surface);
+  --glass-bg: var(--color-surface);
+  --glass-highlight: transparent;
+  --glass-border: 1px solid var(--color-border);
+  --glass-text-colour: var(--color-text);
+  --glass-texture: transparent;
+  --nav-bg: var(--color-nav-bg);
+  --shadow-glass: var(--shadow-sm);
+  --bg-animation-opacity: 0;
+  --bg-icon-opacity: 0;
+  --theme: white;
+  --theme-opposite: black;
+  --color-bg: #f3efea;
+  --color-bg-rgb: 243, 239, 234;
+  --color-bg-sunken: #e8dfd5;
+  --color-surface: #ffffff;
+  --color-surface-hover: #faf8f5;
+  --color-surface-active: #efe9e2;
+  --color-nav-bg: rgba(243, 239, 234, 0.78);
+  --color-text: #323232;
+  --color-text-rgb: 50, 50, 50;
+  --color-text-secondary: #5f5b57;
+  --color-text-tertiary: #7a746d;
+  --color-text-inverse: #ffffff;
+  --color-border: rgba(50, 50, 50, 0.12);
+  --color-border-strong: rgba(50, 50, 50, 0.24);
+  --color-neutral: #5f5b57;
+  --color-neutral-soft: #ddd3c7;
+  --color-primary: #323232;
+  --color-primary-rgb: 50, 50, 50;
+  --color-primary-hover: #1a1a1a;
+  --color-primary-contrast: #ffffff;
+  --color-primary-container: #e8dfd5;
+  --color-secondary: #5e9bff;
+  --color-secondary-hover: #4a86e8;
+  --color-good: #1e8e3e;
+  --color-good-rgb: 30, 142, 62;
+  --color-good-strong: #146c2e;
+  --color-warning: #f9ab00;
+  --color-warning-rgb: 249, 171, 0;
+  --color-warning-strong: #b06000;
+  --color-bad: #ea4335;
+  --color-bad-rgb: 234, 67, 53;
+  --color-bad-strong: #c5221f;
+  --color-info: #5e9bff;
+  --color-info-rgb: 94, 155, 255;
+  --color-highlight: #fcc934;
+  --color-highlight-rgb: 252, 201, 52;
+  --color-medal-gold: #fcc934;
+  --color-medal-silver: #ddd3c7;
+  --color-medal-bronze: #b9805a;
+  --color-focus-ring: rgba(50, 50, 50, 0.2);
+  --color-selection-bg: rgba(94, 155, 255, 0.26);
+  --color-scrollbar-thumb: rgba(50, 50, 50, 0.18);
+  --color-scrollbar-thumb-hover: rgba(50, 50, 50, 0.32);
+  --shadow-xs: 0 1px 2px rgba(50, 50, 50, 0.04);
+  --shadow-sm: 0 2px 8px rgba(50, 50, 50, 0.05);
+  --shadow-soft: 0 4px 16px rgba(50, 50, 50, 0.06);
+  --shadow-hover: 0 10px 32px rgba(50, 50, 50, 0.1);
+  --shadow-lg: 0 18px 48px rgba(50, 50, 50, 0.12);
+  --shadow-xl: 0 32px 80px rgba(50, 50, 50, 0.16);
+  --table-border: 1px solid rgba(50, 50, 50, 0.1);
+  --table-bg-head: transparent;
+  --table-bg-hover-head: rgba(50, 50, 50, 0.04);
+  --table-bg-body: transparent;
+  --table-bg-hover-body: rgba(50, 50, 50, 0.04);
+  --pico-primary: #323232;
+  --pico-primary-rgb: 50, 50, 50;
+  --pico-primary-hover: #1a1a1a;
+  --pico-primary-focus: rgba(50, 50, 50, 0.2);
+  --pico-primary-inverse: #ffffff;
+  --pico-secondary: #5e9bff;
+  --pico-secondary-rgb: 94, 155, 255;
+  --pico-background-color: #f3efea;
+  --pico-background-color-rgb: 243, 239, 234;
+  --pico-color: #323232;
+  --pico-color-rgb: 50, 50, 50;
+  --pico-contrast: #1a1a1a;
+  --pico-muted-color: #5f5b57;
+  --pico-muted-border-color: rgba(50, 50, 50, 0.14);
+  --pico-card-background-color: #ffffff;
+  --pico-card-border-color: rgba(50, 50, 50, 0.12);
+  --pico-form-element-background-color: #ffffff;
+  --pico-form-element-border-color: rgba(50, 50, 50, 0.16);
+  --pico-form-element-color: #323232;
+  --pico-del-color: #ea4335;
+  --pico-del-color-rgb: 234, 67, 53;
+  --pico-ins-color: #1e8e3e;
+  --pico-ins-color-rgb: 30, 142, 62;
+  --pico-border-radius: 16px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme=labs]:not([data-color-scheme=light]) {
+    --colour-primary: var(--color-primary);
+    --colour-secondary: var(--color-secondary);
+    --colour-good: var(--color-good);
+    --colour-warning: var(--color-warning);
+    --colour-bad: var(--color-bad);
+    --colour-info: var(--color-info);
+    --colour-good-strong: var(--color-good-strong);
+    --colour-warning-strong: var(--color-warning-strong);
+    --colour-bad-strong: var(--color-bad-strong);
+    --success: var(--color-good);
+    --warning: var(--color-warning);
+    --error: var(--color-bad);
+    --ok: var(--color-info);
+    --primary: var(--color-primary);
+    --border-radius: var(--border-radius-md);
+    --font-heading: var(--font-family-display);
+    --card-bg: var(--color-surface);
+    --theme-opposite-bg: var(--color-text);
+    --space-0: 0;
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+    --border-radius-xs: 0.25rem;
+    --border-radius-sm: 12px;
+    --border-radius-md: 16px;
+    --border-radius-lg: 24px;
+    --border-radius-xl: 32px;
+    --border-radius-pill: 9999px;
+    --border-width: 1px;
+    --border-style: solid;
+    --font-size-xs: 0.75rem;
+    --font-size-sm: 0.875rem;
+    --font-size-base: 1rem;
+    --font-size-lg: 1.125rem;
+    --font-size-xl: 1.25rem;
+    --font-size-2xl: 1.5rem;
+    --font-size-3xl: 2rem;
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --line-height-tight: 1.25;
+    --line-height-normal: 1.5;
+    --line-height-relaxed: 1.625;
+    --letter-spacing-tight: -0.01em;
+    --letter-spacing-normal: 0;
+    --letter-spacing-wide: 0.05em;
+    --duration-fast: 120ms;
+    --duration-normal: 200ms;
+    --duration-slow: 320ms;
+    --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+    --color-accent-mint: #48f08b;
+    --color-accent-pink: #ffbdf9;
+    --color-accent-blue: #5e9bff;
+    --color-accent-yellow: #fcc934;
+    --color-accent-mint-soft: #16311f;
+    --color-accent-pink-soft: #331f33;
+    --color-accent-blue-soft: #1b2740;
+    --color-accent-yellow-soft: #3a2f0f;
+    --control-height: 3rem;
+    --focus-ring-width: 3px;
+    --focus-ring-offset: 2px;
+    --card-hover-scale: 1.1;
+    --font-family-sans: Google Sans Text, Google Sans, DM Sans, Inter, system-ui, sans-serif;
+    --font-family-display: Google Sans, Google Sans Display, DM Sans, Inter, system-ui, sans-serif;
+    --font-family-mono: Space Mono, Google Sans Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+    --pico-font-family: var(--font-family-sans);
+    --pico-font-family-display: var(--font-family-display);
+    --liquid-blur: 0px;
+    --liquid-saturation: 100%;
+    --card-hover-lift: -3px;
+    --app-background: var(--color-bg);
+    --translucent-bg: var(--color-surface);
+    --glass-bg: var(--color-surface);
+    --glass-highlight: transparent;
+    --glass-border: 1px solid var(--color-border);
+    --glass-text-colour: var(--color-text);
+    --glass-texture: transparent;
+    --nav-bg: var(--color-nav-bg);
+    --shadow-glass: var(--shadow-sm);
+    --bg-animation-opacity: 0;
+    --bg-icon-opacity: 0;
+    --theme: black;
+    --theme-opposite: white;
+    --color-bg: #1a1a1a;
+    --color-bg-rgb: 26, 26, 26;
+    --color-bg-sunken: #131313;
+    --color-surface: #232323;
+    --color-surface-hover: #2b2b2b;
+    --color-surface-active: #333333;
+    --color-nav-bg: rgba(26, 26, 26, 0.78);
+    --color-text: #f3efea;
+    --color-text-rgb: 243, 239, 234;
+    --color-text-secondary: #c7c1b8;
+    --color-text-tertiary: #9a948b;
+    --color-text-inverse: #1a1a1a;
+    --color-border: rgba(243, 239, 234, 0.12);
+    --color-border-strong: rgba(243, 239, 234, 0.24);
+    --color-neutral: #c7c1b8;
+    --color-neutral-soft: #4e4e4e;
+    --color-primary: #f3efea;
+    --color-primary-rgb: 243, 239, 234;
+    --color-primary-hover: #ffffff;
+    --color-primary-contrast: #1a1a1a;
+    --color-primary-container: #2f2f2f;
+    --color-secondary: #5e9bff;
+    --color-secondary-hover: #7fb0ff;
+    --color-good: #48f08b;
+    --color-good-rgb: 72, 240, 139;
+    --color-good-strong: #7ef5ae;
+    --color-warning: #fcc934;
+    --color-warning-rgb: 252, 201, 52;
+    --color-warning-strong: #ffe28d;
+    --color-bad: #ff8b80;
+    --color-bad-rgb: 255, 139, 128;
+    --color-bad-strong: #ffb4ab;
+    --color-info: #5e9bff;
+    --color-info-rgb: 94, 155, 255;
+    --color-highlight: #fcc934;
+    --color-highlight-rgb: 252, 201, 52;
+    --color-medal-gold: #fcc934;
+    --color-medal-silver: #c7c1b8;
+    --color-medal-bronze: #d3a17a;
+    --color-focus-ring: rgba(243, 239, 234, 0.28);
+    --color-selection-bg: rgba(94, 155, 255, 0.32);
+    --color-scrollbar-thumb: rgba(243, 239, 234, 0.16);
+    --color-scrollbar-thumb-hover: rgba(243, 239, 234, 0.3);
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.45);
+    --shadow-soft: 0 4px 16px rgba(0, 0, 0, 0.5);
+    --shadow-hover: 0 10px 32px rgba(0, 0, 0, 0.55);
+    --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.6);
+    --shadow-xl: 0 32px 80px rgba(0, 0, 0, 0.65);
+    --table-border: 1px solid rgba(243, 239, 234, 0.1);
+    --table-bg-head: transparent;
+    --table-bg-hover-head: rgba(243, 239, 234, 0.06);
+    --table-bg-body: transparent;
+    --table-bg-hover-body: rgba(243, 239, 234, 0.06);
+    --pico-primary: #f3efea;
+    --pico-primary-rgb: 243, 239, 234;
+    --pico-primary-hover: #ffffff;
+    --pico-primary-focus: rgba(243, 239, 234, 0.28);
+    --pico-primary-inverse: #1a1a1a;
+    --pico-secondary: #5e9bff;
+    --pico-secondary-rgb: 94, 155, 255;
+    --pico-background-color: #1a1a1a;
+    --pico-background-color-rgb: 26, 26, 26;
+    --pico-color: #f3efea;
+    --pico-color-rgb: 243, 239, 234;
+    --pico-contrast: #ffffff;
+    --pico-muted-color: #c7c1b8;
+    --pico-muted-border-color: rgba(243, 239, 234, 0.16);
+    --pico-card-background-color: #232323;
+    --pico-card-border-color: rgba(243, 239, 234, 0.12);
+    --pico-form-element-background-color: #232323;
+    --pico-form-element-border-color: rgba(243, 239, 234, 0.2);
+    --pico-form-element-color: #f3efea;
+    --pico-del-color: #ff8b80;
+    --pico-del-color-rgb: 255, 139, 128;
+    --pico-ins-color: #48f08b;
+    --pico-ins-color-rgb: 72, 240, 139;
+    --pico-border-radius: 16px;
+    color-scheme: dark;
+  }
+}
+:root[data-theme=labs][data-color-scheme=dark] {
+  --colour-primary: var(--color-primary);
+  --colour-secondary: var(--color-secondary);
+  --colour-good: var(--color-good);
+  --colour-warning: var(--color-warning);
+  --colour-bad: var(--color-bad);
+  --colour-info: var(--color-info);
+  --colour-good-strong: var(--color-good-strong);
+  --colour-warning-strong: var(--color-warning-strong);
+  --colour-bad-strong: var(--color-bad-strong);
+  --success: var(--color-good);
+  --warning: var(--color-warning);
+  --error: var(--color-bad);
+  --ok: var(--color-info);
+  --primary: var(--color-primary);
+  --border-radius: var(--border-radius-md);
+  --font-heading: var(--font-family-display);
+  --card-bg: var(--color-surface);
+  --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 12px;
+  --border-radius-md: 16px;
+  --border-radius-lg: 24px;
+  --border-radius-xl: 32px;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: #48f08b;
+  --color-accent-pink: #ffbdf9;
+  --color-accent-blue: #5e9bff;
+  --color-accent-yellow: #fcc934;
+  --color-accent-mint-soft: #16311f;
+  --color-accent-pink-soft: #331f33;
+  --color-accent-blue-soft: #1b2740;
+  --color-accent-yellow-soft: #3a2f0f;
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: Google Sans Text, Google Sans, DM Sans, Inter, system-ui, sans-serif;
+  --font-family-display: Google Sans, Google Sans Display, DM Sans, Inter, system-ui, sans-serif;
+  --font-family-mono: Space Mono, Google Sans Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 0px;
+  --liquid-saturation: 100%;
+  --card-hover-lift: -3px;
+  --app-background: var(--color-bg);
+  --translucent-bg: var(--color-surface);
+  --glass-bg: var(--color-surface);
+  --glass-highlight: transparent;
+  --glass-border: 1px solid var(--color-border);
+  --glass-text-colour: var(--color-text);
+  --glass-texture: transparent;
+  --nav-bg: var(--color-nav-bg);
+  --shadow-glass: var(--shadow-sm);
+  --bg-animation-opacity: 0;
+  --bg-icon-opacity: 0;
+  --theme: black;
+  --theme-opposite: white;
+  --color-bg: #1a1a1a;
+  --color-bg-rgb: 26, 26, 26;
+  --color-bg-sunken: #131313;
+  --color-surface: #232323;
+  --color-surface-hover: #2b2b2b;
+  --color-surface-active: #333333;
+  --color-nav-bg: rgba(26, 26, 26, 0.78);
+  --color-text: #f3efea;
+  --color-text-rgb: 243, 239, 234;
+  --color-text-secondary: #c7c1b8;
+  --color-text-tertiary: #9a948b;
+  --color-text-inverse: #1a1a1a;
+  --color-border: rgba(243, 239, 234, 0.12);
+  --color-border-strong: rgba(243, 239, 234, 0.24);
+  --color-neutral: #c7c1b8;
+  --color-neutral-soft: #4e4e4e;
+  --color-primary: #f3efea;
+  --color-primary-rgb: 243, 239, 234;
+  --color-primary-hover: #ffffff;
+  --color-primary-contrast: #1a1a1a;
+  --color-primary-container: #2f2f2f;
+  --color-secondary: #5e9bff;
+  --color-secondary-hover: #7fb0ff;
+  --color-good: #48f08b;
+  --color-good-rgb: 72, 240, 139;
+  --color-good-strong: #7ef5ae;
+  --color-warning: #fcc934;
+  --color-warning-rgb: 252, 201, 52;
+  --color-warning-strong: #ffe28d;
+  --color-bad: #ff8b80;
+  --color-bad-rgb: 255, 139, 128;
+  --color-bad-strong: #ffb4ab;
+  --color-info: #5e9bff;
+  --color-info-rgb: 94, 155, 255;
+  --color-highlight: #fcc934;
+  --color-highlight-rgb: 252, 201, 52;
+  --color-medal-gold: #fcc934;
+  --color-medal-silver: #c7c1b8;
+  --color-medal-bronze: #d3a17a;
+  --color-focus-ring: rgba(243, 239, 234, 0.28);
+  --color-selection-bg: rgba(94, 155, 255, 0.32);
+  --color-scrollbar-thumb: rgba(243, 239, 234, 0.16);
+  --color-scrollbar-thumb-hover: rgba(243, 239, 234, 0.3);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --shadow-soft: 0 4px 16px rgba(0, 0, 0, 0.5);
+  --shadow-hover: 0 10px 32px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.6);
+  --shadow-xl: 0 32px 80px rgba(0, 0, 0, 0.65);
+  --table-border: 1px solid rgba(243, 239, 234, 0.1);
+  --table-bg-head: transparent;
+  --table-bg-hover-head: rgba(243, 239, 234, 0.06);
+  --table-bg-body: transparent;
+  --table-bg-hover-body: rgba(243, 239, 234, 0.06);
+  --pico-primary: #f3efea;
+  --pico-primary-rgb: 243, 239, 234;
+  --pico-primary-hover: #ffffff;
+  --pico-primary-focus: rgba(243, 239, 234, 0.28);
+  --pico-primary-inverse: #1a1a1a;
+  --pico-secondary: #5e9bff;
+  --pico-secondary-rgb: 94, 155, 255;
+  --pico-background-color: #1a1a1a;
+  --pico-background-color-rgb: 26, 26, 26;
+  --pico-color: #f3efea;
+  --pico-color-rgb: 243, 239, 234;
+  --pico-contrast: #ffffff;
+  --pico-muted-color: #c7c1b8;
+  --pico-muted-border-color: rgba(243, 239, 234, 0.16);
+  --pico-card-background-color: #232323;
+  --pico-card-border-color: rgba(243, 239, 234, 0.12);
+  --pico-form-element-background-color: #232323;
+  --pico-form-element-border-color: rgba(243, 239, 234, 0.2);
+  --pico-form-element-color: #f3efea;
+  --pico-del-color: #ff8b80;
+  --pico-del-color-rgb: 255, 139, 128;
+  --pico-ins-color: #48f08b;
+  --pico-ins-color-rgb: 72, 240, 139;
+  --pico-border-radius: 16px;
   color-scheme: dark;
 }
 
@@ -17962,6 +18708,77 @@ textarea[name=description] {
   --font-heading: var(--font-family-display);
   --card-bg: var(--color-surface);
   --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 6px;
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+  --border-radius-xl: 2rem;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: var(--color-good);
+  --color-accent-pink: var(--color-secondary);
+  --color-accent-blue: var(--color-info);
+  --color-accent-yellow: var(--color-warning);
+  --color-accent-mint-soft: var(--color-primary-container);
+  --color-accent-pink-soft: var(--color-primary-container);
+  --color-accent-blue-soft: var(--color-primary-container);
+  --color-accent-yellow-soft: var(--color-primary-container);
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
+  --font-family-display: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
+  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 0px;
+  --liquid-saturation: 100%;
+  --card-hover-lift: 0px;
+  --app-background: var(--color-bg);
+  --translucent-bg: var(--color-surface);
+  --glass-bg: var(--color-surface);
+  --glass-highlight: transparent;
+  --glass-border: 1px solid var(--color-border);
+  --glass-text-colour: var(--color-text);
+  --glass-texture: transparent;
+  --nav-bg: var(--color-nav-bg);
+  --shadow-glass: var(--shadow-sm);
+  --bg-animation-opacity: 0;
+  --bg-icon-opacity: 0;
   --theme: white;
   --theme-opposite: black;
   --color-bg: #ffffff;
@@ -18042,69 +18859,6 @@ textarea[name=description] {
   --pico-ins-color: #188038;
   --pico-ins-color-rgb: 24, 128, 56;
   --pico-border-radius: 8px;
-  --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
-  --border-radius-xs: 0.25rem;
-  --border-radius-sm: 6px;
-  --border-radius-md: 8px;
-  --border-radius-lg: 12px;
-  --border-radius-xl: 2rem;
-  --border-radius-pill: 9999px;
-  --border-width: 1px;
-  --border-style: solid;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 2rem;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --line-height-tight: 1.25;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.625;
-  --letter-spacing-tight: -0.01em;
-  --letter-spacing-normal: 0;
-  --letter-spacing-wide: 0.05em;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
-  --duration-slow: 320ms;
-  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --control-height: 3rem;
-  --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
-  --card-hover-scale: 1.1;
-  --font-family-sans: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
-  --font-family-display: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
-  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-  --pico-font-family: var(--font-family-sans);
-  --pico-font-family-display: var(--font-family-display);
-  --liquid-blur: 0px;
-  --liquid-saturation: 100%;
-  --card-hover-lift: 0px;
-  --app-background: var(--color-bg);
-  --translucent-bg: var(--color-surface);
-  --glass-bg: var(--color-surface);
-  --glass-highlight: transparent;
-  --glass-border: 1px solid var(--color-border);
-  --glass-text-colour: var(--color-text);
-  --glass-texture: transparent;
-  --nav-bg: var(--color-nav-bg);
-  --shadow-glass: var(--shadow-sm);
-  --bg-animation-opacity: 0;
-  --bg-icon-opacity: 0;
   color-scheme: light;
 }
 
@@ -18127,6 +18881,77 @@ textarea[name=description] {
   --font-heading: var(--font-family-display);
   --card-bg: var(--color-surface);
   --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 6px;
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+  --border-radius-xl: 2rem;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: var(--color-good);
+  --color-accent-pink: var(--color-secondary);
+  --color-accent-blue: var(--color-info);
+  --color-accent-yellow: var(--color-warning);
+  --color-accent-mint-soft: var(--color-primary-container);
+  --color-accent-pink-soft: var(--color-primary-container);
+  --color-accent-blue-soft: var(--color-primary-container);
+  --color-accent-yellow-soft: var(--color-primary-container);
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
+  --font-family-display: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
+  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 0px;
+  --liquid-saturation: 100%;
+  --card-hover-lift: 0px;
+  --app-background: var(--color-bg);
+  --translucent-bg: var(--color-surface);
+  --glass-bg: var(--color-surface);
+  --glass-highlight: transparent;
+  --glass-border: 1px solid var(--color-border);
+  --glass-text-colour: var(--color-text);
+  --glass-texture: transparent;
+  --nav-bg: var(--color-nav-bg);
+  --shadow-glass: var(--shadow-sm);
+  --bg-animation-opacity: 0;
+  --bg-icon-opacity: 0;
   --theme: white;
   --theme-opposite: black;
   --color-bg: #ffffff;
@@ -18207,69 +19032,6 @@ textarea[name=description] {
   --pico-ins-color: #188038;
   --pico-ins-color-rgb: 24, 128, 56;
   --pico-border-radius: 8px;
-  --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
-  --border-radius-xs: 0.25rem;
-  --border-radius-sm: 6px;
-  --border-radius-md: 8px;
-  --border-radius-lg: 12px;
-  --border-radius-xl: 2rem;
-  --border-radius-pill: 9999px;
-  --border-width: 1px;
-  --border-style: solid;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 2rem;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --line-height-tight: 1.25;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.625;
-  --letter-spacing-tight: -0.01em;
-  --letter-spacing-normal: 0;
-  --letter-spacing-wide: 0.05em;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
-  --duration-slow: 320ms;
-  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --control-height: 3rem;
-  --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
-  --card-hover-scale: 1.1;
-  --font-family-sans: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
-  --font-family-display: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
-  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-  --pico-font-family: var(--font-family-sans);
-  --pico-font-family-display: var(--font-family-display);
-  --liquid-blur: 0px;
-  --liquid-saturation: 100%;
-  --card-hover-lift: 0px;
-  --app-background: var(--color-bg);
-  --translucent-bg: var(--color-surface);
-  --glass-bg: var(--color-surface);
-  --glass-highlight: transparent;
-  --glass-border: 1px solid var(--color-border);
-  --glass-text-colour: var(--color-text);
-  --glass-texture: transparent;
-  --nav-bg: var(--color-nav-bg);
-  --shadow-glass: var(--shadow-sm);
-  --bg-animation-opacity: 0;
-  --bg-icon-opacity: 0;
   color-scheme: light;
 }
 
@@ -18293,6 +19055,77 @@ textarea[name=description] {
     --font-heading: var(--font-family-display);
     --card-bg: var(--color-surface);
     --theme-opposite-bg: var(--color-text);
+    --space-0: 0;
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+    --border-radius-xs: 0.25rem;
+    --border-radius-sm: 6px;
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+    --border-radius-xl: 2rem;
+    --border-radius-pill: 9999px;
+    --border-width: 1px;
+    --border-style: solid;
+    --font-size-xs: 0.75rem;
+    --font-size-sm: 0.875rem;
+    --font-size-base: 1rem;
+    --font-size-lg: 1.125rem;
+    --font-size-xl: 1.25rem;
+    --font-size-2xl: 1.5rem;
+    --font-size-3xl: 2rem;
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --line-height-tight: 1.25;
+    --line-height-normal: 1.5;
+    --line-height-relaxed: 1.625;
+    --letter-spacing-tight: -0.01em;
+    --letter-spacing-normal: 0;
+    --letter-spacing-wide: 0.05em;
+    --duration-fast: 120ms;
+    --duration-normal: 200ms;
+    --duration-slow: 320ms;
+    --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+    --color-accent-mint: var(--color-good);
+    --color-accent-pink: var(--color-secondary);
+    --color-accent-blue: var(--color-info);
+    --color-accent-yellow: var(--color-warning);
+    --color-accent-mint-soft: var(--color-primary-container);
+    --color-accent-pink-soft: var(--color-primary-container);
+    --color-accent-blue-soft: var(--color-primary-container);
+    --color-accent-yellow-soft: var(--color-primary-container);
+    --control-height: 3rem;
+    --focus-ring-width: 3px;
+    --focus-ring-offset: 2px;
+    --card-hover-scale: 1.1;
+    --font-family-sans: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
+    --font-family-display: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
+    --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+    --pico-font-family: var(--font-family-sans);
+    --pico-font-family-display: var(--font-family-display);
+    --liquid-blur: 0px;
+    --liquid-saturation: 100%;
+    --card-hover-lift: 0px;
+    --app-background: var(--color-bg);
+    --translucent-bg: var(--color-surface);
+    --glass-bg: var(--color-surface);
+    --glass-highlight: transparent;
+    --glass-border: 1px solid var(--color-border);
+    --glass-text-colour: var(--color-text);
+    --glass-texture: transparent;
+    --nav-bg: var(--color-nav-bg);
+    --shadow-glass: var(--shadow-sm);
+    --bg-animation-opacity: 0;
+    --bg-icon-opacity: 0;
     --theme: black;
     --theme-opposite: white;
     --color-bg: #202124;
@@ -18373,69 +19206,6 @@ textarea[name=description] {
     --pico-ins-color: #81c995;
     --pico-ins-color-rgb: 129, 201, 149;
     --pico-border-radius: 8px;
-    --space-0: 0;
-    --space-1: 0.25rem;
-    --space-2: 0.5rem;
-    --space-3: 0.75rem;
-    --space-4: 1rem;
-    --space-5: 1.25rem;
-    --space-6: 1.5rem;
-    --space-8: 2rem;
-    --space-10: 2.5rem;
-    --space-12: 3rem;
-    --space-16: 4rem;
-    --border-radius-xs: 0.25rem;
-    --border-radius-sm: 6px;
-    --border-radius-md: 8px;
-    --border-radius-lg: 12px;
-    --border-radius-xl: 2rem;
-    --border-radius-pill: 9999px;
-    --border-width: 1px;
-    --border-style: solid;
-    --font-size-xs: 0.75rem;
-    --font-size-sm: 0.875rem;
-    --font-size-base: 1rem;
-    --font-size-lg: 1.125rem;
-    --font-size-xl: 1.25rem;
-    --font-size-2xl: 1.5rem;
-    --font-size-3xl: 2rem;
-    --font-weight-normal: 400;
-    --font-weight-medium: 500;
-    --font-weight-semibold: 600;
-    --font-weight-bold: 700;
-    --line-height-tight: 1.25;
-    --line-height-normal: 1.5;
-    --line-height-relaxed: 1.625;
-    --letter-spacing-tight: -0.01em;
-    --letter-spacing-normal: 0;
-    --letter-spacing-wide: 0.05em;
-    --duration-fast: 120ms;
-    --duration-normal: 200ms;
-    --duration-slow: 320ms;
-    --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-    --control-height: 3rem;
-    --focus-ring-width: 3px;
-    --focus-ring-offset: 2px;
-    --card-hover-scale: 1.1;
-    --font-family-sans: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
-    --font-family-display: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
-    --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-    --pico-font-family: var(--font-family-sans);
-    --pico-font-family-display: var(--font-family-display);
-    --liquid-blur: 0px;
-    --liquid-saturation: 100%;
-    --card-hover-lift: 0px;
-    --app-background: var(--color-bg);
-    --translucent-bg: var(--color-surface);
-    --glass-bg: var(--color-surface);
-    --glass-highlight: transparent;
-    --glass-border: 1px solid var(--color-border);
-    --glass-text-colour: var(--color-text);
-    --glass-texture: transparent;
-    --nav-bg: var(--color-nav-bg);
-    --shadow-glass: var(--shadow-sm);
-    --bg-animation-opacity: 0;
-    --bg-icon-opacity: 0;
     color-scheme: dark;
   }
 }
@@ -18458,6 +19228,77 @@ textarea[name=description] {
   --font-heading: var(--font-family-display);
   --card-bg: var(--color-surface);
   --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 6px;
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+  --border-radius-xl: 2rem;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: var(--color-good);
+  --color-accent-pink: var(--color-secondary);
+  --color-accent-blue: var(--color-info);
+  --color-accent-yellow: var(--color-warning);
+  --color-accent-mint-soft: var(--color-primary-container);
+  --color-accent-pink-soft: var(--color-primary-container);
+  --color-accent-blue-soft: var(--color-primary-container);
+  --color-accent-yellow-soft: var(--color-primary-container);
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
+  --font-family-display: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
+  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 0px;
+  --liquid-saturation: 100%;
+  --card-hover-lift: 0px;
+  --app-background: var(--color-bg);
+  --translucent-bg: var(--color-surface);
+  --glass-bg: var(--color-surface);
+  --glass-highlight: transparent;
+  --glass-border: 1px solid var(--color-border);
+  --glass-text-colour: var(--color-text);
+  --glass-texture: transparent;
+  --nav-bg: var(--color-nav-bg);
+  --shadow-glass: var(--shadow-sm);
+  --bg-animation-opacity: 0;
+  --bg-icon-opacity: 0;
   --theme: black;
   --theme-opposite: white;
   --color-bg: #202124;
@@ -18538,69 +19379,6 @@ textarea[name=description] {
   --pico-ins-color: #81c995;
   --pico-ins-color-rgb: 129, 201, 149;
   --pico-border-radius: 8px;
-  --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
-  --border-radius-xs: 0.25rem;
-  --border-radius-sm: 6px;
-  --border-radius-md: 8px;
-  --border-radius-lg: 12px;
-  --border-radius-xl: 2rem;
-  --border-radius-pill: 9999px;
-  --border-width: 1px;
-  --border-style: solid;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 2rem;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --line-height-tight: 1.25;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.625;
-  --letter-spacing-tight: -0.01em;
-  --letter-spacing-normal: 0;
-  --letter-spacing-wide: 0.05em;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
-  --duration-slow: 320ms;
-  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --control-height: 3rem;
-  --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
-  --card-hover-scale: 1.1;
-  --font-family-sans: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
-  --font-family-display: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
-  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-  --pico-font-family: var(--font-family-sans);
-  --pico-font-family-display: var(--font-family-display);
-  --liquid-blur: 0px;
-  --liquid-saturation: 100%;
-  --card-hover-lift: 0px;
-  --app-background: var(--color-bg);
-  --translucent-bg: var(--color-surface);
-  --glass-bg: var(--color-surface);
-  --glass-highlight: transparent;
-  --glass-border: 1px solid var(--color-border);
-  --glass-text-colour: var(--color-text);
-  --glass-texture: transparent;
-  --nav-bg: var(--color-nav-bg);
-  --shadow-glass: var(--shadow-sm);
-  --bg-animation-opacity: 0;
-  --bg-icon-opacity: 0;
   color-scheme: dark;
 }
 
@@ -18623,6 +19401,77 @@ textarea[name=description] {
   --font-heading: var(--font-family-display);
   --card-bg: var(--color-surface);
   --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 8px;
+  --border-radius-md: 12px;
+  --border-radius-lg: 16px;
+  --border-radius-xl: 28px;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: var(--color-good);
+  --color-accent-pink: var(--color-secondary);
+  --color-accent-blue: var(--color-info);
+  --color-accent-yellow: var(--color-warning);
+  --color-accent-mint-soft: var(--color-primary-container);
+  --color-accent-pink-soft: var(--color-primary-container);
+  --color-accent-blue-soft: var(--color-primary-container);
+  --color-accent-yellow-soft: var(--color-primary-container);
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: Roboto, Roboto Flex, system-ui, -apple-system, sans-serif;
+  --font-family-display: Roboto, Roboto Flex, system-ui, -apple-system, sans-serif;
+  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 0px;
+  --liquid-saturation: 100%;
+  --card-hover-lift: 0px;
+  --app-background: var(--color-bg);
+  --translucent-bg: var(--color-surface);
+  --glass-bg: var(--color-surface);
+  --glass-highlight: transparent;
+  --glass-border: 1px solid var(--color-border);
+  --glass-text-colour: var(--color-text);
+  --glass-texture: transparent;
+  --nav-bg: var(--color-nav-bg);
+  --shadow-glass: var(--shadow-sm);
+  --bg-animation-opacity: 0;
+  --bg-icon-opacity: 0;
   --theme: white;
   --theme-opposite: black;
   --color-bg: #fef7ff;
@@ -18703,69 +19552,6 @@ textarea[name=description] {
   --pico-ins-color: #386a20;
   --pico-ins-color-rgb: 56, 106, 32;
   --pico-border-radius: 12px;
-  --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
-  --border-radius-xs: 0.25rem;
-  --border-radius-sm: 8px;
-  --border-radius-md: 12px;
-  --border-radius-lg: 16px;
-  --border-radius-xl: 28px;
-  --border-radius-pill: 9999px;
-  --border-width: 1px;
-  --border-style: solid;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 2rem;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --line-height-tight: 1.25;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.625;
-  --letter-spacing-tight: -0.01em;
-  --letter-spacing-normal: 0;
-  --letter-spacing-wide: 0.05em;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
-  --duration-slow: 320ms;
-  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --control-height: 3rem;
-  --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
-  --card-hover-scale: 1.1;
-  --font-family-sans: Roboto, Roboto Flex, system-ui, -apple-system, sans-serif;
-  --font-family-display: Roboto, Roboto Flex, system-ui, -apple-system, sans-serif;
-  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-  --pico-font-family: var(--font-family-sans);
-  --pico-font-family-display: var(--font-family-display);
-  --liquid-blur: 0px;
-  --liquid-saturation: 100%;
-  --card-hover-lift: 0px;
-  --app-background: var(--color-bg);
-  --translucent-bg: var(--color-surface);
-  --glass-bg: var(--color-surface);
-  --glass-highlight: transparent;
-  --glass-border: 1px solid var(--color-border);
-  --glass-text-colour: var(--color-text);
-  --glass-texture: transparent;
-  --nav-bg: var(--color-nav-bg);
-  --shadow-glass: var(--shadow-sm);
-  --bg-animation-opacity: 0;
-  --bg-icon-opacity: 0;
   color-scheme: light;
 }
 
@@ -18788,6 +19574,77 @@ textarea[name=description] {
   --font-heading: var(--font-family-display);
   --card-bg: var(--color-surface);
   --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 8px;
+  --border-radius-md: 12px;
+  --border-radius-lg: 16px;
+  --border-radius-xl: 28px;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: var(--color-good);
+  --color-accent-pink: var(--color-secondary);
+  --color-accent-blue: var(--color-info);
+  --color-accent-yellow: var(--color-warning);
+  --color-accent-mint-soft: var(--color-primary-container);
+  --color-accent-pink-soft: var(--color-primary-container);
+  --color-accent-blue-soft: var(--color-primary-container);
+  --color-accent-yellow-soft: var(--color-primary-container);
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: Roboto, Roboto Flex, system-ui, -apple-system, sans-serif;
+  --font-family-display: Roboto, Roboto Flex, system-ui, -apple-system, sans-serif;
+  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 0px;
+  --liquid-saturation: 100%;
+  --card-hover-lift: 0px;
+  --app-background: var(--color-bg);
+  --translucent-bg: var(--color-surface);
+  --glass-bg: var(--color-surface);
+  --glass-highlight: transparent;
+  --glass-border: 1px solid var(--color-border);
+  --glass-text-colour: var(--color-text);
+  --glass-texture: transparent;
+  --nav-bg: var(--color-nav-bg);
+  --shadow-glass: var(--shadow-sm);
+  --bg-animation-opacity: 0;
+  --bg-icon-opacity: 0;
   --theme: white;
   --theme-opposite: black;
   --color-bg: #fef7ff;
@@ -18868,69 +19725,6 @@ textarea[name=description] {
   --pico-ins-color: #386a20;
   --pico-ins-color-rgb: 56, 106, 32;
   --pico-border-radius: 12px;
-  --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
-  --border-radius-xs: 0.25rem;
-  --border-radius-sm: 8px;
-  --border-radius-md: 12px;
-  --border-radius-lg: 16px;
-  --border-radius-xl: 28px;
-  --border-radius-pill: 9999px;
-  --border-width: 1px;
-  --border-style: solid;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 2rem;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --line-height-tight: 1.25;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.625;
-  --letter-spacing-tight: -0.01em;
-  --letter-spacing-normal: 0;
-  --letter-spacing-wide: 0.05em;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
-  --duration-slow: 320ms;
-  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --control-height: 3rem;
-  --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
-  --card-hover-scale: 1.1;
-  --font-family-sans: Roboto, Roboto Flex, system-ui, -apple-system, sans-serif;
-  --font-family-display: Roboto, Roboto Flex, system-ui, -apple-system, sans-serif;
-  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-  --pico-font-family: var(--font-family-sans);
-  --pico-font-family-display: var(--font-family-display);
-  --liquid-blur: 0px;
-  --liquid-saturation: 100%;
-  --card-hover-lift: 0px;
-  --app-background: var(--color-bg);
-  --translucent-bg: var(--color-surface);
-  --glass-bg: var(--color-surface);
-  --glass-highlight: transparent;
-  --glass-border: 1px solid var(--color-border);
-  --glass-text-colour: var(--color-text);
-  --glass-texture: transparent;
-  --nav-bg: var(--color-nav-bg);
-  --shadow-glass: var(--shadow-sm);
-  --bg-animation-opacity: 0;
-  --bg-icon-opacity: 0;
   color-scheme: light;
 }
 
@@ -18954,6 +19748,77 @@ textarea[name=description] {
     --font-heading: var(--font-family-display);
     --card-bg: var(--color-surface);
     --theme-opposite-bg: var(--color-text);
+    --space-0: 0;
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+    --border-radius-xs: 0.25rem;
+    --border-radius-sm: 8px;
+    --border-radius-md: 12px;
+    --border-radius-lg: 16px;
+    --border-radius-xl: 28px;
+    --border-radius-pill: 9999px;
+    --border-width: 1px;
+    --border-style: solid;
+    --font-size-xs: 0.75rem;
+    --font-size-sm: 0.875rem;
+    --font-size-base: 1rem;
+    --font-size-lg: 1.125rem;
+    --font-size-xl: 1.25rem;
+    --font-size-2xl: 1.5rem;
+    --font-size-3xl: 2rem;
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --line-height-tight: 1.25;
+    --line-height-normal: 1.5;
+    --line-height-relaxed: 1.625;
+    --letter-spacing-tight: -0.01em;
+    --letter-spacing-normal: 0;
+    --letter-spacing-wide: 0.05em;
+    --duration-fast: 120ms;
+    --duration-normal: 200ms;
+    --duration-slow: 320ms;
+    --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+    --color-accent-mint: var(--color-good);
+    --color-accent-pink: var(--color-secondary);
+    --color-accent-blue: var(--color-info);
+    --color-accent-yellow: var(--color-warning);
+    --color-accent-mint-soft: var(--color-primary-container);
+    --color-accent-pink-soft: var(--color-primary-container);
+    --color-accent-blue-soft: var(--color-primary-container);
+    --color-accent-yellow-soft: var(--color-primary-container);
+    --control-height: 3rem;
+    --focus-ring-width: 3px;
+    --focus-ring-offset: 2px;
+    --card-hover-scale: 1.1;
+    --font-family-sans: Roboto, Roboto Flex, system-ui, -apple-system, sans-serif;
+    --font-family-display: Roboto, Roboto Flex, system-ui, -apple-system, sans-serif;
+    --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+    --pico-font-family: var(--font-family-sans);
+    --pico-font-family-display: var(--font-family-display);
+    --liquid-blur: 0px;
+    --liquid-saturation: 100%;
+    --card-hover-lift: 0px;
+    --app-background: var(--color-bg);
+    --translucent-bg: var(--color-surface);
+    --glass-bg: var(--color-surface);
+    --glass-highlight: transparent;
+    --glass-border: 1px solid var(--color-border);
+    --glass-text-colour: var(--color-text);
+    --glass-texture: transparent;
+    --nav-bg: var(--color-nav-bg);
+    --shadow-glass: var(--shadow-sm);
+    --bg-animation-opacity: 0;
+    --bg-icon-opacity: 0;
     --theme: black;
     --theme-opposite: white;
     --color-bg: #141218;
@@ -19034,69 +19899,6 @@ textarea[name=description] {
     --pico-ins-color: #9fd67f;
     --pico-ins-color-rgb: 159, 214, 127;
     --pico-border-radius: 12px;
-    --space-0: 0;
-    --space-1: 0.25rem;
-    --space-2: 0.5rem;
-    --space-3: 0.75rem;
-    --space-4: 1rem;
-    --space-5: 1.25rem;
-    --space-6: 1.5rem;
-    --space-8: 2rem;
-    --space-10: 2.5rem;
-    --space-12: 3rem;
-    --space-16: 4rem;
-    --border-radius-xs: 0.25rem;
-    --border-radius-sm: 8px;
-    --border-radius-md: 12px;
-    --border-radius-lg: 16px;
-    --border-radius-xl: 28px;
-    --border-radius-pill: 9999px;
-    --border-width: 1px;
-    --border-style: solid;
-    --font-size-xs: 0.75rem;
-    --font-size-sm: 0.875rem;
-    --font-size-base: 1rem;
-    --font-size-lg: 1.125rem;
-    --font-size-xl: 1.25rem;
-    --font-size-2xl: 1.5rem;
-    --font-size-3xl: 2rem;
-    --font-weight-normal: 400;
-    --font-weight-medium: 500;
-    --font-weight-semibold: 600;
-    --font-weight-bold: 700;
-    --line-height-tight: 1.25;
-    --line-height-normal: 1.5;
-    --line-height-relaxed: 1.625;
-    --letter-spacing-tight: -0.01em;
-    --letter-spacing-normal: 0;
-    --letter-spacing-wide: 0.05em;
-    --duration-fast: 120ms;
-    --duration-normal: 200ms;
-    --duration-slow: 320ms;
-    --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-    --control-height: 3rem;
-    --focus-ring-width: 3px;
-    --focus-ring-offset: 2px;
-    --card-hover-scale: 1.1;
-    --font-family-sans: Roboto, Roboto Flex, system-ui, -apple-system, sans-serif;
-    --font-family-display: Roboto, Roboto Flex, system-ui, -apple-system, sans-serif;
-    --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-    --pico-font-family: var(--font-family-sans);
-    --pico-font-family-display: var(--font-family-display);
-    --liquid-blur: 0px;
-    --liquid-saturation: 100%;
-    --card-hover-lift: 0px;
-    --app-background: var(--color-bg);
-    --translucent-bg: var(--color-surface);
-    --glass-bg: var(--color-surface);
-    --glass-highlight: transparent;
-    --glass-border: 1px solid var(--color-border);
-    --glass-text-colour: var(--color-text);
-    --glass-texture: transparent;
-    --nav-bg: var(--color-nav-bg);
-    --shadow-glass: var(--shadow-sm);
-    --bg-animation-opacity: 0;
-    --bg-icon-opacity: 0;
     color-scheme: dark;
   }
 }
@@ -19119,6 +19921,77 @@ textarea[name=description] {
   --font-heading: var(--font-family-display);
   --card-bg: var(--color-surface);
   --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 8px;
+  --border-radius-md: 12px;
+  --border-radius-lg: 16px;
+  --border-radius-xl: 28px;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: var(--color-good);
+  --color-accent-pink: var(--color-secondary);
+  --color-accent-blue: var(--color-info);
+  --color-accent-yellow: var(--color-warning);
+  --color-accent-mint-soft: var(--color-primary-container);
+  --color-accent-pink-soft: var(--color-primary-container);
+  --color-accent-blue-soft: var(--color-primary-container);
+  --color-accent-yellow-soft: var(--color-primary-container);
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: Roboto, Roboto Flex, system-ui, -apple-system, sans-serif;
+  --font-family-display: Roboto, Roboto Flex, system-ui, -apple-system, sans-serif;
+  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 0px;
+  --liquid-saturation: 100%;
+  --card-hover-lift: 0px;
+  --app-background: var(--color-bg);
+  --translucent-bg: var(--color-surface);
+  --glass-bg: var(--color-surface);
+  --glass-highlight: transparent;
+  --glass-border: 1px solid var(--color-border);
+  --glass-text-colour: var(--color-text);
+  --glass-texture: transparent;
+  --nav-bg: var(--color-nav-bg);
+  --shadow-glass: var(--shadow-sm);
+  --bg-animation-opacity: 0;
+  --bg-icon-opacity: 0;
   --theme: black;
   --theme-opposite: white;
   --color-bg: #141218;
@@ -19199,69 +20072,6 @@ textarea[name=description] {
   --pico-ins-color: #9fd67f;
   --pico-ins-color-rgb: 159, 214, 127;
   --pico-border-radius: 12px;
-  --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
-  --border-radius-xs: 0.25rem;
-  --border-radius-sm: 8px;
-  --border-radius-md: 12px;
-  --border-radius-lg: 16px;
-  --border-radius-xl: 28px;
-  --border-radius-pill: 9999px;
-  --border-width: 1px;
-  --border-style: solid;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 2rem;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --line-height-tight: 1.25;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.625;
-  --letter-spacing-tight: -0.01em;
-  --letter-spacing-normal: 0;
-  --letter-spacing-wide: 0.05em;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
-  --duration-slow: 320ms;
-  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --control-height: 3rem;
-  --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
-  --card-hover-scale: 1.1;
-  --font-family-sans: Roboto, Roboto Flex, system-ui, -apple-system, sans-serif;
-  --font-family-display: Roboto, Roboto Flex, system-ui, -apple-system, sans-serif;
-  --font-family-mono: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-  --pico-font-family: var(--font-family-sans);
-  --pico-font-family-display: var(--font-family-display);
-  --liquid-blur: 0px;
-  --liquid-saturation: 100%;
-  --card-hover-lift: 0px;
-  --app-background: var(--color-bg);
-  --translucent-bg: var(--color-surface);
-  --glass-bg: var(--color-surface);
-  --glass-highlight: transparent;
-  --glass-border: 1px solid var(--color-border);
-  --glass-text-colour: var(--color-text);
-  --glass-texture: transparent;
-  --nav-bg: var(--color-nav-bg);
-  --shadow-glass: var(--shadow-sm);
-  --bg-animation-opacity: 0;
-  --bg-icon-opacity: 0;
   color-scheme: dark;
 }
 
@@ -19284,6 +20094,77 @@ textarea[name=description] {
   --font-heading: var(--font-family-display);
   --card-bg: var(--color-surface);
   --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 10px;
+  --border-radius-md: 12px;
+  --border-radius-lg: 16px;
+  --border-radius-xl: 22px;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 590;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: var(--color-good);
+  --color-accent-pink: var(--color-secondary);
+  --color-accent-blue: var(--color-info);
+  --color-accent-yellow: var(--color-warning);
+  --color-accent-mint-soft: var(--color-primary-container);
+  --color-accent-pink-soft: var(--color-primary-container);
+  --color-accent-blue-soft: var(--color-primary-container);
+  --color-accent-yellow-soft: var(--color-primary-container);
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: -apple-system, BlinkMacSystemFont, SF Pro Text, Helvetica Neue, sans-serif;
+  --font-family-display: -apple-system, BlinkMacSystemFont, SF Pro Display, Helvetica Neue, sans-serif;
+  --font-family-mono: SF Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 16px;
+  --liquid-saturation: 180%;
+  --card-hover-lift: -2px;
+  --app-background: var(--color-bg);
+  --translucent-bg: var(--color-surface);
+  --glass-bg: var(--color-surface);
+  --glass-highlight: transparent;
+  --glass-border: 1px solid var(--color-border);
+  --glass-text-colour: var(--color-text);
+  --glass-texture: transparent;
+  --nav-bg: var(--color-nav-bg);
+  --shadow-glass: var(--shadow-sm);
+  --bg-animation-opacity: 0;
+  --bg-icon-opacity: 0;
   --theme: white;
   --theme-opposite: black;
   --color-bg: #f2f2f7;
@@ -19364,69 +20245,6 @@ textarea[name=description] {
   --pico-ins-color: #34c759;
   --pico-ins-color-rgb: 52, 199, 89;
   --pico-border-radius: 12px;
-  --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
-  --border-radius-xs: 0.25rem;
-  --border-radius-sm: 10px;
-  --border-radius-md: 12px;
-  --border-radius-lg: 16px;
-  --border-radius-xl: 22px;
-  --border-radius-pill: 9999px;
-  --border-width: 1px;
-  --border-style: solid;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 2rem;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 590;
-  --font-weight-bold: 700;
-  --line-height-tight: 1.25;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.625;
-  --letter-spacing-tight: -0.01em;
-  --letter-spacing-normal: 0;
-  --letter-spacing-wide: 0.05em;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
-  --duration-slow: 320ms;
-  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --control-height: 3rem;
-  --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
-  --card-hover-scale: 1.1;
-  --font-family-sans: -apple-system, BlinkMacSystemFont, SF Pro Text, Helvetica Neue, sans-serif;
-  --font-family-display: -apple-system, BlinkMacSystemFont, SF Pro Display, Helvetica Neue, sans-serif;
-  --font-family-mono: SF Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-  --pico-font-family: var(--font-family-sans);
-  --pico-font-family-display: var(--font-family-display);
-  --liquid-blur: 16px;
-  --liquid-saturation: 180%;
-  --card-hover-lift: -2px;
-  --app-background: var(--color-bg);
-  --translucent-bg: var(--color-surface);
-  --glass-bg: var(--color-surface);
-  --glass-highlight: transparent;
-  --glass-border: 1px solid var(--color-border);
-  --glass-text-colour: var(--color-text);
-  --glass-texture: transparent;
-  --nav-bg: var(--color-nav-bg);
-  --shadow-glass: var(--shadow-sm);
-  --bg-animation-opacity: 0;
-  --bg-icon-opacity: 0;
   color-scheme: light;
 }
 
@@ -19449,6 +20267,77 @@ textarea[name=description] {
   --font-heading: var(--font-family-display);
   --card-bg: var(--color-surface);
   --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 10px;
+  --border-radius-md: 12px;
+  --border-radius-lg: 16px;
+  --border-radius-xl: 22px;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 590;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: var(--color-good);
+  --color-accent-pink: var(--color-secondary);
+  --color-accent-blue: var(--color-info);
+  --color-accent-yellow: var(--color-warning);
+  --color-accent-mint-soft: var(--color-primary-container);
+  --color-accent-pink-soft: var(--color-primary-container);
+  --color-accent-blue-soft: var(--color-primary-container);
+  --color-accent-yellow-soft: var(--color-primary-container);
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: -apple-system, BlinkMacSystemFont, SF Pro Text, Helvetica Neue, sans-serif;
+  --font-family-display: -apple-system, BlinkMacSystemFont, SF Pro Display, Helvetica Neue, sans-serif;
+  --font-family-mono: SF Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 16px;
+  --liquid-saturation: 180%;
+  --card-hover-lift: -2px;
+  --app-background: var(--color-bg);
+  --translucent-bg: var(--color-surface);
+  --glass-bg: var(--color-surface);
+  --glass-highlight: transparent;
+  --glass-border: 1px solid var(--color-border);
+  --glass-text-colour: var(--color-text);
+  --glass-texture: transparent;
+  --nav-bg: var(--color-nav-bg);
+  --shadow-glass: var(--shadow-sm);
+  --bg-animation-opacity: 0;
+  --bg-icon-opacity: 0;
   --theme: white;
   --theme-opposite: black;
   --color-bg: #f2f2f7;
@@ -19529,69 +20418,6 @@ textarea[name=description] {
   --pico-ins-color: #34c759;
   --pico-ins-color-rgb: 52, 199, 89;
   --pico-border-radius: 12px;
-  --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
-  --border-radius-xs: 0.25rem;
-  --border-radius-sm: 10px;
-  --border-radius-md: 12px;
-  --border-radius-lg: 16px;
-  --border-radius-xl: 22px;
-  --border-radius-pill: 9999px;
-  --border-width: 1px;
-  --border-style: solid;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 2rem;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 590;
-  --font-weight-bold: 700;
-  --line-height-tight: 1.25;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.625;
-  --letter-spacing-tight: -0.01em;
-  --letter-spacing-normal: 0;
-  --letter-spacing-wide: 0.05em;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
-  --duration-slow: 320ms;
-  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --control-height: 3rem;
-  --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
-  --card-hover-scale: 1.1;
-  --font-family-sans: -apple-system, BlinkMacSystemFont, SF Pro Text, Helvetica Neue, sans-serif;
-  --font-family-display: -apple-system, BlinkMacSystemFont, SF Pro Display, Helvetica Neue, sans-serif;
-  --font-family-mono: SF Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-  --pico-font-family: var(--font-family-sans);
-  --pico-font-family-display: var(--font-family-display);
-  --liquid-blur: 16px;
-  --liquid-saturation: 180%;
-  --card-hover-lift: -2px;
-  --app-background: var(--color-bg);
-  --translucent-bg: var(--color-surface);
-  --glass-bg: var(--color-surface);
-  --glass-highlight: transparent;
-  --glass-border: 1px solid var(--color-border);
-  --glass-text-colour: var(--color-text);
-  --glass-texture: transparent;
-  --nav-bg: var(--color-nav-bg);
-  --shadow-glass: var(--shadow-sm);
-  --bg-animation-opacity: 0;
-  --bg-icon-opacity: 0;
   color-scheme: light;
 }
 
@@ -19615,6 +20441,77 @@ textarea[name=description] {
     --font-heading: var(--font-family-display);
     --card-bg: var(--color-surface);
     --theme-opposite-bg: var(--color-text);
+    --space-0: 0;
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+    --border-radius-xs: 0.25rem;
+    --border-radius-sm: 10px;
+    --border-radius-md: 12px;
+    --border-radius-lg: 16px;
+    --border-radius-xl: 22px;
+    --border-radius-pill: 9999px;
+    --border-width: 1px;
+    --border-style: solid;
+    --font-size-xs: 0.75rem;
+    --font-size-sm: 0.875rem;
+    --font-size-base: 1rem;
+    --font-size-lg: 1.125rem;
+    --font-size-xl: 1.25rem;
+    --font-size-2xl: 1.5rem;
+    --font-size-3xl: 2rem;
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 590;
+    --font-weight-bold: 700;
+    --line-height-tight: 1.25;
+    --line-height-normal: 1.5;
+    --line-height-relaxed: 1.625;
+    --letter-spacing-tight: -0.01em;
+    --letter-spacing-normal: 0;
+    --letter-spacing-wide: 0.05em;
+    --duration-fast: 120ms;
+    --duration-normal: 200ms;
+    --duration-slow: 320ms;
+    --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+    --color-accent-mint: var(--color-good);
+    --color-accent-pink: var(--color-secondary);
+    --color-accent-blue: var(--color-info);
+    --color-accent-yellow: var(--color-warning);
+    --color-accent-mint-soft: var(--color-primary-container);
+    --color-accent-pink-soft: var(--color-primary-container);
+    --color-accent-blue-soft: var(--color-primary-container);
+    --color-accent-yellow-soft: var(--color-primary-container);
+    --control-height: 3rem;
+    --focus-ring-width: 3px;
+    --focus-ring-offset: 2px;
+    --card-hover-scale: 1.1;
+    --font-family-sans: -apple-system, BlinkMacSystemFont, SF Pro Text, Helvetica Neue, sans-serif;
+    --font-family-display: -apple-system, BlinkMacSystemFont, SF Pro Display, Helvetica Neue, sans-serif;
+    --font-family-mono: SF Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+    --pico-font-family: var(--font-family-sans);
+    --pico-font-family-display: var(--font-family-display);
+    --liquid-blur: 16px;
+    --liquid-saturation: 180%;
+    --card-hover-lift: -2px;
+    --app-background: var(--color-bg);
+    --translucent-bg: var(--color-surface);
+    --glass-bg: var(--color-surface);
+    --glass-highlight: transparent;
+    --glass-border: 1px solid var(--color-border);
+    --glass-text-colour: var(--color-text);
+    --glass-texture: transparent;
+    --nav-bg: var(--color-nav-bg);
+    --shadow-glass: var(--shadow-sm);
+    --bg-animation-opacity: 0;
+    --bg-icon-opacity: 0;
     --theme: black;
     --theme-opposite: white;
     --color-bg: #000000;
@@ -19695,69 +20592,6 @@ textarea[name=description] {
     --pico-ins-color: #30d158;
     --pico-ins-color-rgb: 48, 209, 88;
     --pico-border-radius: 12px;
-    --space-0: 0;
-    --space-1: 0.25rem;
-    --space-2: 0.5rem;
-    --space-3: 0.75rem;
-    --space-4: 1rem;
-    --space-5: 1.25rem;
-    --space-6: 1.5rem;
-    --space-8: 2rem;
-    --space-10: 2.5rem;
-    --space-12: 3rem;
-    --space-16: 4rem;
-    --border-radius-xs: 0.25rem;
-    --border-radius-sm: 10px;
-    --border-radius-md: 12px;
-    --border-radius-lg: 16px;
-    --border-radius-xl: 22px;
-    --border-radius-pill: 9999px;
-    --border-width: 1px;
-    --border-style: solid;
-    --font-size-xs: 0.75rem;
-    --font-size-sm: 0.875rem;
-    --font-size-base: 1rem;
-    --font-size-lg: 1.125rem;
-    --font-size-xl: 1.25rem;
-    --font-size-2xl: 1.5rem;
-    --font-size-3xl: 2rem;
-    --font-weight-normal: 400;
-    --font-weight-medium: 500;
-    --font-weight-semibold: 590;
-    --font-weight-bold: 700;
-    --line-height-tight: 1.25;
-    --line-height-normal: 1.5;
-    --line-height-relaxed: 1.625;
-    --letter-spacing-tight: -0.01em;
-    --letter-spacing-normal: 0;
-    --letter-spacing-wide: 0.05em;
-    --duration-fast: 120ms;
-    --duration-normal: 200ms;
-    --duration-slow: 320ms;
-    --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-    --control-height: 3rem;
-    --focus-ring-width: 3px;
-    --focus-ring-offset: 2px;
-    --card-hover-scale: 1.1;
-    --font-family-sans: -apple-system, BlinkMacSystemFont, SF Pro Text, Helvetica Neue, sans-serif;
-    --font-family-display: -apple-system, BlinkMacSystemFont, SF Pro Display, Helvetica Neue, sans-serif;
-    --font-family-mono: SF Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-    --pico-font-family: var(--font-family-sans);
-    --pico-font-family-display: var(--font-family-display);
-    --liquid-blur: 16px;
-    --liquid-saturation: 180%;
-    --card-hover-lift: -2px;
-    --app-background: var(--color-bg);
-    --translucent-bg: var(--color-surface);
-    --glass-bg: var(--color-surface);
-    --glass-highlight: transparent;
-    --glass-border: 1px solid var(--color-border);
-    --glass-text-colour: var(--color-text);
-    --glass-texture: transparent;
-    --nav-bg: var(--color-nav-bg);
-    --shadow-glass: var(--shadow-sm);
-    --bg-animation-opacity: 0;
-    --bg-icon-opacity: 0;
     color-scheme: dark;
   }
 }
@@ -19780,6 +20614,77 @@ textarea[name=description] {
   --font-heading: var(--font-family-display);
   --card-bg: var(--color-surface);
   --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 10px;
+  --border-radius-md: 12px;
+  --border-radius-lg: 16px;
+  --border-radius-xl: 22px;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 590;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: var(--color-good);
+  --color-accent-pink: var(--color-secondary);
+  --color-accent-blue: var(--color-info);
+  --color-accent-yellow: var(--color-warning);
+  --color-accent-mint-soft: var(--color-primary-container);
+  --color-accent-pink-soft: var(--color-primary-container);
+  --color-accent-blue-soft: var(--color-primary-container);
+  --color-accent-yellow-soft: var(--color-primary-container);
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: -apple-system, BlinkMacSystemFont, SF Pro Text, Helvetica Neue, sans-serif;
+  --font-family-display: -apple-system, BlinkMacSystemFont, SF Pro Display, Helvetica Neue, sans-serif;
+  --font-family-mono: SF Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 16px;
+  --liquid-saturation: 180%;
+  --card-hover-lift: -2px;
+  --app-background: var(--color-bg);
+  --translucent-bg: var(--color-surface);
+  --glass-bg: var(--color-surface);
+  --glass-highlight: transparent;
+  --glass-border: 1px solid var(--color-border);
+  --glass-text-colour: var(--color-text);
+  --glass-texture: transparent;
+  --nav-bg: var(--color-nav-bg);
+  --shadow-glass: var(--shadow-sm);
+  --bg-animation-opacity: 0;
+  --bg-icon-opacity: 0;
   --theme: black;
   --theme-opposite: white;
   --color-bg: #000000;
@@ -19860,69 +20765,6 @@ textarea[name=description] {
   --pico-ins-color: #30d158;
   --pico-ins-color-rgb: 48, 209, 88;
   --pico-border-radius: 12px;
-  --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
-  --border-radius-xs: 0.25rem;
-  --border-radius-sm: 10px;
-  --border-radius-md: 12px;
-  --border-radius-lg: 16px;
-  --border-radius-xl: 22px;
-  --border-radius-pill: 9999px;
-  --border-width: 1px;
-  --border-style: solid;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 2rem;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 590;
-  --font-weight-bold: 700;
-  --line-height-tight: 1.25;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.625;
-  --letter-spacing-tight: -0.01em;
-  --letter-spacing-normal: 0;
-  --letter-spacing-wide: 0.05em;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
-  --duration-slow: 320ms;
-  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --control-height: 3rem;
-  --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
-  --card-hover-scale: 1.1;
-  --font-family-sans: -apple-system, BlinkMacSystemFont, SF Pro Text, Helvetica Neue, sans-serif;
-  --font-family-display: -apple-system, BlinkMacSystemFont, SF Pro Display, Helvetica Neue, sans-serif;
-  --font-family-mono: SF Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
-  --pico-font-family: var(--font-family-sans);
-  --pico-font-family-display: var(--font-family-display);
-  --liquid-blur: 16px;
-  --liquid-saturation: 180%;
-  --card-hover-lift: -2px;
-  --app-background: var(--color-bg);
-  --translucent-bg: var(--color-surface);
-  --glass-bg: var(--color-surface);
-  --glass-highlight: transparent;
-  --glass-border: 1px solid var(--color-border);
-  --glass-text-colour: var(--color-text);
-  --glass-texture: transparent;
-  --nav-bg: var(--color-nav-bg);
-  --shadow-glass: var(--shadow-sm);
-  --bg-animation-opacity: 0;
-  --bg-icon-opacity: 0;
   color-scheme: dark;
 }
 
@@ -19945,6 +20787,77 @@ textarea[name=description] {
   --font-heading: var(--font-family-display);
   --card-bg: var(--color-surface);
   --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 4px;
+  --border-radius-md: 8px;
+  --border-radius-lg: 8px;
+  --border-radius-xl: 2rem;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: var(--color-good);
+  --color-accent-pink: var(--color-secondary);
+  --color-accent-blue: var(--color-info);
+  --color-accent-yellow: var(--color-warning);
+  --color-accent-mint-soft: var(--color-primary-container);
+  --color-accent-pink-soft: var(--color-primary-container);
+  --color-accent-blue-soft: var(--color-primary-container);
+  --color-accent-yellow-soft: var(--color-primary-container);
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif;
+  --font-family-display: Segoe UI Variable Display, Segoe UI, system-ui, -apple-system, sans-serif;
+  --font-family-mono: Cascadia Code, Consolas, ui-monospace, SFMono-Regular, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 0px;
+  --liquid-saturation: 100%;
+  --card-hover-lift: 0px;
+  --app-background: var(--color-bg);
+  --translucent-bg: var(--color-surface);
+  --glass-bg: var(--color-surface);
+  --glass-highlight: transparent;
+  --glass-border: 1px solid var(--color-border);
+  --glass-text-colour: var(--color-text);
+  --glass-texture: transparent;
+  --nav-bg: var(--color-nav-bg);
+  --shadow-glass: var(--shadow-sm);
+  --bg-animation-opacity: 0;
+  --bg-icon-opacity: 0;
   --theme: white;
   --theme-opposite: black;
   --color-bg: #f3f3f3;
@@ -20025,69 +20938,6 @@ textarea[name=description] {
   --pico-ins-color: #0f7b0f;
   --pico-ins-color-rgb: 15, 123, 15;
   --pico-border-radius: 8px;
-  --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
-  --border-radius-xs: 0.25rem;
-  --border-radius-sm: 4px;
-  --border-radius-md: 8px;
-  --border-radius-lg: 8px;
-  --border-radius-xl: 2rem;
-  --border-radius-pill: 9999px;
-  --border-width: 1px;
-  --border-style: solid;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 2rem;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --line-height-tight: 1.25;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.625;
-  --letter-spacing-tight: -0.01em;
-  --letter-spacing-normal: 0;
-  --letter-spacing-wide: 0.05em;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
-  --duration-slow: 320ms;
-  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --control-height: 3rem;
-  --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
-  --card-hover-scale: 1.1;
-  --font-family-sans: Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif;
-  --font-family-display: Segoe UI Variable Display, Segoe UI, system-ui, -apple-system, sans-serif;
-  --font-family-mono: Cascadia Code, Consolas, ui-monospace, SFMono-Regular, monospace;
-  --pico-font-family: var(--font-family-sans);
-  --pico-font-family-display: var(--font-family-display);
-  --liquid-blur: 0px;
-  --liquid-saturation: 100%;
-  --card-hover-lift: 0px;
-  --app-background: var(--color-bg);
-  --translucent-bg: var(--color-surface);
-  --glass-bg: var(--color-surface);
-  --glass-highlight: transparent;
-  --glass-border: 1px solid var(--color-border);
-  --glass-text-colour: var(--color-text);
-  --glass-texture: transparent;
-  --nav-bg: var(--color-nav-bg);
-  --shadow-glass: var(--shadow-sm);
-  --bg-animation-opacity: 0;
-  --bg-icon-opacity: 0;
   color-scheme: light;
 }
 
@@ -20110,6 +20960,77 @@ textarea[name=description] {
   --font-heading: var(--font-family-display);
   --card-bg: var(--color-surface);
   --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 4px;
+  --border-radius-md: 8px;
+  --border-radius-lg: 8px;
+  --border-radius-xl: 2rem;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: var(--color-good);
+  --color-accent-pink: var(--color-secondary);
+  --color-accent-blue: var(--color-info);
+  --color-accent-yellow: var(--color-warning);
+  --color-accent-mint-soft: var(--color-primary-container);
+  --color-accent-pink-soft: var(--color-primary-container);
+  --color-accent-blue-soft: var(--color-primary-container);
+  --color-accent-yellow-soft: var(--color-primary-container);
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif;
+  --font-family-display: Segoe UI Variable Display, Segoe UI, system-ui, -apple-system, sans-serif;
+  --font-family-mono: Cascadia Code, Consolas, ui-monospace, SFMono-Regular, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 0px;
+  --liquid-saturation: 100%;
+  --card-hover-lift: 0px;
+  --app-background: var(--color-bg);
+  --translucent-bg: var(--color-surface);
+  --glass-bg: var(--color-surface);
+  --glass-highlight: transparent;
+  --glass-border: 1px solid var(--color-border);
+  --glass-text-colour: var(--color-text);
+  --glass-texture: transparent;
+  --nav-bg: var(--color-nav-bg);
+  --shadow-glass: var(--shadow-sm);
+  --bg-animation-opacity: 0;
+  --bg-icon-opacity: 0;
   --theme: white;
   --theme-opposite: black;
   --color-bg: #f3f3f3;
@@ -20190,69 +21111,6 @@ textarea[name=description] {
   --pico-ins-color: #0f7b0f;
   --pico-ins-color-rgb: 15, 123, 15;
   --pico-border-radius: 8px;
-  --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
-  --border-radius-xs: 0.25rem;
-  --border-radius-sm: 4px;
-  --border-radius-md: 8px;
-  --border-radius-lg: 8px;
-  --border-radius-xl: 2rem;
-  --border-radius-pill: 9999px;
-  --border-width: 1px;
-  --border-style: solid;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 2rem;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --line-height-tight: 1.25;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.625;
-  --letter-spacing-tight: -0.01em;
-  --letter-spacing-normal: 0;
-  --letter-spacing-wide: 0.05em;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
-  --duration-slow: 320ms;
-  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --control-height: 3rem;
-  --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
-  --card-hover-scale: 1.1;
-  --font-family-sans: Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif;
-  --font-family-display: Segoe UI Variable Display, Segoe UI, system-ui, -apple-system, sans-serif;
-  --font-family-mono: Cascadia Code, Consolas, ui-monospace, SFMono-Regular, monospace;
-  --pico-font-family: var(--font-family-sans);
-  --pico-font-family-display: var(--font-family-display);
-  --liquid-blur: 0px;
-  --liquid-saturation: 100%;
-  --card-hover-lift: 0px;
-  --app-background: var(--color-bg);
-  --translucent-bg: var(--color-surface);
-  --glass-bg: var(--color-surface);
-  --glass-highlight: transparent;
-  --glass-border: 1px solid var(--color-border);
-  --glass-text-colour: var(--color-text);
-  --glass-texture: transparent;
-  --nav-bg: var(--color-nav-bg);
-  --shadow-glass: var(--shadow-sm);
-  --bg-animation-opacity: 0;
-  --bg-icon-opacity: 0;
   color-scheme: light;
 }
 
@@ -20276,6 +21134,77 @@ textarea[name=description] {
     --font-heading: var(--font-family-display);
     --card-bg: var(--color-surface);
     --theme-opposite-bg: var(--color-text);
+    --space-0: 0;
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+    --border-radius-xs: 0.25rem;
+    --border-radius-sm: 4px;
+    --border-radius-md: 8px;
+    --border-radius-lg: 8px;
+    --border-radius-xl: 2rem;
+    --border-radius-pill: 9999px;
+    --border-width: 1px;
+    --border-style: solid;
+    --font-size-xs: 0.75rem;
+    --font-size-sm: 0.875rem;
+    --font-size-base: 1rem;
+    --font-size-lg: 1.125rem;
+    --font-size-xl: 1.25rem;
+    --font-size-2xl: 1.5rem;
+    --font-size-3xl: 2rem;
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --line-height-tight: 1.25;
+    --line-height-normal: 1.5;
+    --line-height-relaxed: 1.625;
+    --letter-spacing-tight: -0.01em;
+    --letter-spacing-normal: 0;
+    --letter-spacing-wide: 0.05em;
+    --duration-fast: 120ms;
+    --duration-normal: 200ms;
+    --duration-slow: 320ms;
+    --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+    --color-accent-mint: var(--color-good);
+    --color-accent-pink: var(--color-secondary);
+    --color-accent-blue: var(--color-info);
+    --color-accent-yellow: var(--color-warning);
+    --color-accent-mint-soft: var(--color-primary-container);
+    --color-accent-pink-soft: var(--color-primary-container);
+    --color-accent-blue-soft: var(--color-primary-container);
+    --color-accent-yellow-soft: var(--color-primary-container);
+    --control-height: 3rem;
+    --focus-ring-width: 3px;
+    --focus-ring-offset: 2px;
+    --card-hover-scale: 1.1;
+    --font-family-sans: Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif;
+    --font-family-display: Segoe UI Variable Display, Segoe UI, system-ui, -apple-system, sans-serif;
+    --font-family-mono: Cascadia Code, Consolas, ui-monospace, SFMono-Regular, monospace;
+    --pico-font-family: var(--font-family-sans);
+    --pico-font-family-display: var(--font-family-display);
+    --liquid-blur: 0px;
+    --liquid-saturation: 100%;
+    --card-hover-lift: 0px;
+    --app-background: var(--color-bg);
+    --translucent-bg: var(--color-surface);
+    --glass-bg: var(--color-surface);
+    --glass-highlight: transparent;
+    --glass-border: 1px solid var(--color-border);
+    --glass-text-colour: var(--color-text);
+    --glass-texture: transparent;
+    --nav-bg: var(--color-nav-bg);
+    --shadow-glass: var(--shadow-sm);
+    --bg-animation-opacity: 0;
+    --bg-icon-opacity: 0;
     --theme: black;
     --theme-opposite: white;
     --color-bg: #202020;
@@ -20356,69 +21285,6 @@ textarea[name=description] {
     --pico-ins-color: #6ccb5f;
     --pico-ins-color-rgb: 108, 203, 95;
     --pico-border-radius: 8px;
-    --space-0: 0;
-    --space-1: 0.25rem;
-    --space-2: 0.5rem;
-    --space-3: 0.75rem;
-    --space-4: 1rem;
-    --space-5: 1.25rem;
-    --space-6: 1.5rem;
-    --space-8: 2rem;
-    --space-10: 2.5rem;
-    --space-12: 3rem;
-    --space-16: 4rem;
-    --border-radius-xs: 0.25rem;
-    --border-radius-sm: 4px;
-    --border-radius-md: 8px;
-    --border-radius-lg: 8px;
-    --border-radius-xl: 2rem;
-    --border-radius-pill: 9999px;
-    --border-width: 1px;
-    --border-style: solid;
-    --font-size-xs: 0.75rem;
-    --font-size-sm: 0.875rem;
-    --font-size-base: 1rem;
-    --font-size-lg: 1.125rem;
-    --font-size-xl: 1.25rem;
-    --font-size-2xl: 1.5rem;
-    --font-size-3xl: 2rem;
-    --font-weight-normal: 400;
-    --font-weight-medium: 500;
-    --font-weight-semibold: 600;
-    --font-weight-bold: 700;
-    --line-height-tight: 1.25;
-    --line-height-normal: 1.5;
-    --line-height-relaxed: 1.625;
-    --letter-spacing-tight: -0.01em;
-    --letter-spacing-normal: 0;
-    --letter-spacing-wide: 0.05em;
-    --duration-fast: 120ms;
-    --duration-normal: 200ms;
-    --duration-slow: 320ms;
-    --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-    --control-height: 3rem;
-    --focus-ring-width: 3px;
-    --focus-ring-offset: 2px;
-    --card-hover-scale: 1.1;
-    --font-family-sans: Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif;
-    --font-family-display: Segoe UI Variable Display, Segoe UI, system-ui, -apple-system, sans-serif;
-    --font-family-mono: Cascadia Code, Consolas, ui-monospace, SFMono-Regular, monospace;
-    --pico-font-family: var(--font-family-sans);
-    --pico-font-family-display: var(--font-family-display);
-    --liquid-blur: 0px;
-    --liquid-saturation: 100%;
-    --card-hover-lift: 0px;
-    --app-background: var(--color-bg);
-    --translucent-bg: var(--color-surface);
-    --glass-bg: var(--color-surface);
-    --glass-highlight: transparent;
-    --glass-border: 1px solid var(--color-border);
-    --glass-text-colour: var(--color-text);
-    --glass-texture: transparent;
-    --nav-bg: var(--color-nav-bg);
-    --shadow-glass: var(--shadow-sm);
-    --bg-animation-opacity: 0;
-    --bg-icon-opacity: 0;
     color-scheme: dark;
   }
 }
@@ -20441,6 +21307,77 @@ textarea[name=description] {
   --font-heading: var(--font-family-display);
   --card-bg: var(--color-surface);
   --theme-opposite-bg: var(--color-text);
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --border-radius-xs: 0.25rem;
+  --border-radius-sm: 4px;
+  --border-radius-md: 8px;
+  --border-radius-lg: 8px;
+  --border-radius-xl: 2rem;
+  --border-radius-pill: 9999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --color-accent-mint: var(--color-good);
+  --color-accent-pink: var(--color-secondary);
+  --color-accent-blue: var(--color-info);
+  --color-accent-yellow: var(--color-warning);
+  --color-accent-mint-soft: var(--color-primary-container);
+  --color-accent-pink-soft: var(--color-primary-container);
+  --color-accent-blue-soft: var(--color-primary-container);
+  --color-accent-yellow-soft: var(--color-primary-container);
+  --control-height: 3rem;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --card-hover-scale: 1.1;
+  --font-family-sans: Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif;
+  --font-family-display: Segoe UI Variable Display, Segoe UI, system-ui, -apple-system, sans-serif;
+  --font-family-mono: Cascadia Code, Consolas, ui-monospace, SFMono-Regular, monospace;
+  --pico-font-family: var(--font-family-sans);
+  --pico-font-family-display: var(--font-family-display);
+  --liquid-blur: 0px;
+  --liquid-saturation: 100%;
+  --card-hover-lift: 0px;
+  --app-background: var(--color-bg);
+  --translucent-bg: var(--color-surface);
+  --glass-bg: var(--color-surface);
+  --glass-highlight: transparent;
+  --glass-border: 1px solid var(--color-border);
+  --glass-text-colour: var(--color-text);
+  --glass-texture: transparent;
+  --nav-bg: var(--color-nav-bg);
+  --shadow-glass: var(--shadow-sm);
+  --bg-animation-opacity: 0;
+  --bg-icon-opacity: 0;
   --theme: black;
   --theme-opposite: white;
   --color-bg: #202020;
@@ -20521,69 +21458,6 @@ textarea[name=description] {
   --pico-ins-color: #6ccb5f;
   --pico-ins-color-rgb: 108, 203, 95;
   --pico-border-radius: 8px;
-  --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
-  --border-radius-xs: 0.25rem;
-  --border-radius-sm: 4px;
-  --border-radius-md: 8px;
-  --border-radius-lg: 8px;
-  --border-radius-xl: 2rem;
-  --border-radius-pill: 9999px;
-  --border-width: 1px;
-  --border-style: solid;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 2rem;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --line-height-tight: 1.25;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.625;
-  --letter-spacing-tight: -0.01em;
-  --letter-spacing-normal: 0;
-  --letter-spacing-wide: 0.05em;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
-  --duration-slow: 320ms;
-  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --control-height: 3rem;
-  --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
-  --card-hover-scale: 1.1;
-  --font-family-sans: Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif;
-  --font-family-display: Segoe UI Variable Display, Segoe UI, system-ui, -apple-system, sans-serif;
-  --font-family-mono: Cascadia Code, Consolas, ui-monospace, SFMono-Regular, monospace;
-  --pico-font-family: var(--font-family-sans);
-  --pico-font-family-display: var(--font-family-display);
-  --liquid-blur: 0px;
-  --liquid-saturation: 100%;
-  --card-hover-lift: 0px;
-  --app-background: var(--color-bg);
-  --translucent-bg: var(--color-surface);
-  --glass-bg: var(--color-surface);
-  --glass-highlight: transparent;
-  --glass-border: 1px solid var(--color-border);
-  --glass-text-colour: var(--color-text);
-  --glass-texture: transparent;
-  --nav-bg: var(--color-nav-bg);
-  --shadow-glass: var(--shadow-sm);
-  --bg-animation-opacity: 0;
-  --bg-icon-opacity: 0;
   color-scheme: dark;
 }
 
@@ -20739,14 +21613,19 @@ html {
 :root[data-theme=windows] .glass-input-group,
 :root[data-theme=windows] .durham-email-wrapper,
 :root[data-theme=windows] .tooltip-text,
-:root[data-theme=windows] .profile-picture-container {
+:root[data-theme=windows] .profile-picture-container,
+:root[data-theme=labs] .glass-input-group,
+:root[data-theme=labs] .durham-email-wrapper,
+:root[data-theme=labs] .tooltip-text,
+:root[data-theme=labs] .profile-picture-container {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 :root[data-theme=corporate],
 :root[data-theme=material],
 :root[data-theme=apple],
-:root[data-theme=windows] {
+:root[data-theme=windows],
+:root[data-theme=labs] {
   /* The glass texture overlay is a DUCC signature; product themes are flat. */
 }
 :root[data-theme=corporate] .glass-panel,
@@ -20760,7 +21639,10 @@ html {
 :root[data-theme=apple] .form-box,
 :root[data-theme=windows] .glass-panel,
 :root[data-theme=windows] .sub-container,
-:root[data-theme=windows] .form-box {
+:root[data-theme=windows] .form-box,
+:root[data-theme=labs] .glass-panel,
+:root[data-theme=labs] .sub-container,
+:root[data-theme=labs] .form-box {
   background-image: none;
 }
 
@@ -20821,4 +21703,616 @@ html {
   text-align: center;
   font-size: var(--font-size-xs);
   color: var(--color-text-tertiary);
+}
+
+/**
+ * _labs.scss
+ *
+ * Google Labs design language. Structural and stylistic layer scoped to
+ * `[data-theme="labs"]`, built entirely on design tokens.
+ *
+ * Reference traits (sampled from labs.google): warm cream canvas, drifting
+ * pastel aurora, floating physics orbs, Google Sans, near-black pill actions,
+ * white cards with hairline borders and very soft shadows, 24/32px shapes,
+ * generous whitespace, calm 240ms motion.
+ */
+/* Backdrop aurora keyframes (top level: keyframes cannot be nested). */
+@keyframes labs-drift-a {
+  0% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-2%, 4%, 0) scale(0.98);
+  }
+}
+@keyframes labs-drift-b {
+  0% {
+    transform: translate3d(3%, 2%, 0) scale(1.02);
+  }
+  50% {
+    transform: translate3d(-5%, -3%, 0) scale(0.96);
+  }
+  100% {
+    transform: translate3d(2%, -4%, 0) scale(1.06);
+  }
+}
+:root[data-theme=labs] {
+  /* =====================================================================
+   * Backdrop: cream canvas, aurora glows, physics canvas
+   * ================================================================== */
+}
+:root[data-theme=labs] #labs-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--color-bg);
+  contain: strict;
+}
+:root[data-theme=labs] #labs-backdrop .labs-glow {
+  position: absolute;
+  width: 52vmax;
+  height: 52vmax;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.55;
+  will-change: transform;
+}
+:root[data-theme=labs] #labs-backdrop .labs-glow--mint {
+  top: -14vmax;
+  left: -10vmax;
+  background: radial-gradient(circle, var(--color-accent-mint) 0%, transparent 68%);
+  animation: labs-drift-a 34s var(--easing-standard) infinite alternate;
+}
+:root[data-theme=labs] #labs-backdrop .labs-glow--pink {
+  top: -8vmax;
+  right: -14vmax;
+  background: radial-gradient(circle, var(--color-accent-pink) 0%, transparent 68%);
+  animation: labs-drift-b 41s var(--easing-standard) infinite alternate;
+}
+:root[data-theme=labs] #labs-backdrop .labs-glow--blue {
+  bottom: -20vmax;
+  left: 18%;
+  background: radial-gradient(circle, var(--color-accent-blue) 0%, transparent 70%);
+  animation: labs-drift-a 47s var(--easing-standard) infinite alternate-reverse;
+}
+:root[data-theme=labs] #labs-backdrop .labs-glow--yellow {
+  bottom: -16vmax;
+  right: 8%;
+  background: radial-gradient(circle, var(--color-accent-yellow) 0%, transparent 72%);
+  animation: labs-drift-b 38s var(--easing-standard) infinite alternate-reverse;
+}
+:root[data-theme=labs] #labs-backdrop canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+:root[data-theme=labs] {
+  /* =====================================================================
+   * Typography
+   * ================================================================== */
+}
+:root[data-theme=labs] body {
+  font-family: var(--font-family-sans);
+  letter-spacing: -0.006em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+:root[data-theme=labs] h1,
+:root[data-theme=labs] h2,
+:root[data-theme=labs] h3,
+:root[data-theme=labs] h4,
+:root[data-theme=labs] h5,
+:root[data-theme=labs] h6 {
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.03em;
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+:root[data-theme=labs] h1 {
+  font-size: clamp(2.5rem, 6vw, 4.25rem);
+  letter-spacing: -0.045em;
+}
+:root[data-theme=labs] h2 {
+  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+}
+:root[data-theme=labs] h3 {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  text-transform: none;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+:root[data-theme=labs] p {
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
+  color: var(--color-text-secondary);
+}
+:root[data-theme=labs] a {
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+:root[data-theme=labs] strong,
+:root[data-theme=labs] b {
+  font-weight: var(--font-weight-semibold);
+}
+:root[data-theme=labs] {
+  /* =====================================================================
+   * Layout rhythm
+   * ================================================================== */
+}
+:root[data-theme=labs] main.container {
+  padding-top: 8.5rem;
+  padding-bottom: var(--space-16);
+}
+:root[data-theme=labs] .small-container {
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: var(--space-5);
+}
+:root[data-theme=labs] .view {
+  padding-inline: var(--space-5);
+}
+:root[data-theme=labs] .sub-container,
+:root[data-theme=labs] .glass-panel,
+:root[data-theme=labs] .panel,
+:root[data-theme=labs] .form-box {
+  padding: var(--space-6);
+}
+:root[data-theme=labs] section {
+  margin-block: var(--space-12);
+}
+:root[data-theme=labs] {
+  /* =====================================================================
+   * Navigation: floating pill bar
+   * ================================================================== */
+}
+:root[data-theme=labs] nav.navbar-full-width {
+  top: var(--space-4);
+  left: 0;
+  right: 0;
+  padding-inline: var(--space-4);
+}
+:root[data-theme=labs] nav.navbar-full-width.scrolled {
+  top: var(--space-2);
+}
+:root[data-theme=labs] .nav-glass-wrapper {
+  max-width: 1080px;
+  margin-inline: auto;
+  padding: var(--space-2) var(--space-3) !important;
+  border-radius: var(--border-radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-nav-bg) !important;
+  background-image: none !important;
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+:root[data-theme=labs] .nav-inner-content {
+  gap: var(--space-2);
+}
+:root[data-theme=labs] .nav-logo {
+  padding-inline: var(--space-2);
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
+}
+:root[data-theme=labs] .nav-pills,
+:root[data-theme=labs] .mobile-items {
+  gap: var(--space-1);
+}
+:root[data-theme=labs] .nav-link,
+:root[data-theme=labs] .mobile-link {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--border-radius-pill);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  transition: background-color var(--duration-fast) var(--easing-standard), color var(--duration-fast) var(--easing-standard);
+}
+:root[data-theme=labs] .nav-link:hover, :root[data-theme=labs] .nav-link.active,
+:root[data-theme=labs] .mobile-link:hover,
+:root[data-theme=labs] .mobile-link.active {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+:root[data-theme=labs] .mobile-nav-glass {
+  border-radius: var(--border-radius-xl);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface) !important;
+  background-image: none !important;
+  box-shadow: var(--shadow-lg);
+}
+:root[data-theme=labs] {
+  /* =====================================================================
+   * Surfaces: white cards, hairline borders, soft shadows
+   * ================================================================== */
+}
+:root[data-theme=labs] .liquid-container,
+:root[data-theme=labs] .glass-panel,
+:root[data-theme=labs] .panel,
+:root[data-theme=labs] .panel-container,
+:root[data-theme=labs] .sub-container,
+:root[data-theme=labs] .form-box,
+:root[data-theme=labs] .event-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-lg);
+  background: var(--color-surface);
+  background-image: none;
+  box-shadow: var(--shadow-xs);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: transform var(--duration-normal) var(--easing-standard), box-shadow var(--duration-normal) var(--easing-standard), border-color var(--duration-normal) var(--easing-standard);
+}
+:root[data-theme=labs] .glass-panel:hover,
+:root[data-theme=labs] .panel:hover,
+:root[data-theme=labs] .form-box:hover,
+:root[data-theme=labs] .event-card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-soft);
+}
+:root[data-theme=labs] .glass-panel:hover,
+:root[data-theme=labs] .form-box:hover,
+:root[data-theme=labs] .event-card:hover {
+  transform: translateY(var(--card-hover-lift));
+}
+:root[data-theme=labs] .card-highlights::before {
+  width: 3px;
+  border-radius: var(--border-radius-pill);
+  background: var(--color-accent-blue);
+}
+:root[data-theme=labs] {
+  /* =====================================================================
+   * Hero
+   * ================================================================== */
+}
+:root[data-theme=labs] .hero,
+:root[data-theme=labs] .hero-section {
+  padding-block: clamp(6rem, 12vw, 9rem) var(--space-12);
+}
+:root[data-theme=labs] .hero-container {
+  max-width: 900px;
+  margin-inline: auto;
+  text-align: center;
+}
+:root[data-theme=labs] .hero-title {
+  max-width: 20ch;
+  margin-inline: auto;
+  font-size: clamp(2.75rem, 7vw, 4.75rem);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+:root[data-theme=labs] .hero-description,
+:root[data-theme=labs] .about-us-para,
+:root[data-theme=labs] .find-us-para {
+  max-width: 62ch;
+  margin-inline: auto;
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-relaxed);
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+:root[data-theme=labs] .hero-badge {
+  border-radius: var(--border-radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+:root[data-theme=labs] .hero-actions {
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+:root[data-theme=labs] .hero-stats {
+  gap: var(--space-6);
+  margin-top: var(--space-10);
+}
+:root[data-theme=labs] .stat-item {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+}
+:root[data-theme=labs] .hero-offer-boxes {
+  gap: var(--space-4);
+}
+:root[data-theme=labs] .hero-offer-box {
+  border-radius: var(--border-radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+}
+:root[data-theme=labs] .hero-offer-box:nth-child(4n+1) {
+  background: var(--color-accent-blue-soft);
+}
+:root[data-theme=labs] .hero-offer-box:nth-child(4n+2) {
+  background: var(--color-accent-pink-soft);
+}
+:root[data-theme=labs] .hero-offer-box:nth-child(4n+3) {
+  background: var(--color-accent-mint-soft);
+}
+:root[data-theme=labs] .hero-offer-box:nth-child(4n+4) {
+  background: var(--color-accent-yellow-soft);
+}
+:root[data-theme=labs] .about-us-section,
+:root[data-theme=labs] .find-us-section {
+  border-radius: var(--border-radius-xl);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+  padding: var(--space-8);
+}
+:root[data-theme=labs] .find-us-images img {
+  border-radius: var(--border-radius-lg);
+  border: 1px solid var(--color-border);
+}
+:root[data-theme=labs] {
+  /* =====================================================================
+   * Buttons: near-black pills, tonal secondaries, calm motion
+   * ================================================================== */
+}
+:root[data-theme=labs] button,
+:root[data-theme=labs] [type=submit],
+:root[data-theme=labs] [role=button],
+:root[data-theme=labs] .login-btn,
+:root[data-theme=labs] .hero-btn-primary,
+:root[data-theme=labs] .hero-btn-secondary,
+:root[data-theme=labs] .floating-save-btn {
+  border-radius: var(--border-radius-pill);
+  font-family: var(--font-family-sans);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0;
+  box-shadow: none;
+  transition: background-color var(--duration-fast) var(--easing-standard), color var(--duration-fast) var(--easing-standard), border-color var(--duration-fast) var(--easing-standard), box-shadow var(--duration-normal) var(--easing-standard), transform var(--duration-fast) var(--easing-standard);
+}
+:root[data-theme=labs] button:hover,
+:root[data-theme=labs] [type=submit]:hover,
+:root[data-theme=labs] [role=button]:hover,
+:root[data-theme=labs] .login-btn:hover,
+:root[data-theme=labs] .hero-btn-primary:hover,
+:root[data-theme=labs] .hero-btn-secondary:hover,
+:root[data-theme=labs] .floating-save-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+:root[data-theme=labs] button:active,
+:root[data-theme=labs] [type=submit]:active,
+:root[data-theme=labs] [role=button]:active,
+:root[data-theme=labs] .login-btn:active,
+:root[data-theme=labs] .hero-btn-primary:active,
+:root[data-theme=labs] .hero-btn-secondary:active,
+:root[data-theme=labs] .floating-save-btn:active {
+  transform: translateY(0) scale(0.985);
+}
+:root[data-theme=labs] .hero-btn-secondary,
+:root[data-theme=labs] button.secondary,
+:root[data-theme=labs] .outline {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text);
+}
+:root[data-theme=labs] .icon-btn,
+:root[data-theme=labs] .hamburger-menu,
+:root[data-theme=labs] .c-modal-close-btn {
+  border-radius: var(--border-radius-pill);
+}
+:root[data-theme=labs] {
+  /* =====================================================================
+   * Forms
+   * ================================================================== */
+}
+:root[data-theme=labs] input:not([type=checkbox]):not([type=radio]),
+:root[data-theme=labs] select,
+:root[data-theme=labs] textarea,
+:root[data-theme=labs] .glass-input-group,
+:root[data-theme=labs] .durham-email-wrapper {
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--border-radius-sm);
+  background: var(--color-surface);
+  background-image: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  font-family: var(--font-family-sans);
+  transition: border-color var(--duration-fast) var(--easing-standard), box-shadow var(--duration-fast) var(--easing-standard);
+}
+:root[data-theme=labs] input:not([type=checkbox]):not([type=radio]):focus,
+:root[data-theme=labs] select:focus,
+:root[data-theme=labs] textarea:focus,
+:root[data-theme=labs] .glass-input-group:focus-within,
+:root[data-theme=labs] .durham-email-wrapper:focus-within {
+  border-color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+  outline: none;
+}
+:root[data-theme=labs] label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+:root[data-theme=labs] .form-info {
+  gap: var(--space-5);
+}
+:root[data-theme=labs] {
+  /* =====================================================================
+   * Tables
+   * ================================================================== */
+}
+:root[data-theme=labs] table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+:root[data-theme=labs] thead th {
+  background: transparent;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+:root[data-theme=labs] tbody td {
+  border-bottom: 1px solid var(--color-border);
+}
+:root[data-theme=labs] tbody tr:hover td {
+  background: var(--color-surface-hover);
+}
+:root[data-theme=labs] {
+  /* =====================================================================
+   * Badges, tags, tabs, pagination
+   * ================================================================== */
+}
+:root[data-theme=labs] .tag-badge,
+:root[data-theme=labs] .badge {
+  border-radius: var(--border-radius-pill);
+  border: 1px solid var(--color-border);
+  font-weight: var(--font-weight-medium);
+}
+:root[data-theme=labs] .tab-nav,
+:root[data-theme=labs] .nav-tabs {
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+:root[data-theme=labs] .tab-btn,
+:root[data-theme=labs] .tab-nav button {
+  border-radius: var(--border-radius-pill);
+  font-weight: var(--font-weight-medium);
+}
+:root[data-theme=labs] .pagination button,
+:root[data-theme=labs] .pagination a {
+  border-radius: var(--border-radius-pill);
+}
+:root[data-theme=labs] .info-tooltip-wrapper {
+  color: var(--color-text-secondary);
+}
+:root[data-theme=labs] .tooltip-text {
+  border-radius: var(--border-radius-sm);
+  background: var(--color-text);
+  color: var(--color-bg);
+  box-shadow: var(--shadow-lg);
+  font-size: var(--font-size-xs);
+}
+:root[data-theme=labs] {
+  /* =====================================================================
+   * Modal
+   * ================================================================== */
+}
+:root[data-theme=labs] .c-modal-overlay {
+  background: rgba(26, 26, 26, 0.4);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+:root[data-theme=labs] .c-modal-content {
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-xl);
+  background: var(--color-surface);
+  background-image: none;
+  box-shadow: var(--shadow-xl);
+  padding: var(--space-6);
+}
+:root[data-theme=labs] .c-modal-header {
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.02em;
+}
+:root[data-theme=labs] {
+  /* =====================================================================
+   * Footer
+   * ================================================================== */
+}
+:root[data-theme=labs] .footer-main {
+  margin-top: var(--space-16);
+  border: none;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:root[data-theme=labs] .footer-grid {
+  gap: var(--space-8);
+}
+:root[data-theme=labs] .footer-brand {
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
+}
+:root[data-theme=labs] .theme-switcher {
+  border-top-color: var(--color-border);
+}
+:root[data-theme=labs] {
+  /* =====================================================================
+   * Breakpoints
+   * ================================================================== */
+}
+@media (max-width: 768px) {
+  :root[data-theme=labs] main.container {
+    padding-top: 7rem;
+  }
+  :root[data-theme=labs] .view {
+    padding-inline: var(--space-3);
+  }
+  :root[data-theme=labs] .small-container {
+    padding-inline: var(--space-4);
+  }
+  :root[data-theme=labs] .hero,
+  :root[data-theme=labs] .hero-section {
+    padding-block: var(--space-12) var(--space-8);
+  }
+  :root[data-theme=labs] .hero-title {
+    font-size: clamp(2.25rem, 10vw, 3rem);
+    letter-spacing: -0.035em;
+  }
+  :root[data-theme=labs] .hero-stats {
+    gap: var(--space-3);
+  }
+  :root[data-theme=labs] .about-us-section,
+  :root[data-theme=labs] .find-us-section {
+    padding: var(--space-5);
+    border-radius: var(--border-radius-lg);
+  }
+  :root[data-theme=labs] .sub-container,
+  :root[data-theme=labs] .glass-panel,
+  :root[data-theme=labs] .panel,
+  :root[data-theme=labs] .form-box {
+    padding: var(--space-4);
+  }
+  :root[data-theme=labs] .nav-glass-wrapper {
+    padding: var(--space-1) var(--space-2) !important;
+  }
+}
+@media (max-width: 480px) {
+  :root[data-theme=labs] .hero-title {
+    font-size: clamp(2rem, 11vw, 2.5rem);
+  }
+  :root[data-theme=labs] .c-modal-content {
+    padding: var(--space-4);
+    border-radius: var(--border-radius-lg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme=labs] #labs-backdrop .labs-glow {
+    animation: none;
+  }
+  :root[data-theme=labs] *,
+  :root[data-theme=labs] *::before,
+  :root[data-theme=labs] *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }

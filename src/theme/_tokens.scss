@@ -68,6 +68,16 @@ $scale: (
   '--duration-slow': 320ms,
   '--easing-standard': cubic-bezier(0.2, 0, 0, 1),
 
+  /* Accent palette defaults (families may override with real hues) */
+  '--color-accent-mint': var(--color-good),
+  '--color-accent-pink': var(--color-secondary),
+  '--color-accent-blue': var(--color-info),
+  '--color-accent-yellow': var(--color-warning),
+  '--color-accent-mint-soft': var(--color-primary-container),
+  '--color-accent-pink-soft': var(--color-primary-container),
+  '--color-accent-blue-soft': var(--color-primary-container),
+  '--color-accent-yellow-soft': var(--color-primary-container),
+
   /* Controls and behaviour */
   '--control-height': 3rem,
   '--focus-ring-width': 3px,
@@ -101,8 +111,8 @@ $aliases: (
 );
 
 @function _merged($common, $scheme) {
-  // Precedence: shared scale (defaults) < family common < scheme < aliases.
-  @return map.merge($aliases, map.merge($scheme, map.merge($scale, $common)));
+  // Precedence: shared scale (defaults) < family common < scheme, then aliases.
+  @return map.merge($aliases, map.merge(map.merge($scale, $common), $scheme));
 }
 
 @mixin theme-properties($common, $scheme) {
