@@ -22957,20 +22957,18 @@ html {
     -webkit-mask-size: 4% auto;
   }
   18% {
-    mask-size: 30% auto;
-    -webkit-mask-size: 30% auto;
+    mask-size: 32% auto;
+    -webkit-mask-size: 32% auto;
   }
-  30% {
-    mask-size: 25% auto;
-    -webkit-mask-size: 25% auto;
+  /* Single bounce: the only point where the mask shrinks. */
+  32% {
+    mask-size: 22% auto;
+    -webkit-mask-size: 22% auto;
   }
-  55% {
-    mask-size: 58% auto;
-    -webkit-mask-size: 58% auto;
-  }
-  68% {
-    mask-size: 52% auto;
-    -webkit-mask-size: 52% auto;
+  /* Half way, then a monotonic expansion to full bleed. */
+  58% {
+    mask-size: 56% auto;
+    -webkit-mask-size: 56% auto;
   }
   100% {
     mask-size: 420% auto;
