@@ -429,7 +429,9 @@ const startServer = async () => {
 
     if (process.env.NODE_ENV !== 'test') {
       const listenPort = PORT;
-      const listenHost = '0.0.0.0';
+      // Bind to loopback by default when a reverse proxy fronts the app, so the
+      // Node process is never directly reachable from the LAN or the internet.
+      const listenHost = process.env.HOST || '0.0.0.0';
       Logger.info(`Fastify attempting to listen on ${listenHost}:${listenPort}`);
       const address = await fastify.listen({ port: listenPort, host: listenHost });
       Logger.info(`Server is running on ${address}`);

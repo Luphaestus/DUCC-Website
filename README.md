@@ -15,10 +15,61 @@ npm run db:init
 ```
 
 ## Commands
-- `npm run dev`: Sass Wactcher, Nodemon, and seeded data.
+- `npm run dev`: Vite watch build and Nodemon server (run `npm run dev:seed` first to populate sample data).
 - `npm test`: Executes Jest test suite (initializes database.test.db).
 - `npm run sass:build`: Compiles SASS to public directory.
 - `npm run apidoc`: Generates the API documentation html file from the openapi.json file.
+
+## Hosting from this machine (`ducc.zakros.in`)
+
+Serves the app from this machine on the public internet through a Cloudflare
+Tunnel. Cloudflare terminates TLS with a real edge certificate and reaches the
+app over an outbound tunnel connection, so no port forwarding is involved and
+the app stays bound to loopback (`HOST=127.0.0.1` in `.env`).
+
+### Cloudflare Tunnel
+
+Zero Trust -> Networks -> Tunnels -> (your tunnel) -> Public Hostnames:
+
+| Field | Value |
+|---|---|
+| Subdomain | `ducc` |
+| Domain | `zakros.in` |
+| Path | (leave empty) |
+| Service type | `HTTP` |
+| Service URL | `127.0.0.1:3000` |
+
+Use HTTP, never HTTPS: the origin speaks plain HTTP and TLS ends at the
+Cloudflare edge. No `A` record is needed — the tunnel publishes a `CNAME` for
+`ducc` pointing at `<tunnel-id>.cfargotunnel.com`. If `cloudflared` runs in a
+container instead, use `host.docker.internal:3000`.
+
+On this path Caddy is not used, so [`Caddyfile.local`](Caddyfile.local:1) is
+inert; it exists only for the alternative "Caddy + port forwarding" setup.
+Enable HSTS in Cloudflare (SSL/TLS -> Edge Certificates -> HSTS) instead of
+relying on Caddy headers.
+
+### Run
+
+```bash
+npm run sass:build
+npm run build:client
+npm start
+```
+
+`npm start` runs in production mode (`NODE_ENV=prod` in `.env`), which enables
+CSRF protection, rate limiting, and `Secure` session cookies. Do not expose
+`npm run dev` publicly: it disables rate limiting and injects the LiveReload
+snippet.
+
+### Before exposing it
+
+- Reseed the database with `npx tsx server/db/init/init.ts --reseed`. Development
+  seeding creates 50 accounts whose password is `password`, several holding
+  privileged club roles. This is destructive.
+- Set a real `SESSION_SECRET`, and keep `.env` and `Caddyfile.local` untracked.
+- Configure email credentials, otherwise signup and password resets cannot send.
+- Optionally protect `/admin*` with a Cloudflare Access policy.
 
 ## Deployment
 This is optional and is only intended for deploying to a remote server (It allows local testing, without pushing to the server).
