@@ -12,8 +12,8 @@ import { apiRequest } from "@/utils/api";
  * the outgoing image stays visible behind it.
  */
 
-const DURATION = 5000;
-const REVEAL_MS = 1200;
+const DURATION = 4500;
+const REVEAL_MS = 2200;
 
 const FALLBACK_IMAGES = [
     "/api/files/2/download?view=true",

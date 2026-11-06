@@ -866,18 +866,10 @@
     -webkit-mask-repeat: no-repeat;
     mask-position: center;
     -webkit-mask-position: center;
-    animation: labs-kayak-reveal 1300ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation: labs-kayak-reveal 2200ms cubic-bezier(0.2, 0, 0, 1) both;
   }
 
-  /* While the kayak opens, the outgoing slide stays sharp-ish behind but is
-     dimmed so the incoming, cropped content reads as the focus. */
-  .labs-hero__slide.is-previous .labs-hero__media-wrap {
-    filter: blur(2px) brightness(0.78);
-  }
-
-  .labs-hero__media-wrap {
-    transition: filter 400ms var(--easing-standard);
-  }
+  /* The outgoing slide stays fully sharp and untouched behind the wipe. */
 
   /* ---------------------------------------------------------------------
    * Title: explicitly centred, fixed light colour, soft local scrim so it
