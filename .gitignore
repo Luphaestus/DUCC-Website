@@ -155,6 +155,9 @@ data/
 
 deploy_bundle.tar.gz
 
+# Local reference captures and saved pages (not source)
+shots/
+
 # Local hosting (ducc.zakros.in served from this machine)
 # Caddyfile.local adds `tls internal` for the local CA; never deploy it.
 Caddyfile.local

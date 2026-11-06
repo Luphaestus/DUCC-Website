@@ -1,9 +1,10 @@
 import { ParentProps, onMount, onCleanup, createSignal, Show, ErrorBoundary } from "solid-js";
-import { useNavigate } from "@solidjs/router";
+import { useLocation, useNavigate } from "@solidjs/router";
 import Navbar from "./components/Navbar";
 import Background from "./components/Background";
 import LabsBackdrop from "./components/LabsBackdrop";
-import { resolveFamily, type ThemeFamily } from "./utils/theme";
+import LabsHeader from "./components/labs/LabsHeader";
+import { currentThemeFamily } from "./utils/theme";
 import NotificationContainer from "./components/NotificationContainer";
 import Footer from "./components/Footer";
 import { initUpdates, onUpdate } from "./utils/updates";
@@ -22,20 +23,12 @@ import { useNotifications } from "./stores/notifications";
 
 export default function App(props: ParentProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const onLabsHero = () => location.pathname === "/" || location.pathname === "/home";
   window.solidNavigate = navigate;
   const { notify } = useNotifications();
   const { user } = useAuth();
   const [isOffline, setIsOffline] = createSignal(!isServerConnected);
-  const [themeFamily, setThemeFamily] = createSignal<ThemeFamily>(resolveFamily());
-
-  onMount(() => {
-    const onThemeChange = (event: Event) => {
-      const detail = (event as CustomEvent).detail as { family?: ThemeFamily } | undefined;
-      setThemeFamily(detail?.family ?? resolveFamily());
-    };
-    window.addEventListener("ducc:themechange", onThemeChange);
-    onCleanup(() => window.removeEventListener("ducc:themechange", onThemeChange));
-  });
 
   // Handle dynamic import errors (common after redeploy)
   window.addEventListener('error', (e) => {
@@ -92,10 +85,12 @@ export default function App(props: ParentProps) {
 
   return (
     <>
-      <Show when={themeFamily() === "labs"} fallback={<Background />}>
+      <Show when={currentThemeFamily() === "labs"} fallback={<Background />}>
         <LabsBackdrop />
       </Show>
-      <Navbar />
+      <Show when={currentThemeFamily() === "labs"} fallback={<Navbar />}>
+        <LabsHeader onDark={onLabsHero()} />
+      </Show>
       <main class="container">
         <Show when={isOffline()}>
             <NoInternetPage />
@@ -123,7 +118,9 @@ export default function App(props: ParentProps) {
       <Show when={showGoodbye()}>
         <PresidentGoodbyeOverlay />
       </Show>
-      <InstallOverlay />
+      <Show when={currentThemeFamily() !== "labs"}>
+        <InstallOverlay />
+      </Show>
     </>
   );
 }

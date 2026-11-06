@@ -15,6 +15,8 @@
  * user agent's preference natively.
  */
 
+import { createSignal } from "solid-js";
+
 export type ThemeFamily = "labs" | "ducc" | "corporate" | "material" | "apple" | "windows";
 export type ThemeChoice = "auto" | ThemeFamily;
 export type ColorSchemeChoice = "auto" | "light" | "dark";
@@ -140,6 +142,12 @@ export function resolveFamily(choice: ThemeChoice = getThemeChoice()): ThemeFami
     return choice === "auto" ? detectPlatformFamily() : choice;
 }
 
+/**
+ * Reactive current family, so components can switch structure (not just
+ * colours) when the theme changes.
+ */
+export const [currentThemeFamily, setCurrentThemeFamily] = createSignal<ThemeFamily>(resolveFamily());
+
 export function systemScheme(): ResolvedScheme {
     if (typeof window === "undefined" || !window.matchMedia) return "light";
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -186,6 +194,8 @@ export function applyTheme(
         writeStorage(THEME_STORAGE_KEY, choice);
         writeStorage(SCHEME_STORAGE_KEY, schemeChoice);
     }
+
+    setCurrentThemeFamily(family);
 
     const applied: AppliedTheme = { family, scheme, choice, schemeChoice };
     window.dispatchEvent(new CustomEvent<AppliedTheme>("ducc:themechange", { detail: applied }));

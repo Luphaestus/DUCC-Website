@@ -1,7 +1,9 @@
-import { createSignal, onMount, onCleanup, createResource } from "solid-js";
+import { createSignal, onMount, onCleanup, createResource, Show } from "solid-js";
 import { apiRequest, clearApiCache } from "@/utils/api";
 import { FaSolidCampground, FaSolidUsers } from 'solid-icons/fa';
 import { MdFillKayaking } from 'solid-icons/md';
+import LabsHero from "@/components/labs/LabsHero";
+import { currentThemeFamily } from "@/utils/theme";
 
 export default function HomePage() {
   const [_, setSlideImages] = createSignal<string[]>([]);
@@ -53,6 +55,10 @@ export default function HomePage() {
 
   return (
     <div id="home-view" class="view">
+      <Show when={currentThemeFamily() === "labs"}>
+        <LabsHero />
+      </Show>
+      <Show when={currentThemeFamily() !== "labs"}>
       <div class="hero">
         <div class="slideshow-container">
           <div class="slide" classList={{ show: activeLayer() === 0 }} style={{ "--slide-url": layers()[0] ? `url("${layers()[0]}")` : 'none' }}></div>
@@ -90,6 +96,7 @@ export default function HomePage() {
           </div>
         </div>
       </div>
+      </Show>
 
       <div class="liquid-container about-us-section">
         <h1>About Us</h1>
