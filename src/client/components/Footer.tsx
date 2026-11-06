@@ -1,6 +1,7 @@
 import { onMount, createSignal, Show } from "solid-js";
 import { FaBrandsFacebook, FaBrandsInstagram, FaSolidEnvelope } from 'solid-icons/fa'
 import { apiRequest } from "@/utils/api";
+import ThemeSwitcher from "./ThemeSwitcher";
 
 export default function Footer() {
   const [quote, setQuote] = createSignal<any>(null);
@@ -38,6 +39,7 @@ export default function Footer() {
             </a>
           </div>
         </div>
+        <ThemeSwitcher />
         <div class="footer-bottom">
           <p>&copy; {new Date().getFullYear()} Durham University Canoe Club. All rights reserved.</p>
         </div>

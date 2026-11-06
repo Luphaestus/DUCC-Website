@@ -35,7 +35,7 @@
     &.success {
         .otp-box {
             border-color: var(--colour-good) !important;
-            background: rgba(46, 204, 113, 0.1) !important;
+            background: rgba(var(--color-good-rgb), 0.1) !important;
             color: var(--colour-good);
             animation: otpSuccessPulse 0.5s ease;
         }
@@ -44,7 +44,7 @@
     &.error {
         .otp-box {
             border-color: var(--colour-bad) !important;
-            background: rgba(231, 76, 60, 0.1) !important;
+            background: rgba(var(--color-bad-rgb), 0.1) !important;
             color: var(--colour-bad);
         }
     }

@@ -77,12 +77,12 @@
 
 .is-invalid {
   border-color: var(--colour-bad) !important;
-  background: rgba(231, 76, 60, 0.05) !important;
+  background: rgba(var(--color-bad-rgb), 0.05) !important;
   
   input {
     color: var(--colour-bad) !important;
     &::placeholder {
-      color: rgba(231, 76, 60, 0.5) !important;
+      color: rgba(var(--color-bad-rgb), 0.5) !important;
     }
   }
 

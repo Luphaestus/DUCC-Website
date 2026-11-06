@@ -71,6 +71,33 @@ snippet.
 - Configure email credentials, otherwise signup and password resets cannot send.
 - Optionally protect `/admin*` with a Cloudflare Access policy.
 
+## Theming
+
+Every themeable decision lives in `src/theme/`:
+
+- `_families.scss` — token values for each family (`ducc`, `corporate`, `material`, `apple`, `windows`), light and dark.
+- `_tokens.scss` — shared scales (spacing, type, motion), legacy aliases, and the `:root[data-theme]` / `[data-color-scheme]` emission.
+- `_pico-bridge.scss` — maps Pico's internal variables onto the tokens so its widgets follow the active scheme.
+- `_base.scss`, `_components.scss` — element-level rules and the theme-switcher styling.
+
+`src/styles.scss` imports the theme layer last so its variables and rules win ties against the component partials. Components consume `--color-*`, `--space-*`, `--font-*`, `--border-radius-*`, `--shadow-*` and `--duration-*`; the older `--colour-*`, `--glass-*` and `--table-*` names remain as aliases.
+
+### Switching
+
+`src/client/utils/theme.ts` is the single entry point:
+
+```ts
+import { setThemeChoice, setSchemeChoice } from "@/utils/theme";
+
+setThemeChoice("material"); // ducc | corporate | material | apple | windows | auto
+setSchemeChoice("dark");    // light | dark | auto
+```
+
+- `auto` selects a family from the user agent: Material on Android, Apple on iOS/iPadOS/macOS, Fluent on Windows, Corporate elsewhere.
+- `scheme: auto` leaves the attribute unset so `prefers-color-scheme` drives light/dark natively; an explicit scheme sets `data-color-scheme`.
+- Choices persist in `localStorage` (`ducc.theme`, `ducc.scheme`) and are applied before first paint by the inline script in `src/client/index.html`.
+- The picker is rendered in the footer, so it is available on every screen.
+
 ## Deployment
 This is optional and is only intended for deploying to a remote server (It allows local testing, without pushing to the server).
 

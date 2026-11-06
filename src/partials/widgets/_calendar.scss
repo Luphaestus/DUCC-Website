@@ -274,10 +274,10 @@
             pointer-events: none;
         }
 
-        &.canceled { background: #e74c3c !important; text-decoration: line-through; opacity: 0.9; }
+        &.canceled { background: var(--color-bad) !important; text-decoration: line-through; opacity: 0.9; }
         &.past { opacity: 0.6; filter: saturate(0.5); }
-        &.status-pending { background: #7f8c8d; }
-        &.status-scheduled { background: #f39c12; }
+        &.status-pending { background: var(--color-neutral); }
+        &.status-scheduled { background: var(--color-warning); }
 
         &:hover {
             z-index: 50;
@@ -313,9 +313,9 @@
         text-overflow: ellipsis;
         border-left: 3px solid rgba(0,0,0,0.2);
 
-        &.status-pending { background: #7f8c8d; }
-        &.status-scheduled { background: #f39c12; }
-        &.canceled { background: #e74c3c; text-decoration: line-through; }
+        &.status-pending { background: var(--color-neutral); }
+        &.status-scheduled { background: var(--color-warning); }
+        &.canceled { background: var(--color-bad); text-decoration: line-through; }
     }
 
     .ghost-create {
@@ -331,7 +331,7 @@
         left: 0;
         right: 0;
         height: 3px;
-        background: #ff4757;
+        background: var(--color-bad);
         z-index: 100;
         pointer-events: none;
         box-shadow: 0 0 15px rgba(255, 71, 87, 0.6);
@@ -342,7 +342,7 @@
             top: -5px;
             width: 12px;
             height: 12px;
-            background: #ff4757;
+            background: var(--color-bad);
             border-radius: 50%;
             border: 2px solid white;
             box-shadow: 0 0 12px rgba(255, 71, 87, 0.9);
@@ -397,7 +397,7 @@
         }
 
         &.delete {
-            color: #ff4757;
+            color: var(--color-bad);
             &:hover { background: rgba(255, 71, 87, 0.1); }
         }
 

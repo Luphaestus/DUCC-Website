@@ -72,20 +72,20 @@
     }
 
     .instructor-active {
-        color: #2ecc71;
+        color: var(--color-good);
         font-weight: bold;
     }
 
     .balance-negative {
-        color: #e74c3c;
+        color: var(--color-bad);
     }
 
     .balance-warning {
-        color: #f39c12;
+        color: var(--color-warning);
     }
 
     .balance-positive {
-        color: #2ecc71;
+        color: var(--color-good);
     }
 
     .empty-text {
@@ -252,8 +252,8 @@
             height: 100%; // Ensure equal height in grid
 
             &.danger-zone {
-                border: 1px solid rgba(231, 76, 60, 0.3) !important;
-                background: rgba(231, 76, 60, 0.05) !important;
+                border: 1px solid rgba(var(--color-bad-rgb), 0.3) !important;
+                background: rgba(var(--color-bad-rgb), 0.05) !important;
                 backdrop-filter: blur(10px);
                 -webkit-backdrop-filter: blur(10px);
                 margin-top: 1rem;
@@ -289,11 +289,11 @@
     }
 
     .danger-zone {
-        border-color: rgba(231, 76, 60, 0.3);
+        border-color: rgba(var(--color-bad-rgb), 0.3);
         padding-top: 1rem;
 
         .box-header h3 {
-            color: #e74c3c;
+            color: var(--color-bad);
         }
     }
 
@@ -308,13 +308,13 @@
         letter-spacing: 0.05em;
 
         &.success {
-            background: rgba(46, 204, 113, 0.1);
-            color: #2ecc71;
+            background: rgba(var(--color-good-rgb), 0.1);
+            color: var(--color-good);
         }
 
         &.warning {
-            background: rgba(243, 156, 18, 0.1);
-            color: #f39c12;
+            background: rgba(var(--color-warning-rgb), 0.1);
+            color: var(--color-warning);
         }
     }
 
@@ -342,8 +342,8 @@
     }
 
     .accent-panel.warning-panel {
-        border: 1px solid rgba(243, 156, 18, 0.4);
-        background: rgba(243, 156, 18, 0.1);
+        border: 1px solid rgba(var(--color-warning-rgb), 0.4);
+        background: rgba(var(--color-warning-rgb), 0.1);
         color: var(--pico-contrast);
         padding: 1.5rem;
         border-radius: var(--border-radius-lg);

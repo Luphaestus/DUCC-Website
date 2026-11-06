@@ -47,14 +47,14 @@
     }
 
     &.status-red {
-        background: rgba(231, 76, 60, 0.1);
-        color: #e74c3c;
-        border: 1px solid rgba(231, 76, 60, 0.2);
+        background: rgba(var(--color-bad-rgb), 0.1);
+        color: var(--color-bad);
+        border: 1px solid rgba(var(--color-bad-rgb), 0.2);
     }
 
     &.status-green {
-        background: rgba(46, 204, 113, 0.1);
-        color: #2ecc71;
-        border: 1px solid rgba(46, 204, 113, 0.2);
+        background: rgba(var(--color-good-rgb), 0.1);
+        color: var(--color-good);
+        border: 1px solid rgba(var(--color-good-rgb), 0.2);
     }
 }

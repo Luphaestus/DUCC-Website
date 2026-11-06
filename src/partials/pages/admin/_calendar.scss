@@ -298,8 +298,8 @@
 
         &:hover .copy-btn { opacity: 1; }
 
-        &.status-scheduled { background: #e67e22; }
-        &.status-draft, &.status-pending { background: #95a5a6; }
+        &.status-scheduled { background: var(--color-warning-strong); }
+        &.status-draft, &.status-pending { background: var(--color-neutral); }
     }
 }
 
@@ -339,8 +339,8 @@
         }
         
         &.delete {
-             color: #e74c3c;
-             &:hover { background: rgba(231, 76, 60, 0.1); }
+             color: var(--color-bad);
+             &:hover { background: rgba(var(--color-bad-rgb), 0.1); }
         }
 
         svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }

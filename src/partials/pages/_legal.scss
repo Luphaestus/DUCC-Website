@@ -91,7 +91,7 @@
     }
 
     .validation-message {
-      color: #e74c3c;
+      color: var(--color-bad);
       font-size: 0.85rem;
       margin-top: 0.25rem;
       display: block;

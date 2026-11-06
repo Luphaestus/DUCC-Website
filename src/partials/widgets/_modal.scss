@@ -224,14 +224,14 @@
 
 .glass-warning {
     @include liquid-glass(0.35rem 1rem, var(--border-radius-md));
-    background: rgba(243, 156, 18, 0.1);
-    border-color: rgba(243, 156, 18, 0.3);
+    background: rgba(var(--color-warning-rgb), 0.1);
+    border-color: rgba(var(--color-warning-rgb), 0.3);
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0.75rem;
     font-size: 0.8rem;
-    color: #f39c12;
+    color: var(--color-warning);
     text-align: center;
     margin-bottom: -1rem;
 
@@ -243,7 +243,7 @@
     span:has(svg) {
         width: 1.1rem;
         height: 1.1rem;
-        fill: #f39c12;
+        fill: var(--color-warning);
         flex-shrink: 0;
         display: flex;
         align-items: center;

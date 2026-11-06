@@ -5,7 +5,7 @@
     width: 100vw;
     height: 100vh;
     z-index: 9999;
-    background-color: #111;
+    background-color: var(--color-bg-sunken);
     overflow-y: auto;
 }
 
@@ -80,7 +80,7 @@
             font-family: 'Impact', 'Arial Black', sans-serif;
             font-size: clamp(3rem, 12vw, 6rem);
             font-weight: 900;
-            color: #cc0000;
+            color: var(--color-bad-strong);
             text-transform: uppercase;
             letter-spacing: -0.05em;
             white-space: nowrap;
@@ -118,7 +118,7 @@
         
         p { 
             margin-bottom: 1.5rem; 
-            color: #aaa; 
+            color: var(--color-text-secondary); 
             font-size: 1.1rem;
         }
     }

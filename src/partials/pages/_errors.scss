@@ -32,12 +32,12 @@
 /* 404 Error Specifics */
 #error-view {
     .error-icon {
-        color: #e74c3c; // Red-500 equivalent usually
+        color: var(--color-bad); // Red-500 equivalent usually
     }
 }
 
 .critical-error-icon {
-    color: #e74c3c !important;
+    color: var(--color-bad) !important;
     
     svg {
         height: 120px !important;

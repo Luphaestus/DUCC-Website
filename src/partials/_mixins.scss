@@ -59,7 +59,7 @@
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease, backdrop-filter 0.3s ease, -webkit-backdrop-filter 0.3s ease;
 
   &:hover {
-    transform: translateY(-4px);
+    transform: translateY(var(--card-hover-lift, -4px));
     box-shadow: var(--shadow-hover);
   }
 }
@@ -85,19 +85,19 @@
   }
 
   &:nth-child(1) {
-    --highlight: #9b59b6;
+    --highlight: var(--color-secondary);
   }
 
   &:nth-child(2) {
-    --highlight: #f39c12;
+    --highlight: var(--color-warning);
   }
 
   &:nth-child(3) {
-    --highlight: #2ecc71;
+    --highlight: var(--color-good);
   }
 
   &:nth-child(4) {
-    --highlight: #3498db;
+    --highlight: var(--color-info);
   }
 }
 
@@ -113,8 +113,8 @@
   min-height: 320px;
 
   &:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+    transform: translateY(calc(var(--card-hover-lift, -4px) * 1.5));
+    box-shadow: var(--shadow-hover);
     border-color: color-mix(in srgb, var(--pico-primary), transparent 60%);
 
     .event-image {

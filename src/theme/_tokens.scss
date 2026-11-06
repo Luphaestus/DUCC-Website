@@ -1,0 +1,167 @@
+/**
+ * _tokens.scss
+ *
+ * Emits the design-token custom properties for every theme family and colour
+ * scheme, and defines the shared scales (spacing, type, motion, shape) plus the
+ * legacy aliases that older partials still reference.
+ *
+ * Switch mechanism:
+ *   <html data-theme="ducc|corporate|material|apple|windows"
+ *         data-color-scheme="light|dark">   (omit the scheme to follow the OS)
+ *
+ * With no `data-theme`, the `ducc` family applies, which is the original
+ * appearance of the application.
+ */
+
+@use "sass:map";
+@use "families" as families;
+
+/* -------------------------------------------------------------------------
+ * Shared scales — identical across families unless a family overrides them.
+ * ---------------------------------------------------------------------- */
+$scale: (
+  /* Spacing (4px base) */
+  '--space-0': 0,
+  '--space-1': 0.25rem,
+  '--space-2': 0.5rem,
+  '--space-3': 0.75rem,
+  '--space-4': 1rem,
+  '--space-5': 1.25rem,
+  '--space-6': 1.5rem,
+  '--space-8': 2rem,
+  '--space-10': 2.5rem,
+  '--space-12': 3rem,
+  '--space-16': 4rem,
+
+  /* Shape */
+  '--border-radius-xs': 0.25rem,
+  '--border-radius-sm': 0.5rem,
+  '--border-radius-md': 1rem,
+  '--border-radius-lg': 1.5rem,
+  '--border-radius-xl': 2rem,
+  '--border-radius-pill': 9999px,
+  '--border-width': 1px,
+  '--border-style': solid,
+
+  /* Type scale */
+  '--font-size-xs': 0.75rem,
+  '--font-size-sm': 0.875rem,
+  '--font-size-base': 1rem,
+  '--font-size-lg': 1.125rem,
+  '--font-size-xl': 1.25rem,
+  '--font-size-2xl': 1.5rem,
+  '--font-size-3xl': 2rem,
+  '--font-weight-normal': 400,
+  '--font-weight-medium': 500,
+  '--font-weight-semibold': 600,
+  '--font-weight-bold': 700,
+  '--line-height-tight': 1.25,
+  '--line-height-normal': 1.5,
+  '--line-height-relaxed': 1.625,
+  '--letter-spacing-tight': -0.01em,
+  '--letter-spacing-normal': 0,
+  '--letter-spacing-wide': 0.05em,
+
+  /* Motion */
+  '--duration-fast': 120ms,
+  '--duration-normal': 200ms,
+  '--duration-slow': 320ms,
+  '--easing-standard': cubic-bezier(0.2, 0, 0, 1),
+
+  /* Controls and behaviour */
+  '--control-height': 3rem,
+  '--focus-ring-width': 3px,
+  '--focus-ring-offset': 2px,
+  '--card-hover-scale': 1.1,
+);
+
+/* -------------------------------------------------------------------------
+ * Legacy aliases. Kept so existing partials continue to work; new code should
+ * use the `--color-*` / `--font-*` names directly.
+ * ---------------------------------------------------------------------- */
+$aliases: (
+  '--colour-primary': var(--color-primary),
+  '--colour-secondary': var(--color-secondary),
+  '--colour-good': var(--color-good),
+  '--colour-warning': var(--color-warning),
+  '--colour-bad': var(--color-bad),
+  '--colour-info': var(--color-info),
+  '--colour-good-strong': var(--color-good-strong),
+  '--colour-warning-strong': var(--color-warning-strong),
+  '--colour-bad-strong': var(--color-bad-strong),
+  '--success': var(--color-good),
+  '--warning': var(--color-warning),
+  '--error': var(--color-bad),
+  '--ok': var(--color-info),
+  '--primary': var(--color-primary),
+  '--border-radius': var(--border-radius-md),
+  '--font-heading': var(--font-family-display),
+  '--card-bg': var(--color-surface),
+  '--theme-opposite-bg': var(--color-text),
+);
+
+@function _merged($common, $scheme) {
+  // Precedence: shared scale (defaults) < family common < scheme < aliases.
+  @return map.merge($aliases, map.merge($scheme, map.merge($scale, $common)));
+}
+
+@mixin theme-properties($common, $scheme) {
+  @each $name, $value in _merged($common, $scheme) {
+    #{$name}: #{$value};
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Default: `ducc`, matching the application's original appearance.
+ * ---------------------------------------------------------------------- */
+:root {
+  @include theme-properties(
+    map.get(families.$families, ducc, common),
+    map.get(families.$families, ducc, light)
+  );
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-scheme="light"]) {
+    @include theme-properties(
+      map.get(families.$families, ducc, common),
+      map.get(families.$families, ducc, dark)
+    );
+    color-scheme: dark;
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Every family, light and dark, explicit and OS-driven.
+ *
+ * Source order matters: the explicit scheme rules are emitted last so they win
+ * over the `prefers-color-scheme` block at equal specificity.
+ * ---------------------------------------------------------------------- */
+@each $name, $data in families.$families {
+  $common: map.get($data, common);
+  $light: map.get($data, light);
+  $dark: map.get($data, dark);
+
+  :root[data-theme="#{$name}"] {
+    @include theme-properties($common, $light);
+    color-scheme: light;
+  }
+
+  :root[data-theme="#{$name}"][data-color-scheme="light"] {
+    @include theme-properties($common, $light);
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root[data-theme="#{$name}"]:not([data-color-scheme="light"]) {
+      @include theme-properties($common, $dark);
+      color-scheme: dark;
+    }
+  }
+
+  :root[data-theme="#{$name}"][data-color-scheme="dark"] {
+    @include theme-properties($common, $dark);
+    color-scheme: dark;
+  }
+}

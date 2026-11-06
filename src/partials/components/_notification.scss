@@ -45,10 +45,10 @@
             line-height: 1.4;
         }
 
-        &.notification-error { background: rgba(231, 76, 60, 0.4); border-left: 4px solid #e74c3c; }
-        &.notification-success { background: rgba(46, 204, 113, 0.4); border-left: 4px solid #2ecc71; }
-        &.notification-info { background: rgba(52, 152, 219, 0.4); border-left: 4px solid #3498db; }
-        &.notification-warning { background: rgba(243, 156, 18, 0.4); border-left: 4px solid #f1c40f; }
+        &.notification-error { background: rgba(var(--color-bad-rgb), 0.4); border-left: 4px solid var(--color-bad); }
+        &.notification-success { background: rgba(var(--color-good-rgb), 0.4); border-left: 4px solid var(--color-good); }
+        &.notification-info { background: rgba(52, 152, 219, 0.4); border-left: 4px solid var(--color-info); }
+        &.notification-warning { background: rgba(var(--color-warning-rgb), 0.4); border-left: 4px solid var(--color-highlight); }
 
         &:hover {
             transform: scale(1.02);

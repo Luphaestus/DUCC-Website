@@ -1,0 +1,53 @@
+/**
+ * _base.scss
+ *
+ * Element-level theming. Everything here is expressed purely in design tokens,
+ * so it adapts to the active family and scheme without touching component
+ * partials.
+ */
+
+/* The animated river scene sits behind the app; the DUCC theme lets it show
+ * through, product themes keep it out of the way. */
+#animated-background {
+  opacity: var(--bg-animation-opacity);
+}
+
+.bg-icon {
+  opacity: var(--bg-icon-opacity);
+}
+
+/* `--app-background` is `transparent` for DUCC (so the animated background is
+ * visible) and the theme background colour for the product themes. */
+html,
+body {
+  background-color: var(--app-background);
+}
+
+body {
+  color: var(--color-text);
+}
+
+::selection {
+  background-color: var(--color-selection-bg);
+  color: var(--color-text);
+}
+
+/* Scrollbars */
+html {
+  scrollbar-color: var(--color-scrollbar-thumb) transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-scrollbar-thumb);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-scrollbar-thumb-hover);
+}
+
+/* Focus indication for the theme switcher and any element that opts in; the
+ * legacy components keep Pico's own focus styling. */
+:where([data-theme-focus], .theme-switcher select):focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}

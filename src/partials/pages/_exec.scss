@@ -53,9 +53,9 @@
 }
 
 @keyframes gold-glow {
-    0% { border-color: rgba(255, 215, 0, 0.3); box-shadow: 0 0 5px rgba(255, 215, 0, 0.2); }
-    50% { border-color: rgba(255, 215, 0, 0.8); box-shadow: 0 0 20px rgba(255, 215, 0, 0.4); }
-    100% { border-color: rgba(255, 215, 0, 0.3); box-shadow: 0 0 5px rgba(255, 215, 0, 0.2); }
+    0% { border-color: rgba(var(--color-highlight-rgb), 0.3); box-shadow: 0 0 5px rgba(var(--color-highlight-rgb), 0.2); }
+    50% { border-color: rgba(var(--color-highlight-rgb), 0.8); box-shadow: 0 0 20px rgba(var(--color-highlight-rgb), 0.4); }
+    100% { border-color: rgba(var(--color-highlight-rgb), 0.3); box-shadow: 0 0 5px rgba(var(--color-highlight-rgb), 0.2); }
 }
 
 @keyframes content-shimmer {
@@ -97,19 +97,19 @@
     }
 
     &.rank-1 {
-        border: 1px solid #ffd700 !important;
+        border: 1px solid var(--color-medal-gold) !important;
         animation: gold-glow 4s infinite ease-in-out !important;
 
         .exec-card-header .avatar-container .wave {
-            border-color: rgba(255, 215, 0, 0.4) !important;
+            border-color: rgba(var(--color-highlight-rgb), 0.4) !important;
         }
 
         .exec-card-id .role {
-            color: #ffd700 !important;
+            color: var(--color-medal-gold) !important;
         }
 
         .exec-card-footer .email-link:hover {
-            color: #ffd700 !important;
+            color: var(--color-medal-gold) !important;
         }
 
         .sparkle {
@@ -136,7 +136,7 @@
         right: 0.5rem;
         width: 22px;
         height: 22px;
-        color: #ffd700;
+        color: var(--color-medal-gold);
         z-index: 5;
         filter: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000);
         

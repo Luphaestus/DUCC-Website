@@ -7,6 +7,7 @@ import "../styles.scss";
 import "./mos.scss";
 import "./mos.ts";
 import { switchView } from "./utils/view";
+import { initTheme } from "./utils/theme";
 
 // Lazy load pages for better performance
 const HomePage = lazy(() => import("./pages/HomePage"));
@@ -58,6 +59,10 @@ const AdminElectionsPage = lazy(() => import("./pages/admin/ElectionsPage"));
 const ElectionPage = lazy(() => import("./pages/ElectionPage"));
 
 const root = document.getElementById("root");
+
+// Applies the stored theme and subscribes to OS colour-scheme changes. The
+// inline script in index.html has already set the family before first paint.
+initTheme();
 
 attachDevtoolsOverlay();
 

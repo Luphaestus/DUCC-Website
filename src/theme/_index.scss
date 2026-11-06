@@ -1,0 +1,11 @@
+/**
+ * Theme layer entry point.
+ *
+ * Imported last by `src/styles.scss` so its emitted custom properties and
+ * element-level rules win ties against the component partials.
+ */
+
+@forward "tokens";
+@use "pico-bridge";
+@use "base";
+@use "components";

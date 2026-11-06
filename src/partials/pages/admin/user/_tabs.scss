@@ -194,7 +194,7 @@
                 }
 
                 &.warning {
-                    color: var(--pico-orange-color, #e67e22);
+                    color: var(--pico-orange-color, var(--color-warning-strong));
                 }
             }
         }

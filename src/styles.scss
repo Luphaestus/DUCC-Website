@@ -9,7 +9,6 @@
 @use "@picocss/pico/scss/pico" with (
   $theme-color: "purple"
 );
-@use "partials/theme";
 @use "partials/mixins";
 @use "partials/animations";
 @use "partials/base";
@@ -87,3 +86,8 @@
 @use "partials/pages/admin/emails" as admin_emails;
 @use "partials/pages/admin/invitations" as admin_invitations;
 @use "partials/pages/admin/keys";
+
+// --- Theme layer ---
+// Must come last: it emits the design tokens for every theme family and the
+// element-level rules that should win ties against the component partials.
+@use "theme";

@@ -81,8 +81,8 @@
                 display: inline-block;
                 margin-right: 0.25rem;
                 
-                &.income { background: #2ecc71; }
-                &.expense { background: #e74c3c; }
+                &.income { background: var(--color-good); }
+                &.expense { background: var(--color-bad); }
             }
         }
 
@@ -106,8 +106,8 @@
                     border-radius: 2px;
                     transition: height 0.5s ease;
                     
-                    &.income { background: #2ecc71; }
-                    &.expense { background: #e74c3c; }
+                    &.income { background: var(--color-good); }
+                    &.expense { background: var(--color-bad); }
                 }
 
                 .label {

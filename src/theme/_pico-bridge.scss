@@ -1,0 +1,84 @@
+/**
+ * _pico-bridge.scss
+ *
+ * Pico ships its own light/dark palette keyed off `prefers-color-scheme` and
+ * `[data-theme]`. Our families override the important variables explicitly, but
+ * Pico's internal component variables (headings, dropdowns, switches, ranges,
+ * code blocks, …) would otherwise keep the *OS* scheme when the user picks an
+ * explicit scheme, producing dark widgets in a light theme.
+ *
+ * Every value below references a design token, so it follows the active family
+ * and scheme. `:root:root` is deliberate: it outranks Pico's `:root` and
+ * `:root:not([data-theme])` rules regardless of source order, while staying
+ * below the per-family scheme rules, which win on specificity.
+ */
+
+:root:root {
+  --pico-border-color: var(--color-border);
+  --pico-h1-color: var(--pico-contrast);
+  --pico-h2-color: var(--pico-contrast);
+  --pico-h3-color: var(--pico-contrast);
+  --pico-h4-color: var(--pico-contrast);
+  --pico-h5-color: var(--pico-contrast);
+  --pico-h6-color: var(--pico-contrast);
+  --pico-card-sectioning-background-color: var(--color-bg-sunken);
+  --pico-text-selection-color: var(--pico-primary-focus);
+
+  --pico-contrast-background: var(--pico-contrast);
+  --pico-contrast-hover: var(--pico-contrast);
+  --pico-contrast-hover-background: var(--pico-contrast);
+  --pico-contrast-inverse: var(--pico-background-color);
+  --pico-contrast-underline: var(--pico-contrast);
+
+  --pico-form-element-active-background-color: var(--color-surface-hover);
+  --pico-form-element-active-border-color: var(--pico-primary);
+  --pico-form-element-focus-color: var(--pico-primary-focus);
+  --pico-form-element-placeholder-color: var(--pico-muted-color);
+  --pico-form-element-selected-background-color: var(--color-bg-sunken);
+  --pico-form-element-valid-border-color: var(--color-good);
+  --pico-form-element-valid-active-border-color: var(--color-good);
+  --pico-form-element-valid-focus-color: var(--color-good);
+  --pico-form-element-invalid-border-color: var(--color-bad);
+  --pico-form-element-invalid-active-border-color: var(--color-bad);
+  --pico-form-element-invalid-focus-color: var(--color-bad);
+
+  --pico-table-border-color: var(--pico-muted-border-color);
+  --pico-table-row-stripped-background-color: var(--color-surface-hover);
+
+  --pico-dropdown-background-color: var(--pico-card-background-color);
+  --pico-dropdown-border-color: var(--pico-muted-border-color);
+  --pico-dropdown-color: var(--pico-color);
+  --pico-dropdown-hover-background-color: var(--color-surface-hover);
+  --pico-dropdown-box-shadow: var(--shadow-lg);
+
+  --pico-code-background-color: var(--color-bg-sunken);
+  --pico-code-color: var(--pico-color);
+  --pico-code-kbd-background-color: var(--pico-contrast);
+  --pico-code-kbd-color: var(--pico-background-color);
+
+  --pico-mark-background-color: var(--color-primary-container);
+  --pico-mark-color: var(--pico-color);
+  --pico-progress-background-color: var(--pico-muted-border-color);
+  --pico-progress-color: var(--pico-primary);
+
+  --pico-blockquote-border-color: var(--pico-muted-border-color);
+  --pico-blockquote-footer-color: var(--pico-muted-color);
+
+  --pico-accordion-border-color: var(--pico-muted-border-color);
+  --pico-accordion-active-summary-color: var(--pico-primary);
+  --pico-accordion-open-summary-color: var(--pico-color);
+  --pico-accordion-close-summary-color: var(--pico-muted-color);
+
+  --pico-switch-background-color: var(--pico-muted-border-color);
+  --pico-switch-checked-background-color: var(--pico-primary);
+  --pico-switch-color: var(--pico-background-color);
+
+  --pico-range-border-color: var(--pico-muted-border-color);
+  --pico-range-active-border-color: var(--pico-primary);
+  --pico-range-thumb-color: var(--pico-background-color);
+  --pico-range-thumb-active-color: var(--pico-primary);
+  --pico-range-thumb-border-color: var(--pico-muted-border-color);
+
+  --pico-tooltip-background-color: var(--pico-contrast);
+  --pico-tooltip-color: var(--pico-background-color);
+}

@@ -28,13 +28,13 @@
             flex-shrink: 0;
 
             &.negative {
-                background: rgba(231, 76, 60, 0.1);
-                color: #e74c3c;
+                background: rgba(var(--color-bad-rgb), 0.1);
+                color: var(--color-bad);
             }
 
             &.positive {
-                background: rgba(46, 204, 113, 0.1);
-                color: #2ecc71;
+                background: rgba(var(--color-good-rgb), 0.1);
+                color: var(--color-good);
             }
 
             svg {
@@ -83,7 +83,7 @@
             }
 
             .item-value.positive {
-                color: #2ecc71;
+                color: var(--color-good);
             }
         }
     }

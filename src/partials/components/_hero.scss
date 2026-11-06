@@ -1,4 +1,3 @@
-@use "../theme";
 @use "../mixins";
 
 .hero-section {
@@ -75,10 +74,10 @@
     background-clip: text;
     -webkit-background-clip: text;
     color: transparent;
-    background-image: linear-gradient(to right, var(--colour-primary), #3b82f6);
+    background-image: linear-gradient(to right, var(--colour-primary), var(--color-info));
 
     body[data-theme="dark"] & {
-      background-image: linear-gradient(to right, var(--colour-primary), #22d3ee);
+      background-image: linear-gradient(to right, var(--colour-primary), var(--color-info));
     }
   }
 }

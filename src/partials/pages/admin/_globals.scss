@@ -64,7 +64,7 @@
             visibility: hidden;
             transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             pointer-events: none;
-            background: #1a1a1a;
+            background: var(--color-bg-sunken);
             object-fit: contain;
         }
     }
@@ -181,7 +181,7 @@
         min-height: unset !important;
         padding: 0 !important;
         border-radius: 50% !important;
-        background: #e74c3c !important;
+        background: var(--color-bad) !important;
         color: white !important;
         border: none !important;
         display: flex;
@@ -192,7 +192,7 @@
         -webkit-backdrop-filter: none !important;
 
         &:hover {
-            background: #c0392b !important;
+            background: var(--color-bad-strong) !important;
             transform: scale(1.1);
             color: white !important;
         }

@@ -112,7 +112,7 @@
                     top: 50%;
                     transform: translateY(-50%);
                     border-radius: 999px;
-                    background: #fff;
+                    background: var(--color-surface);
                     transition: transform 0.2s ease;
                     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
                 }

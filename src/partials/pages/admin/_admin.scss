@@ -311,17 +311,17 @@
                     }
 
                     &.text-danger {
-                        color: #e74c3c;
+                        color: var(--color-bad);
                         font-weight: 600;
                     }
 
                     &.text-warning {
-                        color: #f39c12;
+                        color: var(--color-warning);
                         font-weight: 600;
                     }
 
                     &.text-success {
-                        color: #2ecc71;
+                        color: var(--color-good);
                         font-weight: 600;
                     }
 
@@ -400,23 +400,23 @@
     line-height: 1;
 
     &.success {
-        background: rgba(46, 204, 113, 0.15);
-        color: #27ae60;
+        background: rgba(var(--color-good-rgb), 0.15);
+        color: var(--color-good-strong);
     }
 
     &.warning {
-        background: rgba(243, 156, 18, 0.15);
-        color: #d35400;
+        background: rgba(var(--color-warning-rgb), 0.15);
+        color: var(--color-warning-strong);
     }
 
     &.danger {
-        background: rgba(231, 76, 60, 0.15);
-        color: #c0392b;
+        background: rgba(var(--color-bad-rgb), 0.15);
+        color: var(--color-bad-strong);
     }
 
     &.neutral {
         background: rgba(127, 140, 141, 0.15);
-        color: #7f8c8d;
+        color: var(--color-neutral);
     }
 
     &.primary {
@@ -425,28 +425,28 @@
     }
 
     &.difficulty-1 {
-        background: rgba(46, 204, 113, 0.15);
-        color: #27ae60;
+        background: rgba(var(--color-good-rgb), 0.15);
+        color: var(--color-good-strong);
     }
 
     &.difficulty-2 {
         background: rgba(52, 152, 219, 0.15);
-        color: #2980b9;
+        color: var(--color-info);
     }
 
     &.difficulty-3 {
-        background: rgba(243, 156, 18, 0.15);
-        color: #d35400;
+        background: rgba(var(--color-warning-rgb), 0.15);
+        color: var(--color-warning-strong);
     }
 
     &.difficulty-4 {
-        background: rgba(231, 76, 60, 0.15);
-        color: #c0392b;
+        background: rgba(var(--color-bad-rgb), 0.15);
+        color: var(--color-bad-strong);
     }
 
     &.difficulty-5 {
         background: rgba(142, 68, 173, 0.15);
-        color: #8e44ad;
+        color: var(--color-secondary);
     }
 }
 
@@ -950,11 +950,11 @@ textarea[name="description"] {
     }
 
     &.warning {
-        background: rgba(243, 156, 18, 0.05);
-        border-color: rgba(243, 156, 18, 0.15);
+        background: rgba(var(--color-warning-rgb), 0.05);
+        border-color: rgba(var(--color-warning-rgb), 0.15);
 
         .box-label {
-            color: #d35400;
+            color: var(--color-warning-strong);
         }
     }
 }
@@ -1162,14 +1162,14 @@ textarea[name="description"] {
         }
 
         .icon-btn.delete {
-            color: #e74c3c;
+            color: var(--color-bad);
             background: transparent;
             box-shadow: none;
             padding: 0.4rem;
 
             &:hover {
-                background: rgba(231, 76, 60, 0.1);
-                color: #c0392b;
+                background: rgba(var(--color-bad-rgb), 0.1);
+                color: var(--color-bad-strong);
             }
         }
     }

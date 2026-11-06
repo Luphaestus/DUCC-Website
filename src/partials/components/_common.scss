@@ -4,7 +4,7 @@
 .sub-container {
     @include liquid-glass(1.25rem, var(--border-radius-md));
     width: 100%; margin-bottom: 1rem;
-    :first-child { --success: #2ecc71; --warning: #f39c12; --error: #e74c3c; --ok: #3498db; font-weight: 600; margin-top: 0; }
+    :first-child { --success: var(--color-good); --warning: var(--color-warning); --error: var(--color-bad); --ok: var(--color-info); font-weight: 600; margin-top: 0; }
     :last-child { margin-bottom: 0; }
 }
 

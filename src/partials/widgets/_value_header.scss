@@ -22,9 +22,9 @@
             line-height: 1;
             color: var(--pico-color);
 
-            &.negative { color: #e74c3c; }
-            &.warning { color: #f39c12; }
-            &.positive { color: #2ecc71; }
+            &.negative { color: var(--color-bad); }
+            &.warning { color: var(--color-warning); }
+            &.positive { color: var(--color-good); }
         }
     }
 

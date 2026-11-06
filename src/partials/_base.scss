@@ -158,12 +158,12 @@ textarea {
 
   &[aria-invalid="true"] {
     border-color: var(--colour-bad);
-    background: rgba(231, 76, 60, 0.05);
+    background: rgba(var(--color-bad-rgb), 0.05);
   }
 
   &[aria-invalid="false"] {
     border-color: var(--colour-good);
-    background: rgba(46, 204, 113, 0.05);
+    background: rgba(var(--color-good-rgb), 0.05);
   }
 }
 
@@ -270,14 +270,14 @@ a[role="button"] {
   }
 
   &.delete {
-    background: rgba(231, 76, 60, 0.1);
-    border: 1px solid rgba(231, 76, 60, 0.2);
-    color: #e74c3c;
+    background: rgba(var(--color-bad-rgb), 0.1);
+    border: 1px solid rgba(var(--color-bad-rgb), 0.2);
+    color: var(--color-bad);
 
     &:hover {
-      background: #e74c3c;
+      background: var(--color-bad);
       color: white;
-      box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3);
+      box-shadow: 0 4px 15px rgba(var(--color-bad-rgb), 0.3);
     }
   }
 }

@@ -82,7 +82,7 @@
             top: -12px;
             right: -12px;
             z-index: 20;
-            background: #e74c3c !important;
+            background: var(--color-bad) !important;
             border: 2px solid white !important;
             color: white !important;
             width: 2.25rem !important;
@@ -100,7 +100,7 @@
 
             &:hover {
                 transform: scale(1.15) rotate(90deg);
-                background: #c0392b !important;
+                background: var(--color-bad-strong) !important;
                 box-shadow: 0 6px 16px rgba(0,0,0,0.35);
             }
 
@@ -145,17 +145,17 @@
             }
 
             button {
-                background: rgba(231, 76, 60, 0.1);
+                background: rgba(var(--color-bad-rgb), 0.1);
                 border: none;
                 padding: 0.5rem;
-                color: #e74c3c;
+                color: var(--color-bad);
                 height: 2rem;
                 width: 2.25rem;
                 border-radius: var(--border-radius-sm);
                 box-shadow: none;
 
                 &:hover {
-                    background: #e74c3c;
+                    background: var(--color-bad);
                     color: white;
                 }
             }
