@@ -3,9 +3,8 @@ import { For, onCleanup, onMount } from "solid-js";
 /**
  * Landing sections below the hero.
  *
- * Borrows the reference's rhythm — centred headings, generous spacing, tilted
- * cards, pill filters, a big statement block, a connect block and a giant
- * closing wordmark — with kayaking-specific copy and imagery.
+ * Six drifting blobs are distributed down the page rather than sitting in one
+ * block, and headings are tinted only while a blob actually overlaps them.
  */
 
 const FEATURED = [
@@ -32,19 +31,21 @@ const FEATURED = [
     },
 ];
 
-const FILTERS = [
-    { label: "All", href: "#experiments" },
-    { label: "Paddle", href: "#experiments" },
-    { label: "Compete", href: "#experiments" },
-    { label: "Explore", href: "#location" },
-    { label: "Learn", href: "#connect" },
+const BLOBS = [
+    { tone: "mint", size: 300, top: "5%", left: "-6%" },
+    { tone: "pink", size: 260, top: "16%", left: "78%" },
+    { tone: "yellow", size: 220, top: "33%", left: "-5%" },
+    { tone: "blue", size: 280, top: "51%", left: "74%" },
+    { tone: "mint", size: 240, top: "69%", left: "-3%" },
+    { tone: "pink", size: 200, top: "85%", left: "70%" },
 ];
 
-const SHAPES = [
-    { tone: "var(--color-accent-mint)", size: 260, top: "6%", left: "2%" },
-    { tone: "var(--color-accent-pink)", size: 300, top: "44%", left: "72%" },
-    { tone: "var(--color-accent-yellow)", size: 210, top: "62%", left: "8%" },
-];
+const TONE_VAR: Record<string, string> = {
+    mint: "var(--color-accent-mint)",
+    pink: "var(--color-accent-pink)",
+    yellow: "var(--color-accent-yellow)",
+    blue: "var(--color-accent-blue)",
+};
 
 const MAP_SRC =
     "https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d4603.299914236021!2d-1.559015!3d54.768541!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x487e87002bb2c4ad%3A0xdaca718450a9120f!2sDurham%20University%20Canoe%20Club!5e0!3m2!1sen!2suk!4v1763136022459!5m2!1sen!2suk";
@@ -55,45 +56,52 @@ interface LabsSectionsProps {
 }
 
 export default function LabsSections(props: LabsSectionsProps) {
-    let statement: HTMLHeadingElement | undefined;
-    const shapeNodes: HTMLElement[] = [];
+    const blobNodes: HTMLElement[] = [];
 
     onMount(() => {
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const amplitude = reduced ? 8 : 26;
+        const amplitude = reduced ? 7 : 22;
+
+        const textNodes = Array.from(
+            document.querySelectorAll<HTMLElement>(
+                ".labs-section__title, .labs-statement__text, .labs-connect__title"
+            )
+        );
 
         let frame = 0;
         let lastTint = 0;
 
         const tint = () => {
-            if (!statement || document.hidden) return;
-            const box = statement.getBoundingClientRect();
+            if (document.hidden) return;
 
-            for (const node of shapeNodes) {
-                const shape = node.getBoundingClientRect();
-                const overlaps =
-                    shape.right > box.left &&
-                    shape.left < box.right &&
-                    shape.bottom > box.top &&
-                    shape.top < box.bottom;
+            const shapes = blobNodes.map((node) => ({
+                rect: node.getBoundingClientRect(),
+                tone: getComputedStyle(node).getPropertyValue("--shape-colour").trim(),
+            }));
 
-                if (overlaps) {
-                    const tone = getComputedStyle(node).getPropertyValue("--shape-colour").trim();
-                    // Blend only 14% so contrast is never compromised.
-                    statement.style.color = `color-mix(in srgb, var(--color-text) 86%, ${tone})`;
-                    return;
-                }
-            }
+            textNodes.forEach((text) => {
+                const box = text.getBoundingClientRect();
+                const hit = shapes.find(
+                    (shape) =>
+                        shape.rect.right > box.left &&
+                        shape.rect.left < box.right &&
+                        shape.rect.bottom > box.top &&
+                        shape.rect.top < box.bottom
+                );
 
-            statement.style.color = "";
+                // 16% blend keeps the heading comfortably above contrast limits.
+                text.style.color = hit
+                    ? `color-mix(in srgb, var(--color-text) 84%, ${hit.tone})`
+                    : "";
+            });
         };
 
         const animate = (time: number) => {
-            shapeNodes.forEach((node, index) => {
-                const phase = index * 2.1;
-                const x = Math.sin(time / 4200 + phase) * amplitude;
-                const y = Math.cos(time / 5200 + phase) * amplitude * 0.8;
-                const rotate = Math.sin(time / 6000 + phase) * (reduced ? 1 : 4);
+            blobNodes.forEach((node, index) => {
+                const phase = index * 1.7;
+                const x = Math.sin(time / 4600 + phase) * amplitude;
+                const y = Math.cos(time / 5600 + phase) * amplitude * 0.9;
+                const rotate = Math.sin(time / 6400 + phase) * (reduced ? 1 : 5);
                 node.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${rotate}deg)`;
             });
 
@@ -111,6 +119,23 @@ export default function LabsSections(props: LabsSectionsProps) {
 
     return (
         <div class="labs-sections">
+            <div class="labs-blobs" aria-hidden="true">
+                <For each={BLOBS}>
+                    {(blob) => (
+                        <span
+                            class="labs-blob"
+                            ref={(node) => blobNodes.push(node)}
+                            style={{
+                                "--shape-colour": TONE_VAR[blob.tone],
+                                "--shape-size": `${blob.size}px`,
+                                "--shape-top": blob.top,
+                                "--shape-left": blob.left,
+                            }}
+                        />
+                    )}
+                </For>
+            </div>
+
             <section class="labs-section labs-featured" id="experiments">
                 <h2 class="labs-section__title">Choose your water</h2>
                 <p class="labs-section__lede">
@@ -140,35 +165,9 @@ export default function LabsSections(props: LabsSectionsProps) {
                 </div>
             </section>
 
-            <nav class="labs-filters" aria-label="Explore by discipline">
-                <For each={FILTERS}>
-                    {(filter, index) => (
-                        <a class={`labs-filters__pill ${index() === 0 ? "is-active" : ""}`} href={filter.href}>
-                            {filter.label}
-                        </a>
-                    )}
-                </For>
-            </nav>
-
             <section class="labs-statement" aria-labelledby="labs-statement-title">
-                <For each={SHAPES}>
-                    {(shape) => (
-                        <span
-                            class="labs-statement__shape"
-                            aria-hidden="true"
-                            ref={(node) => shapeNodes.push(node)}
-                            style={{
-                                "--shape-colour": shape.tone,
-                                "--shape-size": `${shape.size}px`,
-                                "--shape-top": shape.top,
-                                "--shape-left": shape.left,
-                            }}
-                        />
-                    )}
-                </For>
-
                 <p class="labs-statement__eyebrow">Durham University Canoe Club</p>
-                <h2 class="labs-statement__text" id="labs-statement-title" ref={statement}>
+                <h2 class="labs-statement__text" id="labs-statement-title">
                     Twenty-one years on the Wear, and still the friendliest club on the water. Come and
                     find your first rapid with us.
                 </h2>

@@ -30,7 +30,10 @@
   }
 
   .labs-section__title {
-    margin: 0 0 16px;
+    display: block;
+    margin: 0 auto 16px;
+    max-width: 24ch;
+    text-align: center;
     font-family: var(--font-family-display);
     font-size: clamp(2rem, 4.4vw, 3.25rem);
     font-weight: var(--font-weight-medium);
@@ -763,5 +766,75 @@
 
   :root[data-theme="labs"] .labs-location__map iframe {
     min-height: 300px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Page-wide drifting blobs (six, distributed down the landing sections)
+ * ------------------------------------------------------------------------ */
+:root[data-theme="labs"] .labs-sections {
+  position: relative;
+}
+
+:root[data-theme="labs"] .labs-blobs {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+:root[data-theme="labs"] .labs-blob {
+  position: absolute;
+  top: var(--shape-top, 10%);
+  left: var(--shape-left, 10%);
+  width: var(--shape-size, 240px);
+  height: var(--shape-size, 240px);
+  border-radius: 46% 54% 58% 42% / 48% 42% 58% 52%;
+  background: var(--shape-colour, var(--color-accent-mint));
+  opacity: 0.3;
+  will-change: transform;
+}
+
+:root[data-theme="labs"] .labs-sections > section,
+:root[data-theme="labs"] .labs-sections > nav {
+  position: relative;
+  z-index: 1;
+}
+
+/* Base styles make headings flex containers, which left-aligns their text. */
+:root[data-theme="labs"] .labs-statement__text,
+:root[data-theme="labs"] .labs-connect__title {
+  display: block;
+  margin-inline: auto;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------------------
+ * Mobile: stack the featured cards rather than scrolling them sideways.
+ * ------------------------------------------------------------------------ */
+@media (max-width: 900px) {
+  :root[data-theme="labs"] .labs-featured__track {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    overflow: visible;
+    margin-top: 32px;
+  }
+
+  :root[data-theme="labs"] .labs-feature-card {
+    transform: none;
+  }
+
+  :root[data-theme="labs"] .labs-feature-card__media {
+    aspect-ratio: 16 / 9;
+  }
+
+  :root[data-theme="labs"] .labs-section__title {
+    max-width: 100%;
+  }
+
+  :root[data-theme="labs"] .labs-blob {
+    transform: scale(0.7);
   }
 }
