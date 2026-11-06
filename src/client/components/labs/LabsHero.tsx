@@ -48,7 +48,6 @@ export default function LabsHero() {
     const [previous, setPrevious] = createSignal(-1);
     const [revealing, setRevealing] = createSignal(false);
     const [progress, setProgress] = createSignal(0);
-    const [paused, setPaused] = createSignal(false);
 
     let elapsed = 0;
     let last = 0;
@@ -82,7 +81,8 @@ export default function LabsHero() {
         const delta = Math.min(now - last, 64);
         last = now;
 
-        if (!paused() && !document.hidden) {
+        // Progress never pauses on hover; only hidden tabs suspend it.
+        if (!document.hidden) {
             elapsed += delta;
             if (elapsed >= DURATION) {
                 goTo(index() + 1);
@@ -119,13 +119,7 @@ export default function LabsHero() {
     });
 
     return (
-        <section
-            class="labs-hero"
-            aria-roledescription="carousel"
-            aria-label="Club highlights"
-            onPointerEnter={() => setPaused(true)}
-            onPointerLeave={() => setPaused(false)}
-        >
+        <section class="labs-hero" aria-roledescription="carousel" aria-label="Club highlights">
             <div class="labs-hero__stage">
                 <For each={images()}>
                     {(src, i) => (

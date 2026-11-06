@@ -798,13 +798,13 @@
     -webkit-mask-size: 4% auto;
   }
 
-  18% {
+  20% {
     mask-size: 32% auto;
     -webkit-mask-size: 32% auto;
   }
 
-  /* Single bounce: the only point where the mask shrinks. */
-  32% {
+  /* Single bounce: the only point where the mask shrinks, slightly later. */
+  42% {
     mask-size: 22% auto;
     -webkit-mask-size: 22% auto;
   }
