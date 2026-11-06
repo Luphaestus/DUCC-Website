@@ -22965,11 +22965,6 @@ html {
     mask-size: 22% auto;
     -webkit-mask-size: 22% auto;
   }
-  /* Half way, then a monotonic expansion to full bleed. */
-  58% {
-    mask-size: 56% auto;
-    -webkit-mask-size: 56% auto;
-  }
   100% {
     mask-size: 420% auto;
     -webkit-mask-size: 420% auto;
