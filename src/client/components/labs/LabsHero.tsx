@@ -4,13 +4,16 @@ import { apiRequest } from "@/utils/api";
 /**
  * Google Labs-style featured hero.
  *
- * Matches the reference: one full-bleed piece of media, a single centred
- * display line with a short subheading and one cream pill CTA, auto-advancing
- * with a soft cross-fade. Circular arrows sit at the bottom-left and
- * bottom-right edges, with the progress dots/pill centred between them.
+ * One full-bleed image per slide, a centred display line, one cream pill CTA,
+ * thin progress dots and circular arrows at the bottom edges.
+ *
+ * Slide change: the incoming image is revealed through a small centred kayak
+ * mask that grows, overshoots, settles, then expands to fill the viewport while
+ * the outgoing image stays visible behind it.
  */
 
 const DURATION = 8000;
+const REVEAL_MS = 1350;
 
 const FALLBACK_IMAGES = [
     "/api/files/2/download?view=true",
@@ -42,22 +45,36 @@ const CAPTIONS = [
 export default function LabsHero() {
     const [images, setImages] = createSignal<string[]>(FALLBACK_IMAGES);
     const [index, setIndex] = createSignal(0);
+    const [previous, setPrevious] = createSignal(-1);
+    const [revealing, setRevealing] = createSignal(false);
     const [progress, setProgress] = createSignal(0);
     const [paused, setPaused] = createSignal(false);
 
     let elapsed = 0;
     let last = 0;
     let frame = 0;
+    let revealTimer: ReturnType<typeof setTimeout> | undefined;
 
     const count = () => images().length;
     const caption = (i: number) => CAPTIONS[i % CAPTIONS.length];
 
     const goTo = (next: number) => {
         const total = count();
-        if (total === 0) return;
+        if (total < 2) return;
+        const normalized = ((next % total) + total) % total;
+        if (normalized === index()) return;
+
+        setPrevious(index());
+        setIndex(normalized);
+        setRevealing(true);
         elapsed = 0;
         setProgress(0);
-        setIndex(((next % total) + total) % total);
+
+        if (revealTimer) clearTimeout(revealTimer);
+        revealTimer = setTimeout(() => {
+            setRevealing(false);
+            setPrevious(-1);
+        }, REVEAL_MS);
     };
 
     const step = (now: number) => {
@@ -68,10 +85,10 @@ export default function LabsHero() {
         if (!paused() && !document.hidden) {
             elapsed += delta;
             if (elapsed >= DURATION) {
-                elapsed = 0;
-                setIndex((current) => (current + 1) % count());
+                goTo(index() + 1);
+            } else {
+                setProgress(elapsed / DURATION);
             }
-            setProgress(elapsed / DURATION);
         }
 
         frame = requestAnimationFrame(step);
@@ -86,6 +103,7 @@ export default function LabsHero() {
                 if (fetched.length > 0) {
                     setImages(fetched.slice(0, 6));
                     setIndex(0);
+                    setPrevious(-1);
                     elapsed = 0;
                     setProgress(0);
                 }
@@ -94,7 +112,10 @@ export default function LabsHero() {
                 /* keep the fallback images */
             });
 
-        onCleanup(() => cancelAnimationFrame(frame));
+        onCleanup(() => {
+            cancelAnimationFrame(frame);
+            if (revealTimer) clearTimeout(revealTimer);
+        });
     });
 
     return (
@@ -110,11 +131,18 @@ export default function LabsHero() {
                     {(src, i) => (
                         <div
                             class="labs-hero__slide"
-                            classList={{ "is-active": i() === index() }}
+                            classList={{
+                                "is-active": i() === index(),
+                                "is-previous": i() === previous() && revealing(),
+                                "is-revealing": i() === index() && revealing(),
+                            }}
                             aria-hidden={i() !== index()}
                         >
-                            <img class="labs-hero__media" src={src} alt="" draggable={false} />
-                            <div class="labs-hero__gradient" aria-hidden="true" />
+                            <div class="labs-hero__media-wrap">
+                                <img class="labs-hero__media" src={src} alt="" draggable={false} />
+                                <div class="labs-hero__gradient" aria-hidden="true" />
+                            </div>
+
                             <div class="labs-hero__text">
                                 <h2 class="labs-hero__heading">{caption(i()).title}</h2>
                                 <p class="labs-hero__subheading">{caption(i()).subtitle}</p>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- Solid kayak silhouette used as a CSS mask for the hero wipe. -->
+  <g fill="#ffffff" fill-rule="evenodd">
+    <!-- hull -->
+    <path d="M18 214c34-46 88-64 182-64s148 18 182 64c-34 46-88 64-182 64S52 260 18 214Z"/>
+    <!-- cockpit cut-out -->
+    <path d="M152 214a48 20 0 1 0 96 0a48 20 0 1 0-96 0Z"/>
+  </g>
+  <!-- paddler -->
+  <g fill="#ffffff">
+    <circle cx="200" cy="118" r="27"/>
+    <path d="M176 150h48l12 66h-72z"/>
+    <!-- paddle shaft -->
+    <rect x="112" y="92" width="176" height="11" rx="5.5" transform="rotate(-16 200 97)"/>
+    <!-- blades -->
+    <ellipse cx="112" cy="122" rx="28" ry="15" transform="rotate(-28 112 122)"/>
+    <ellipse cx="288" cy="72" rx="28" ry="15" transform="rotate(-28 288 72)"/>
+  </g>
+</svg>

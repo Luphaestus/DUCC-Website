@@ -791,3 +791,220 @@
     }
   }
 }
+
+@keyframes labs-kayak-reveal {
+  0% {
+    mask-size: 4% auto;
+    -webkit-mask-size: 4% auto;
+  }
+
+  18% {
+    mask-size: 30% auto;
+    -webkit-mask-size: 30% auto;
+  }
+
+  30% {
+    mask-size: 25% auto;
+    -webkit-mask-size: 25% auto;
+  }
+
+  55% {
+    mask-size: 58% auto;
+    -webkit-mask-size: 58% auto;
+  }
+
+  68% {
+    mask-size: 52% auto;
+    -webkit-mask-size: 52% auto;
+  }
+
+  100% {
+    mask-size: 420% auto;
+    -webkit-mask-size: 420% auto;
+  }
+}
+
+@keyframes labs-hero-text-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+:root[data-theme="labs"] {
+  /* ---------------------------------------------------------------------
+   * Slide layering and the kayak wipe: outgoing image behind, incoming image
+   * revealed through a centred kayak mask that grows, bounces, settles, then
+   * expands to fill the viewport.
+   * ------------------------------------------------------------------ */
+  .labs-hero__slide {
+    clip-path: none;
+    opacity: 0;
+    z-index: 1;
+    pointer-events: none;
+    transition: none;
+  }
+
+  .labs-hero__slide.is-previous {
+    opacity: 1;
+    z-index: 1;
+  }
+
+  .labs-hero__slide.is-active {
+    clip-path: none;
+    opacity: 1;
+    z-index: 2;
+    pointer-events: auto;
+  }
+
+  .labs-hero__media-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  .labs-hero__slide.is-revealing .labs-hero__media-wrap {
+    mask-image: url("/images/misc/kayak-mask.svg");
+    -webkit-mask-image: url("/images/misc/kayak-mask.svg");
+    mask-repeat: no-repeat;
+    -webkit-mask-repeat: no-repeat;
+    mask-position: center;
+    -webkit-mask-position: center;
+    animation: labs-kayak-reveal 1300ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .labs-hero__slide.is-revealing .labs-hero__text {
+    animation: labs-hero-text-in 700ms 480ms var(--easing-standard) both;
+  }
+
+  .labs-hero__slide.is-previous .labs-hero__text {
+    opacity: 0;
+    transition: opacity 150ms linear;
+  }
+
+  /* ---------------------------------------------------------------------
+   * Title: explicitly centred, fixed light colour, soft local scrim so it
+   * stays legible over a bright sky in either scheme.
+   * ------------------------------------------------------------------ */
+  .labs-hero__heading,
+  .labs-hero__subheading {
+    color: #f3efea;
+    text-align: center;
+    margin-inline: auto;
+  }
+
+  .labs-hero__heading {
+    text-shadow: 0 2px 30px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+
+  .labs-hero__subheading {
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
+  }
+
+  .labs-hero__text::before {
+    content: "";
+    position: absolute;
+    inset: 12% 0 6%;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(58% 46% at 50% 50%, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 72%);
+  }
+
+  /* ---------------------------------------------------------------------
+   * Controls: the global button hover lifts buttons by 1px, which fought the
+   * arrow's translateY(-50%) and made it slide out from under the cursor.
+   * ------------------------------------------------------------------ */
+  .labs-hero .labs-hero__arrow:hover,
+  .labs-hero .labs-hero__arrow:focus-visible,
+  .labs-hero .labs-hero__arrow:active {
+    transform: translateY(-50%);
+  }
+
+  .labs-hero .labs-hero__progress:hover,
+  .labs-hero .labs-hero__progress:active {
+    transform: none;
+  }
+
+  /* ---------------------------------------------------------------------
+   * Original navbar, adapted to labs, with the full-screen mobile menu.
+   * ------------------------------------------------------------------ */
+  nav.navbar-full-width .nav-glass-wrapper {
+    background: var(--color-nav-bg) !important;
+    background-image: none !important;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-pill);
+    box-shadow: var(--shadow-sm);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+  }
+}
+
+/* Labs mobile menu: full-screen list driven by the navbar's open state. The
+ * legacy drawer conflicts with the token surface treatment, so it is hidden. */
+:root[data-theme="labs"] {
+  nav.navbar-full-width .mobile-nav-container,
+  #mobile-menu-overlay {
+    display: none !important;
+  }
+
+  .labs-mobile-menu {
+    position: fixed;
+    inset: 0;
+    z-index: 130;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 88px 24px 32px;
+    background: var(--color-bg);
+  }
+
+  .labs-mobile-menu ul {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: min(100%, 520px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: center;
+  }
+
+  .labs-mobile-menu__link {
+    display: block;
+    padding: 10px 18px;
+    border-radius: 16px;
+    font-family: var(--font-family-display);
+    font-size: clamp(2rem, 8vw, 3.25rem);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    color: var(--color-text);
+    text-decoration: none;
+    transition: background-color var(--duration-fast) var(--easing-standard);
+  }
+
+  .labs-mobile-menu__link:hover,
+  .labs-mobile-menu__link:focus-visible {
+    background: var(--color-surface-hover);
+  }
+}
+
+/* Restored navbar: keep it edge-to-edge like the original, overriding any
+ * earlier labs sizing that shrank the pill. */
+:root[data-theme="labs"] nav.navbar-full-width {
+  left: 0;
+  right: 0;
+  width: 100%;
+  padding-inline: 16px;
+}
+
+:root[data-theme="labs"] nav.navbar-full-width .nav-glass-wrapper {
+  width: 100% !important;
+  max-width: 1180px !important;
+  margin-inline: auto;
+}

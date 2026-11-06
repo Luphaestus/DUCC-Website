@@ -4,6 +4,7 @@ import { useAuth } from "../stores/auth";
 import LiquidButton, { GlassButtonSmall } from "./LiquidButton";
 import { apiRequest } from "@/utils/api";
 import { FormSubmittedEvent, ElectionUpdatedEvent } from "@/utils/events/events";
+import { currentThemeFamily } from "@/utils/theme";
 
 const navEntries = [
   { name: 'Events', path: '/events', id: 'nav-events' },
@@ -296,7 +297,41 @@ export default function Navbar() {
                 </div>
             </div>
         </div>
+
       </nav>
+
+      {/* Labs: full-screen menu driven by the same open state. Rendered outside
+          the fixed nav so it is positioned against the viewport. */}
+      <Show when={currentThemeFamily() === "labs" && isMobileOpen()}>
+        <div class="labs-mobile-menu">
+            <ul>
+                <For each={filteredEntries()}>
+                    {(entry) => (
+                        <li>
+                            <A
+                                href={entry.path}
+                                class="labs-mobile-menu__link"
+                                onClick={() => setIsMobileOpen(false)}
+                            >
+                                {entry.name}
+                            </A>
+                        </li>
+                    )}
+                </For>
+                <Show when={!isAuthenticated()}>
+                    <li>
+                        <A
+                            href="/login"
+                            class="labs-mobile-menu__link"
+                            onClick={() => setIsMobileOpen(false)}
+                        >
+                            Login
+                        </A>
+                    </li>
+                </Show>
+            </ul>
+        </div>
+      </Show>
       
       <Show when={isMobileOpen()}>
         <div id="mobile-menu-overlay" onClick={() => setIsMobileOpen(false)}></div>

@@ -1,9 +1,8 @@
 import { ParentProps, onMount, onCleanup, createSignal, Show, ErrorBoundary } from "solid-js";
-import { useLocation, useNavigate } from "@solidjs/router";
+import { useNavigate } from "@solidjs/router";
 import Navbar from "./components/Navbar";
 import Background from "./components/Background";
 import LabsBackdrop from "./components/LabsBackdrop";
-import LabsHeader from "./components/labs/LabsHeader";
 import { currentThemeFamily } from "./utils/theme";
 import NotificationContainer from "./components/NotificationContainer";
 import Footer from "./components/Footer";
@@ -23,8 +22,6 @@ import { useNotifications } from "./stores/notifications";
 
 export default function App(props: ParentProps) {
   const navigate = useNavigate();
-  const location = useLocation();
-  const onLabsHero = () => location.pathname === "/" || location.pathname === "/home";
   window.solidNavigate = navigate;
   const { notify } = useNotifications();
   const { user } = useAuth();
@@ -88,9 +85,7 @@ export default function App(props: ParentProps) {
       <Show when={currentThemeFamily() === "labs"} fallback={<Background />}>
         <LabsBackdrop />
       </Show>
-      <Show when={currentThemeFamily() === "labs"} fallback={<Navbar />}>
-        <LabsHeader onDark={onLabsHero()} />
-      </Show>
+      <Navbar />
       <main class="container">
         <Show when={isOffline()}>
             <NoInternetPage />

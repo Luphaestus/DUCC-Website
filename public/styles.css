@@ -21870,67 +21870,6 @@ html {
 }
 :root[data-theme=labs] {
   /* =====================================================================
-   * Navigation: floating pill bar
-   * ================================================================== */
-}
-:root[data-theme=labs] nav.navbar-full-width {
-  top: var(--space-4);
-  left: 0;
-  right: 0;
-  padding-inline: var(--space-4);
-}
-:root[data-theme=labs] nav.navbar-full-width.scrolled {
-  top: var(--space-2);
-}
-:root[data-theme=labs] .nav-glass-wrapper {
-  max-width: 1080px;
-  margin-inline: auto;
-  padding: var(--space-2) var(--space-3) !important;
-  border-radius: var(--border-radius-pill);
-  border: 1px solid var(--color-border);
-  background: var(--color-nav-bg) !important;
-  background-image: none !important;
-  box-shadow: var(--shadow-sm);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-}
-:root[data-theme=labs] .nav-inner-content {
-  gap: var(--space-2);
-}
-:root[data-theme=labs] .nav-logo {
-  padding-inline: var(--space-2);
-  font-family: var(--font-family-display);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-}
-:root[data-theme=labs] .nav-pills,
-:root[data-theme=labs] .mobile-items {
-  gap: var(--space-1);
-}
-:root[data-theme=labs] .nav-link,
-:root[data-theme=labs] .mobile-link {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--border-radius-pill);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-secondary);
-  transition: background-color var(--duration-fast) var(--easing-standard), color var(--duration-fast) var(--easing-standard);
-}
-:root[data-theme=labs] .nav-link:hover, :root[data-theme=labs] .nav-link.active,
-:root[data-theme=labs] .mobile-link:hover,
-:root[data-theme=labs] .mobile-link.active {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-}
-:root[data-theme=labs] .mobile-nav-glass {
-  border-radius: var(--border-radius-xl);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface) !important;
-  background-image: none !important;
-  box-shadow: var(--shadow-lg);
-}
-:root[data-theme=labs] {
-  /* =====================================================================
    * Surfaces: white cards, hairline borders, soft shadows
    * ================================================================== */
 }
@@ -23010,4 +22949,200 @@ html {
     transition: none;
     animation: none;
   }
+}
+
+@keyframes labs-kayak-reveal {
+  0% {
+    mask-size: 4% auto;
+    -webkit-mask-size: 4% auto;
+  }
+  18% {
+    mask-size: 30% auto;
+    -webkit-mask-size: 30% auto;
+  }
+  30% {
+    mask-size: 25% auto;
+    -webkit-mask-size: 25% auto;
+  }
+  55% {
+    mask-size: 58% auto;
+    -webkit-mask-size: 58% auto;
+  }
+  68% {
+    mask-size: 52% auto;
+    -webkit-mask-size: 52% auto;
+  }
+  100% {
+    mask-size: 420% auto;
+    -webkit-mask-size: 420% auto;
+  }
+}
+@keyframes labs-hero-text-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+:root[data-theme=labs] {
+  /* ---------------------------------------------------------------------
+   * Slide layering and the kayak wipe: outgoing image behind, incoming image
+   * revealed through a centred kayak mask that grows, bounces, settles, then
+   * expands to fill the viewport.
+   * ------------------------------------------------------------------ */
+}
+:root[data-theme=labs] .labs-hero__slide {
+  clip-path: none;
+  opacity: 0;
+  z-index: 1;
+  pointer-events: none;
+  transition: none;
+}
+:root[data-theme=labs] .labs-hero__slide.is-previous {
+  opacity: 1;
+  z-index: 1;
+}
+:root[data-theme=labs] .labs-hero__slide.is-active {
+  clip-path: none;
+  opacity: 1;
+  z-index: 2;
+  pointer-events: auto;
+}
+:root[data-theme=labs] .labs-hero__media-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+:root[data-theme=labs] .labs-hero__slide.is-revealing .labs-hero__media-wrap {
+  mask-image: url("/images/misc/kayak-mask.svg");
+  -webkit-mask-image: url("/images/misc/kayak-mask.svg");
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-position: center;
+  animation: labs-kayak-reveal 1300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+:root[data-theme=labs] .labs-hero__slide.is-revealing .labs-hero__text {
+  animation: labs-hero-text-in 700ms 480ms var(--easing-standard) both;
+}
+:root[data-theme=labs] .labs-hero__slide.is-previous .labs-hero__text {
+  opacity: 0;
+  transition: opacity 150ms linear;
+}
+:root[data-theme=labs] {
+  /* ---------------------------------------------------------------------
+   * Title: explicitly centred, fixed light colour, soft local scrim so it
+   * stays legible over a bright sky in either scheme.
+   * ------------------------------------------------------------------ */
+}
+:root[data-theme=labs] .labs-hero__heading,
+:root[data-theme=labs] .labs-hero__subheading {
+  color: #f3efea;
+  text-align: center;
+  margin-inline: auto;
+}
+:root[data-theme=labs] .labs-hero__heading {
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+:root[data-theme=labs] .labs-hero__subheading {
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
+}
+:root[data-theme=labs] .labs-hero__text::before {
+  content: "";
+  position: absolute;
+  inset: 12% 0 6%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(58% 46% at 50% 50%, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 72%);
+}
+:root[data-theme=labs] {
+  /* ---------------------------------------------------------------------
+   * Controls: the global button hover lifts buttons by 1px, which fought the
+   * arrow's translateY(-50%) and made it slide out from under the cursor.
+   * ------------------------------------------------------------------ */
+}
+:root[data-theme=labs] .labs-hero .labs-hero__arrow:hover,
+:root[data-theme=labs] .labs-hero .labs-hero__arrow:focus-visible,
+:root[data-theme=labs] .labs-hero .labs-hero__arrow:active {
+  transform: translateY(-50%);
+}
+:root[data-theme=labs] .labs-hero .labs-hero__progress:hover,
+:root[data-theme=labs] .labs-hero .labs-hero__progress:active {
+  transform: none;
+}
+:root[data-theme=labs] {
+  /* ---------------------------------------------------------------------
+   * Original navbar, adapted to labs, with the full-screen mobile menu.
+   * ------------------------------------------------------------------ */
+}
+:root[data-theme=labs] nav.navbar-full-width .nav-glass-wrapper {
+  background: var(--color-nav-bg) !important;
+  background-image: none !important;
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-pill);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+
+/* Labs mobile menu: full-screen list driven by the navbar's open state. The
+ * legacy drawer conflicts with the token surface treatment, so it is hidden. */
+:root[data-theme=labs] nav.navbar-full-width .mobile-nav-container,
+:root[data-theme=labs] #mobile-menu-overlay {
+  display: none !important;
+}
+:root[data-theme=labs] .labs-mobile-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 88px 24px 32px;
+  background: var(--color-bg);
+}
+:root[data-theme=labs] .labs-mobile-menu ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(100%, 520px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+:root[data-theme=labs] .labs-mobile-menu__link {
+  display: block;
+  padding: 10px 18px;
+  border-radius: 16px;
+  font-family: var(--font-family-display);
+  font-size: clamp(2rem, 8vw, 3.25rem);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--easing-standard);
+}
+:root[data-theme=labs] .labs-mobile-menu__link:hover,
+:root[data-theme=labs] .labs-mobile-menu__link:focus-visible {
+  background: var(--color-surface-hover);
+}
+
+/* Restored navbar: keep it edge-to-edge like the original, overriding any
+ * earlier labs sizing that shrank the pill. */
+:root[data-theme=labs] nav.navbar-full-width {
+  left: 0;
+  right: 0;
+  width: 100%;
+  padding-inline: 16px;
+}
+
+:root[data-theme=labs] nav.navbar-full-width .nav-glass-wrapper {
+  width: 100% !important;
+  max-width: 1180px !important;
+  margin-inline: auto;
 }
