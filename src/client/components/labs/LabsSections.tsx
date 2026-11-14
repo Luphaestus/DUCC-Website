@@ -231,16 +231,8 @@ export default function LabsSections(props: LabsSectionsProps) {
                 </p>
             </section>
 
-            <section class="labs-shapes" aria-hidden="true">
-                <div class="labs-shapes__row">
-                    <span class="labs-shapes__item labs-shapes__item--mint" />
-                    <span class="labs-shapes__item labs-shapes__item--pink" />
-                    <span class="labs-shapes__item labs-shapes__item--orange" />
-                    <span class="labs-shapes__item labs-shapes__item--blue" />
-                    <span class="labs-shapes__item labs-shapes__item--yellow" />
-                </div>
-                <div class="labs-shapes__wordmark">DUCC</div>
-            </section>
+            {/* The app footer is the single footer; the old wordmark block
+                duplicated it visually and has been removed. */}
         </div>
     );
 }
