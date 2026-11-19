@@ -193,6 +193,7 @@ export async function createTables(db: DatabaseWrapper): Promise<string[]> {
         is_canceled TINYINT(1) NOT NULL DEFAULT 0,
         enable_waitlist TINYINT(1) NOT NULL DEFAULT 1,
         signup_required TINYINT(1) NOT NULL DEFAULT 1,
+        requires_coach TINYINT(1) NOT NULL DEFAULT 1,
         allow_kit_requests TINYINT(1) NOT NULL DEFAULT 1,
         is_offsite TINYINT(1) NOT NULL DEFAULT 0,
         costs_released TINYINT(1) NOT NULL DEFAULT 0,

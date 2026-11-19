@@ -12,18 +12,35 @@ import Globals from '../misc/globals.js';
 
 export default class SwimsDB {
     private static schemaEnsured = false;
+    private static ensuringPromise: Promise<void> | null = null;
 
     private static async ensureSwimHistorySchema(db: DatabaseWrapper): Promise<void> {
         if (SwimsDB.schemaEnsured) return;
+        if (SwimsDB.ensuringPromise) return SwimsDB.ensuringPromise;
 
-        try {
-            await db.run('ALTER TABLE swim_history ADD COLUMN bootie_count INT NOT NULL DEFAULT 0');
-        } catch (error: any) {
-            if (error?.code !== 'ER_DUP_FIELDNAME') throw error;
-        }
+        SwimsDB.ensuringPromise = (async () => {
+            try {
+                const col = await db.get(
+                    `SELECT COLUMN_NAME
+                     FROM information_schema.COLUMNS
+                     WHERE TABLE_SCHEMA = DATABASE()
+                       AND TABLE_NAME = 'swim_history'
+                       AND COLUMN_NAME = 'bootie_count'
+                     LIMIT 1`
+                );
 
-        await db.run('UPDATE swim_history SET bootie_count = count WHERE is_bootie = 1 AND bootie_count = 0');
-        SwimsDB.schemaEnsured = true;
+                if (!col) {
+                    await db.run('ALTER TABLE swim_history ADD COLUMN bootie_count INT NOT NULL DEFAULT 0');
+                    await db.run('UPDATE swim_history SET bootie_count = count WHERE is_bootie = 1 AND bootie_count = 0');
+                }
+
+                SwimsDB.schemaEnsured = true;
+            } finally {
+                SwimsDB.ensuringPromise = null;
+            }
+        })();
+
+        return SwimsDB.ensuringPromise;
     }
 
     private static async syncBootiesFromHistory(tx: any, userId: number | string): Promise<void> {

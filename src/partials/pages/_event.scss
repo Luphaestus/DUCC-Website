@@ -1,8 +1,19 @@
 @use "../mixins" as *;
 
 #event-view {
+    padding: 2.5rem 3.5rem;
+
+    @media (max-width: 768px) {
+        padding: 0 !important;
+    }
+
     .c-modal-content {
         padding: 0 !important;
+        width: 100% !important;
+        max-width: min(1440px, 94vw) !important;
+        max-height: 92vh;
+        margin: 0 auto;
+        border-radius: 28px;
     }
 
     #event-detail {
@@ -25,16 +36,16 @@
 
     .event-modal-header {
         flex-shrink: 0;
-        height: 40vh;
-        min-height: 250px;
+        height: 38vh;
+        min-height: 260px;
         background-image: var(--event-image-url);
         background-size: cover;
         background-position: center;
         position: relative;
         display: flex;
         align-items: flex-end;
-        padding: 2rem;
-        padding-bottom: 1.5rem;
+        padding: 2.5rem 3rem;
+        padding-bottom: 2rem;
 
         &.past-event {
             filter: grayscale(1);
@@ -95,10 +106,15 @@
     }
 
     .event-modal-body {
-        padding: 2rem;
-        gap: 1rem;
+        padding: 2.5rem 3rem;
+        gap: 1.5rem;
         display: flex;
         flex-direction: column;
+
+        @media (max-width: 768px) {
+            padding: 1.5rem;
+            gap: 1rem;
+        }
 
         .event-info-boxes {
             display: grid;

@@ -182,7 +182,8 @@ export default function EventDetailPage() {
             };
         }
 
-        if (coaches === 0 && !user.is_instructor) {
+        const eventRequiresCoach = event?.requires_coach === undefined || (event?.requires_coach !== false && event?.requires_coach !== 0);
+        if (eventRequiresCoach && coaches === 0 && !user.is_instructor) {
             return {
                 text: 'No Coach Attending',
                 disabled: true,

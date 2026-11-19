@@ -73,7 +73,8 @@ export default class EventRules {
             return new statusObject(400, 'Event is full');
         }
 
-        if (!user.is_instructor) {
+        const requiresCoach = event.requires_coach === undefined || (event.requires_coach !== false && event.requires_coach !== 0);
+        if (requiresCoach && !user.is_instructor) {
             const coachCount = await AttendanceDB.getCoachesAttendingCount(db, event.id);
             if (coachCount === 0) return new statusObject(403, 'No coach attending');
         }

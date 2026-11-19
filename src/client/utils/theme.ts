@@ -40,7 +40,7 @@ export const THEME_OPTIONS: ThemeOption[] = [
     },
     {
         value: "labs",
-        label: "Labs (default)",
+        label: "Labs",
         note: "Google Labs: cream canvas, pastel aurora, near-black pill actions.",
     },
     {
@@ -129,7 +129,7 @@ export function detectPlatformFamily(): ThemeFamily {
 export function getThemeChoice(): ThemeChoice {
     const stored = readStorage(THEME_STORAGE_KEY);
     if (stored && VALID_THEMES.has(stored)) return stored as ThemeChoice;
-    return "labs";
+    return "ducc";
 }
 
 export function getSchemeChoice(): ColorSchemeChoice {

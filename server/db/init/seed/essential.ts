@@ -1,7 +1,7 @@
 /**
- * essential.ts
- * 
- * Seeds the database with mandatory system data.
+- essential.ts
+- 
+- Seeds the database with mandatory system data.
  */
 
 import bcrypt from 'bcrypt';
@@ -15,7 +15,7 @@ import Globals from '../../../misc/globals.js';
 import { DatabaseWrapper } from '../../db.js';
 
 /**
- * Seeds the database with the canonical list of Durham colleges.
+- Seeds the database with the canonical list of Durham colleges.
  */
 export async function seedColleges(db: DatabaseWrapper, newlyCreatedTables: string[] = []) {
     const collegesExist = await db.get('SELECT COUNT(*) as count FROM colleges');
@@ -33,7 +33,7 @@ export async function seedColleges(db: DatabaseWrapper, newlyCreatedTables: stri
 }
 
 /**
- * Seeds all essential system metadata and the default administrator.
+- Seeds all essential system metadata and the default administrator.
  */
 export async function seedEssential(db: DatabaseWrapper, newlyCreatedTables: string[] = []) {
     await seedColleges(db, newlyCreatedTables);
@@ -83,12 +83,148 @@ export async function seedEssential(db: DatabaseWrapper, newlyCreatedTables: str
         if (row) permIds[p.slug] = row.id;
     }
 
-    const presidentPerms = ['user.manage', 'user.manage.advanced', 'event.manage.all', 'transaction.manage', 'site.admin', 'role.manage', 'swims.manage', 'tag.write', 'file.read', 'file.write', 'file.edit', 'file.category.manage', 'globals.manage', 'quote.manage', 'quote.see_author', 'car.manage_global', 'kit.manage', 'exec.publish', 'exec.manage', 'email.send', 'keys.manage'];
-    await db.run('INSERT IGNORE INTO roles (name, description, exec_ranking) VALUES (?, ?, ?)', ['President', 'The Club President with full administrative access.', 1]);
-    const presidentRole = await db.get("SELECT id FROM roles WHERE name = 'President'");
-    for (const permSlug of presidentPerms) {
-        if (permIds[permSlug]) {
-            await db.run('INSERT IGNORE INTO role_permissions (role_id, permission_id) VALUES (?, ?)', [presidentRole.id, permIds[permSlug]]);
+    // Non-exec System Admin role with every permission
+    await db.run(
+        'INSERT IGNORE INTO roles (name, description, exec_ranking) VALUES (?, ?, NULL)',
+        ['System Admin', 'Full system access without an executive committee position.']
+    );
+    const systemAdminRole = await db.get("SELECT id FROM roles WHERE name = 'System Admin'");
+    if (systemAdminRole) {
+        for (const permId of Object.values(permIds)) {
+            await db.run(
+                'INSERT IGNORE INTO role_permissions (role_id, permission_id) VALUES (?, ?)',
+                [systemAdminRole.id, permId]
+            );
+        }
+    }
+
+    const execRoles: Array<{
+        name: string;
+        description: string;
+        ranking: number;
+        perms: string[];
+    }> = [
+        {
+            name: 'Captain',
+            description: 'The Club Captain with full administrative access.',
+            ranking: 1,
+            perms: [
+                'user.manage', 'user.manage.advanced', 'event.manage.all', 'transaction.manage',
+                'site.admin', 'role.manage', 'swims.manage', 'tag.write', 'file.read', 'file.write',
+                'file.edit', 'file.category.manage', 'globals.manage', 'quote.manage', 'quote.see_author',
+                'car.manage_global', 'kit.manage', 'exec.publish', 'exec.manage', 'email.send', 'keys.manage'
+            ]
+        },
+        {
+            name: 'Vice Captain',
+            description: 'Assists the Captain with club operations, safety, and event oversight.',
+            ranking: 2,
+            perms: [
+                'user.manage', 'event.manage.all', 'swims.manage', 'tag.write', 'file.read', 'file.write',
+                'file.edit', 'quote.manage', 'quote.see_author', 'car.manage_global', 'kit.manage',
+                'exec.publish', 'exec.manage', 'email.send', 'keys.manage'
+            ]
+        },
+        {
+            name: 'Treasurer',
+            description: 'Manages club finances, trip charges, and member transactions.',
+            ranking: 3,
+            perms: [
+                'transaction.manage', 'user.read', 'event.read.all', 'file.read', 'file.write', 'exec.publish'
+            ]
+        },
+        {
+            name: 'Secretary',
+            description: 'Manages club administration, minutes, memberships, and communications.',
+            ranking: 4,
+            perms: [
+                'user.write', 'event.manage.all', 'email.send', 'file.read', 'file.write', 'file.edit',
+                'file.category.manage', 'tag.write', 'exec.publish'
+            ]
+        },
+        {
+            name: 'Trip Officer',
+            description: 'Organizes club river trips, transport, and driver allocations.',
+            ranking: 5,
+            perms: [
+                'event.manage.all', 'car.manage_global', 'user.read', 'file.read', 'file.write', 'exec.publish'
+            ]
+        },
+        {
+            name: 'Training Officer',
+            description: 'Coordinates pool sessions, beginner training, and swim tracking.',
+            ranking: 6,
+            perms: [
+                'event.manage.scoped', 'swims.manage', 'user.read', 'file.read', 'file.write', 'exec.publish'
+            ]
+        },
+        {
+            name: 'Social Secretary',
+            description: 'Organizes club socials, formals, and manages the quote board.',
+            ranking: 7,
+            perms: [
+                'event.manage.scoped', 'quote.manage', 'quote.see_author', 'email.send',
+                'user.read', 'file.read', 'file.write', 'exec.publish'
+            ]
+        },
+        {
+            name: 'Kit and Safety Officer',
+            description: 'Maintains club boats, equipment inventory, and boatshed key access.',
+            ranking: 8,
+            perms: [
+                'kit.manage', 'keys.manage', 'user.read', 'file.read', 'file.write', 'exec.publish'
+            ]
+        },
+        {
+            name: 'Media Officer',
+            description: 'Manages the club website, media assets, and public announcements.',
+            ranking: 9,
+            perms: [
+                'site.admin', 'globals.manage', 'file.read', 'file.write', 'file.edit',
+                'file.category.manage', 'quote.manage', 'email.send', 'exec.publish'
+            ]
+        },
+        {
+            name: 'Coaching Officer',
+            description: 'Coordinates coaching development, qualifications, and river sessions.',
+            ranking: 10,
+            perms: [
+                'event.manage.scoped', 'swims.write', 'user.read', 'file.read', 'file.write', 'exec.publish'
+            ]
+        },
+        {
+            name: 'Polo Captain',
+            description: 'Leads canoe polo training, tournaments, and polo equipment.',
+            ranking: 11,
+            perms: [
+                'event.manage.scoped', 'kit.manage', 'swims.write', 'user.read', 'file.read', 'file.write', 'exec.publish'
+            ]
+        },
+        {
+            name: 'Welfare Officer',
+            description: 'Supports member wellbeing, inclusion, and pastoral care.',
+            ranking: 12,
+            perms: [
+                'user.read', 'file.read', 'exec.publish'
+            ]
+        }
+    ];
+
+    for (const roleDef of execRoles) {
+        await db.run(
+            'INSERT IGNORE INTO roles (name, description, exec_ranking) VALUES (?, ?, ?)',
+            [roleDef.name, roleDef.description, roleDef.ranking]
+        );
+        const roleRow = await db.get('SELECT id FROM roles WHERE name = ?', [roleDef.name]);
+        if (!roleRow) continue;
+
+        for (const permSlug of roleDef.perms) {
+            if (permIds[permSlug]) {
+                await db.run(
+                    'INSERT IGNORE INTO role_permissions (role_id, permission_id) VALUES (?, ?)',
+                    [roleRow.id, permIds[permSlug]]
+                );
+            }
         }
     }
 
@@ -105,71 +241,67 @@ export async function seedEssential(db: DatabaseWrapper, newlyCreatedTables: str
 
     const systemsCategory = await db.get("SELECT id FROM file_categories WHERE name = 'Systems'");
 
-    const presidentExists = await db.get("SELECT 1 FROM user_roles ur JOIN roles r ON ur.role_id = r.id WHERE r.name = ? LIMIT 1", ['President']);
+    const realAdminExists = await db.get(
+        `SELECT 1 FROM user_roles ur
+         JOIN roles r ON ur.role_id = r.id
+         JOIN users u ON ur.user_id = u.id
+         WHERE r.name IN ('System Admin', 'Captain') AND u.email != 'admin@durham.ac.uk' LIMIT 1`
+    );
 
     // Check if admin user exists first
     const existingAdmin = await db.get("SELECT id FROM users WHERE email = ?", ['admin@durham.ac.uk']);
 
-    if (!presidentExists || !existingAdmin) {
-        let adminId = null;
-
-        if (!existingAdmin) {
-            try {
-                const sessionsExists = await db.get("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?", ['sessions']);
-                if (sessionsExists) {
-                    await db.run('DELETE FROM sessions');
-                }
-            } catch (e) { }
-
-            if (process.env.NODE_ENV !== 'test') Logger.info('Inserting default admin user...');
-            const email = 'admin@durham.ac.uk'.toLowerCase();
-
-            // Insert user with no password initially
-            const adminResult = await db.run(
-                `INSERT INTO users (email, first_name, last_name, difficulty_level, is_member, filled_legal_info, legal_filled_at, is_verified) VALUES (?, ?, ?, ?, 1, 1, ?, 1)`,
-                [email, 'Admin', 'User', 5, new Date().toISOString().slice(0, 19).replace('T', ' ')]
-            );
-            adminId = adminResult.lastID;
-
-            // Create an indefinite password reset link
-            const token = crypto.randomBytes(32).toString('hex');
-            const expiresAt = '9999-12-31 23:59:59';
-            await db.run(
-                'INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, ?)',
-                [adminId, token, expiresAt]
-            );
-
-            if (process.env.NODE_ENV !== 'test') {
-                const protocol = config.domain.includes('localhost') ? 'http' : 'https';
-                const baseUrl = `${protocol}://${config.domain}`;
-                console.info(`========== Admin created. ==========`);
-                console.info(`Email: ${email}`);
-                console.info(`Reset Link: ${baseUrl}/set-password?token=${token}`);
-                console.info(`====================================`);
+    if (!realAdminExists && !existingAdmin) {
+        try {
+            const sessionsExists = await db.get("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?", ['sessions']);
+            if (sessionsExists) {
+                await db.run('DELETE FROM sessions');
             }
-        } else {
-            adminId = existingAdmin.id;
-            // Ensure existing admin is also a member and has legal info and is verified
-            await db.run('UPDATE users SET is_member = 1, filled_legal_info = 1, is_verified = 1, legal_filled_at = ? WHERE id = ?', [new Date().toISOString().slice(0, 19).replace('T', ' '), adminId]);
-            // Ensure there's a corresponding user_emails row for the primary email
-            try {
-                const existingEmailRow = await db.get('SELECT id FROM user_emails WHERE user_id = ? AND email = ?', [adminId, 'admin@durham.ac.uk']);
-                if (!existingEmailRow) {
-                    await db.run('UPDATE user_emails SET is_primary = 0 WHERE user_id = ?', [adminId]);
-                    await db.run('INSERT INTO user_emails (user_id, email, is_verified, is_primary) VALUES (?, ?, ?, ?)', [adminId, 'admin@durham.ac.uk', 1, 1]);
-                }
-            } catch (e) {
-                // ignore if user_emails table doesn't exist yet or other issues during early initialization
-            }
+        } catch (e) { }
+
+        if (process.env.NODE_ENV !== 'test') Logger.info('Inserting default admin user...');
+        const email = 'admin@durham.ac.uk'.toLowerCase();
+
+        // Insert user with no password initially
+        const adminResult = await db.run(
+            `INSERT INTO users (email, first_name, last_name, difficulty_level, is_member, filled_legal_info, legal_filled_at, is_verified) VALUES (?, ?, ?, ?, 1, 1, ?, 1)`,
+            [email, 'Admin', 'User', 5, new Date().toISOString().slice(0, 19).replace('T', ' ')]
+        );
+        const adminId = adminResult.lastID;
+
+        // Create an indefinite password reset link
+        const token = crypto.randomBytes(32).toString('hex');
+        const expiresAt = '9999-12-31 23:59:59';
+        await db.run(
+            'INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, ?)',
+            [adminId, token, expiresAt]
+        );
+
+        if (systemAdminRole) {
+            await db.run("INSERT IGNORE INTO user_roles (user_id, role_id) VALUES (?, ?)", [adminId, systemAdminRole.id]);
         }
 
-        if (presidentRole) {
-            // Re-assign role if needed
-            await db.run("INSERT IGNORE INTO user_roles (user_id, role_id) VALUES (?, ?)", [adminId, presidentRole.id]);
+        if (process.env.NODE_ENV !== 'test') {
+            const protocol = config.domain.includes('localhost') ? 'http' : 'https';
+            const baseUrl = `${protocol}://${config.domain}`;
+            console.info(`========== Admin created. ==========`);
+            console.info(`Email: ${email}`);
+            console.info(`Reset Link: ${baseUrl}/set-password?token=${token}`);
+            console.info(`====================================`);
+        }
+    } else if (existingAdmin) {
+        const adminId = existingAdmin.id;
+        await db.run('UPDATE users SET is_member = 1, filled_legal_info = 1, is_verified = 1, legal_filled_at = ? WHERE id = ?', [new Date().toISOString().slice(0, 19).replace('T', ' '), adminId]);
+        try {
+            const existingEmailRow = await db.get('SELECT id FROM user_emails WHERE user_id = ? AND email = ?', [adminId, 'admin@durham.ac.uk']);
+            if (!existingEmailRow) {
+                await db.run('UPDATE user_emails SET is_primary = 0 WHERE user_id = ?', [adminId]);
+                await db.run('INSERT INTO user_emails (user_id, email, is_verified, is_primary) VALUES (?, ?, ?, ?)', [adminId, 'admin@durham.ac.uk', 1, 1]);
+            }
+        } catch (e) { }
 
-            // Sync exec status so they appear on the page
-            const ExecDB = (await import('../../execDB.js')).default;
-            await ExecDB.syncExecMember(db, adminId!);
+        if (systemAdminRole) {
+            await db.run("INSERT IGNORE INTO user_roles (user_id, role_id) VALUES (?, ?)", [adminId, systemAdminRole.id]);
         }
     }
 

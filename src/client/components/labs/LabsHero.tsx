@@ -30,13 +30,13 @@ const CAPTIONS = [
     },
     {
         title: "Compete.",
-        subtitle: "White Water Racing, Canoe Polo, Slalom and Freestyle, all year round.",
+        subtitle: "White Water Racing, Canoe Polo, all year round.",
         cta: "Meet the teams",
         href: "/exec",
     },
     {
         title: "Explore.",
-        subtitle: "Weekend missions across the UK and an annual trip to the Alps.",
+        subtitle: "Weekend trips across the UK and an annual trip to the Alps.",
         cta: "See the calendar",
         href: "/events",
     },

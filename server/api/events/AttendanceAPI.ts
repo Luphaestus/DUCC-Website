@@ -194,7 +194,8 @@ export default class AttendanceAPI {
             if (event.is_canceled) return reply.status(400).send({ message: 'Event is canceled' });
 
             const userStatus = await UserDB.getElementsById(this.db, request.user.id, ['is_instructor']);
-            if (!!userStatus.getData().is_instructor) {
+            const requiresCoach = event.requires_coach === undefined || (event.requires_coach !== false && event.requires_coach !== 0);
+            if (requiresCoach && !!userStatus.getData().is_instructor) {
                 const coachCount = await AttendanceDB.getCoachesAttendingCount(this.db, eventId);
                 if (coachCount === 1) {
                     await EventsDB.setEventCancellation(this.db, eventId, true);

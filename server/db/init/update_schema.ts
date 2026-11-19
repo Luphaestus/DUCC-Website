@@ -38,6 +38,21 @@ import Logger from '../../misc/Logger.js';
             }
         }
 
+        // 2.5 Add requires_coach to events
+        try {
+            await db.run(`
+                ALTER TABLE events 
+                ADD COLUMN requires_coach TINYINT(1) NOT NULL DEFAULT 1
+            `);
+            Logger.info('Added requires_coach column to events table.');
+        } catch (e: any) {
+            if (e.code === 'ER_DUP_FIELDNAME') {
+                Logger.info('requires_coach column already exists in events table.');
+            } else {
+                Logger.error('Error adding requires_coach column:', e);
+            }
+        }
+
         // 3. Create kit_items table
         try {
             await db.run(`

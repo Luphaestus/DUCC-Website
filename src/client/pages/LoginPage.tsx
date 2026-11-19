@@ -106,6 +106,10 @@ export default function LoginPage() {
                 handleLoginSuccess(res);
             }
         } catch (error: any) {
+            if (error.migrationRequired) {
+                setMigrationRequired(true);
+                return;
+            }
             if (error.unverified) {
                 navigate(`/email-sent?type=signup&email=${encodeURIComponent(error.email)}`);
                 return;

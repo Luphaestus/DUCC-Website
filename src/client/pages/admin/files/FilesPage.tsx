@@ -217,9 +217,9 @@ const EditFileModal = (props: {
                             }}
                         />
                     </label>
-                    <footer>
+                    <div class="modal-actions">
                         <button type="submit" class="wide-btn" disabled={isSaving()}>{isSaving() ? 'Saving...' : 'Save Changes'}</button>
-                    </footer>
+                    </div>
                 </form>
             </Show>
         </Modal>
@@ -481,9 +481,9 @@ export default function FilesPage() {
                             </select>
                         </label>
                     </div>
-                    <footer>
+                    <div class="modal-actions">
                         <button type="submit" class="wide-btn">Upload All</button>
-                    </footer>
+                    </div>
                 </form>
             </Modal>
         </div>

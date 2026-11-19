@@ -16,13 +16,14 @@ export interface User {
     balance: number;
     permissions: string[];
     goodbye_role?: string;
+    is_instructor: boolean;
 }
 
 const [user, { mutate: setUser, refetch: refetchUser }] = createResource<User | null>(async () => {
     try {
         const status = await apiRequest('GET', '/api/auth/status', null, true);
         if (status.authenticated) {
-            return await apiRequest('GET', '/api/user/elements/permissions,is_member,id,swims,booties,balance,first_name,last_name,email,goodbye_role', null, true);
+            return await apiRequest('GET', '/api/user/elements/permissions,is_member,id,swims,booties,balance,first_name,last_name,email,goodbye_role,is_instructor', null, true);
         }
     } catch (e) {
         return null;
@@ -56,6 +57,6 @@ export function useAuth() {
         isAdmin, 
         isExec,
         isMember, 
-        isAuthenticated 
+        isAuthenticated,
     };
 }

@@ -1,61 +1,138 @@
-import { createEffect, createMemo, createResource, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createResource, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { apiRequest } from "@/utils/api";
 import { useSearchParams } from "@solidjs/router";
 import PageTitle from "@/components/PageTitle";
 import { useNotifications } from "@/stores/notifications";
 
+interface ImageLayer {
+    id: string;
+    name: string;
+    src: string;
+    x: number;        // center X in canvas px
+    y: number;        // center Y in canvas px
+    scale: number;    // width as % of panelWidth
+    rotation: number; // degrees (-180 to 180)
+    opacity: number;  // 0 to 1
+    zIndex: number;   // 0 = behind wave, 2-9 = between wave & cards, 11+ = above cards
+    visible: boolean;
+}
+
+type BgLayoutType = 'wave' | 'diagonal' | 'gradient' | 'radial' | 'solid';
+type CardColorMode = 'alternating' | 'primary-only' | 'secondary-only';
+type HeaderFontStyle = 'condensed-italic' | 'condensed-bold' | 'modern-sans';
+type EditorTab = 'layers' | 'background' | 'cards' | 'events';
+
 export default function ShareWeekPage() {
     const { notify } = useNotifications();
     const [searchParams] = useSearchParams();
     const date = () => searchParams.date ? new Date(searchParams.date as string) : new Date();
-    const [panelWidth, setPanelWidth] = createSignal(750);
-    const [panelHeight, setPanelHeight] = createSignal(745);
-    const [theme, setTheme] = createSignal<'dark' | 'light'>('dark');
-    const [headerTitle, setHeaderTitle] = createSignal("What's On This Week");
-    const [monthYearLabel, setMonthYearLabel] = createSignal('');
-    const [signupTitle, setSignupTitle] = createSignal('Signup at');
-    const [signupLink, setSignupLink] = createSignal('durhamunicanoe.co.uk');
-    const [isCustomizerOpen, setIsCustomizerOpen] = createSignal(false);
+
+    // Canvas dimensions & viewport preview scaling
+    const [panelWidth, setPanelWidth] = createSignal(1080);
+    const [panelHeight, setPanelHeight] = createSignal(1350);
+    const [previewScale, setPreviewScale] = createSignal(0.52);
+    const [zoomOverride, setZoomOverride] = createSignal<'auto' | number>('auto');
+
+    // Two-stage overflow scales: padding shrinks first (1 -> 0.34), text shrinks second (1 -> 0.50)
+    const [padScale, setPadScale] = createSignal(1);
+    const [textScale, setTextScale] = createSignal(1);
+
+    // Editor UI state
+    const [isEditorOpen, setIsEditorOpen] = createSignal(false);
+    const [activeTab, setActiveTab] = createSignal<EditorTab>('layers');
+
+    // Header & Typography controls
+    const [headerTitle, setHeaderTitle] = createSignal("Durham Uni Canoe Club");
+    const [weekSubtitleOverride, setWeekSubtitleOverride] = createSignal("");
+    const [headerFontStyle, setHeaderFontStyle] = createSignal<HeaderFontStyle>('condensed-italic');
+    const [headerAlign, setHeaderAlign] = createSignal<'center' | 'left'>('center');
+    const [headerTitleScale, setHeaderTitleScale] = createSignal(1);
+    const [headerTitleColor, setHeaderTitleColor] = createSignal("#611c6b");
+    const [headerSubtitleColor, setHeaderSubtitleColor] = createSignal("#2d0b34");
+
+    // Background Layout controls
+    const [bgLayout, setBgLayout] = createSignal<BgLayoutType>('wave');
+    const [bgPrimaryColor, setBgPrimaryColor] = createSignal("#f5c6ff");
+    const [bgSecondaryColor, setBgSecondaryColor] = createSignal("#d5e8ff");
+    const [waveSplitPercent, setWaveSplitPercent] = createSignal(65); // % from top
+    const [waveCurveDepth, setWaveCurveDepth] = createSignal(110);    // px wave amplitude
+    const [waveFlip, setWaveFlip] = createSignal(false);
+    const [gradientAngle, setGradientAngle] = createSignal(155);
+
+    // Card Layout & Style controls
+    const [cardColorMode, setCardColorMode] = createSignal<CardColorMode>('alternating');
+    const [cardRadius, setCardRadius] = createSignal(36);
+    const [cardBorderWidth, setCardBorderWidth] = createSignal(5);
+    const [cardShadow, setCardShadow] = createSignal<'none' | 'soft' | 'strong'>('soft');
+    const [showVerticalDivider, setShowVerticalDivider] = createSignal(true);
+    const [timeDisplayFormat, setTimeDisplayFormat] = createSignal<'range' | 'start-only'>('range');
+
+    const [primaryCardBg, setPrimaryCardBg] = createSignal("#63206c");
+    const [primaryCardText, setPrimaryCardText] = createSignal("#ffffff");
+    const [primaryBorderStart, setPrimaryBorderStart] = createSignal("#f7d6ff");
+    const [primaryBorderEnd, setPrimaryBorderEnd] = createSignal("#74e7f7");
+
+    const [secondaryCardBg, setSecondaryCardBg] = createSignal("#faf8fc");
+    const [secondaryCardText, setSecondaryCardText] = createSignal("#63206c");
+    const [secondaryBorderStart, setSecondaryBorderStart] = createSignal("#742282");
+    const [secondaryBorderEnd, setSecondaryBorderEnd] = createSignal("#0b5d66");
+
+    const [showFooter, setShowFooter] = createSignal(false);
+    const [signupText, setSignupText] = createSignal("Signup at durhamunicanoe.co.uk");
+
+    // Imported Image Layers & Interactive Canvas Drag/Resize state
+    const [imageLayers, setImageLayers] = createSignal<ImageLayer[]>([]);
+    const [selectedLayerId, setSelectedLayerId] = createSignal<string | null>(null);
+    const [interactionState, setInteractionState] = createSignal<{
+        mode: 'move' | 'resize';
+        id: string;
+        startClientX: number;
+        startClientY: number;
+        origX: number;
+        origY: number;
+        origScale: number;
+    } | null>(null);
+
+    // Event editing state
     const [eventTitleOverrides, setEventTitleOverrides] = createSignal<Record<number, string>>({});
     const [hiddenEventIds, setHiddenEventIds] = createSignal<number[]>([]);
     const [customEvents, setCustomEvents] = createSignal<any[]>([]);
     const [nextCustomEventId, setNextCustomEventId] = createSignal(1_000_000);
-    const [isAutoHeightMode, setIsAutoHeightMode] = createSignal(false);
-    const [darkPanelBg, setDarkPanelBg] = createSignal('#0f172a');
-    const [darkOuterBg, setDarkOuterBg] = createSignal('#0f172a');
-    const [darkTitleColor, setDarkTitleColor] = createSignal('#f0c8ff');
-    const [darkTimeColor, setDarkTimeColor] = createSignal('#d47de4');
-    const [lightPanelBg, setLightPanelBg] = createSignal('#f8fafc');
-    const [lightOuterBg, setLightOuterBg] = createSignal('#f3f4f6');
-    const [lightTitleColor, setLightTitleColor] = createSignal('#5b21b6');
-    const [lightTimeColor, setLightTimeColor] = createSignal('#7e22ce');
-    const [centerWatermarkUrl, setCenterWatermarkUrl] = createSignal('/images/misc/share-week-watermark.png');
-    const [centerWatermarkOpacity, setCenterWatermarkOpacity] = createSignal(0.12);
-    const [centerWatermarkEnabled, setCenterWatermarkEnabled] = createSignal(true);
-    const [lightFooterBgTint, setLightFooterBgTint] = createSignal('#e8f1ff');
-    const [lightFooterBorderColor, setLightFooterBorderColor] = createSignal('#93c5fd');
-    const [lightFooterTitleColor, setLightFooterTitleColor] = createSignal('#1e3a8a');
-    const [lightFooterLinkColor, setLightFooterLinkColor] = createSignal('#1d4ed8');
     const [exportScale, setExportScale] = createSignal<1 | 2>(1);
-    const exportPaddingX = 16;
-    const exportPaddingTop = 10;
-    const exportPaddingBottom = 24;
-    const effectiveExportPaddingBottom = () => isAutoHeightMode() ? 2 : exportPaddingBottom;
 
-    const [logo] = createResource(async () => {
-        try {
-            const res = await apiRequest('GET', '/api/globals/ClubLogo');
-            return res.res?.ClubLogo?.data || "/api/files/1/download?view=true";
-        } catch {
-            return "/api/files/1/download?view=true";
-        }
+    let stageWrapperRef: HTMLDivElement | undefined;
+    let captureAreaRef: HTMLDivElement | undefined;
+    let pillsStackRef: HTMLDivElement | undefined;
+
+    const getMondayOfWeek = (d: Date) => {
+        const monday = new Date(d);
+        monday.setDate(d.getDate() - (d.getDay() === 0 ? 6 : d.getDay() - 1));
+        monday.setHours(0, 0, 0, 0);
+        return monday;
+    };
+
+    // Month crossover detection across Mon-Sun of the target week
+    const weekSpanInfo = createMemo(() => {
+        const monday = getMondayOfWeek(date());
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+
+        const startMonthShort = monday.toLocaleDateString('en-GB', { month: 'short' }).toUpperCase();
+        const endMonthShort = sunday.toLocaleDateString('en-GB', { month: 'short' }).toUpperCase();
+        const isCrossover = monday.getMonth() !== sunday.getMonth();
+
+        return {
+            monday,
+            sunday,
+            startMonthShort,
+            endMonthShort,
+            isCrossover,
+        };
     });
 
     const [events] = createResource(date, async (d) => {
         const res = await apiRequest('GET', `/api/admin/events?showPast=true&limit=100`);
-        const startOfWeek = new Date(d);
-        startOfWeek.setDate(d.getDate() - (d.getDay() === 0 ? 6 : d.getDay() - 1));
-        startOfWeek.setHours(0, 0, 0, 0);
+        const startOfWeek = getMondayOfWeek(d);
         const endOfWeek = new Date(startOfWeek);
         endOfWeek.setDate(startOfWeek.getDate() + 6);
         endOfWeek.setHours(23, 59, 59, 999);
@@ -93,7 +170,14 @@ export default function ShareWeekPage() {
     });
 
     const groupedEvents = createMemo(() => {
-        const groups = new Map<string, { key: string; weekday: string; dateText: string; events: any[] }>();
+        const groups = new Map<string, {
+            key: string;
+            weekdayShort: string;
+            dayNum: string;
+            monthShort: string;
+            isNewMonthStart: boolean;
+            events: any[];
+        }>();
 
         for (const event of visibleEvents() || []) {
             const start = new Date(event.start);
@@ -101,118 +185,27 @@ export default function ShareWeekPage() {
             if (!groups.has(key)) {
                 groups.set(key, {
                     key,
-                    weekday: start.toLocaleDateString('en-GB', { weekday: 'long' }),
-                    dateText: start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+                    weekdayShort: start.toLocaleDateString('en-GB', { weekday: 'short' }).toUpperCase(),
+                    dayNum: String(start.getDate()),
+                    monthShort: start.toLocaleDateString('en-GB', { month: 'short' }).toUpperCase(),
+                    isNewMonthStart: start.getDate() === 1,
                     events: []
                 });
             }
-
             groups.get(key)!.events.push(event);
         }
 
         return Array.from(groups.values());
     });
 
-    const eventCount = createMemo(() => (visibleEvents() || []).length);
-    const densityScale = createMemo(() => {
-        const count = eventCount();
-        if (count <= 8) return 1;
-        if (count <= 11) return 0.93;
-        if (count <= 14) return 0.87;
-        return 0.8;
-    });
-
-    const handleDownloadJpg = async () => {
-        const panel = document.getElementById('capture-area') as HTMLDivElement | null;
-        if (!panel) return;
-
-        const centerWatermarkImage = panel.querySelector('.share-center-watermark') as HTMLImageElement | null;
-        const previousWatermarkDisplay = centerWatermarkImage?.style.display;
-        const previousPanelBoxShadow = panel.style.boxShadow;
-
-        try {
-            panel.style.boxShadow = 'none';
-            if (centerWatermarkImage) {
-                centerWatermarkImage.style.display = 'none';
-            }
-
-            const docFonts = (document as any).fonts;
-            if (docFonts?.ready) {
-                await docFonts.ready;
-            }
-
-            const logoImage = panel.querySelector('.share-logo') as HTMLImageElement | null;
-            if (logoImage && 'decode' in logoImage) {
-                try { await logoImage.decode(); } catch { }
-            }
-
-            const rect = panel.getBoundingClientRect();
-            const captureWidth = Math.ceil(rect.width);
-            const captureHeight = Math.ceil(rect.height);
-            const { default: html2canvas } = await import('html2canvas');
-            const panelCanvas = await html2canvas(panel, {
-                scale: exportScale(),
-                useCORS: true,
-                backgroundColor: theme() === 'dark' ? darkPanelBg() : lightPanelBg(),
-                width: captureWidth,
-                height: captureHeight
-            });
-
-            const shadowBlur = 42 * exportScale();
-            const shadowOffsetX = 0;
-            const shadowOffsetY = 14 * exportScale();
-            const shadowReachX = shadowBlur + Math.abs(shadowOffsetX);
-            const shadowReachY = shadowBlur + Math.abs(shadowOffsetY);
-            const framePadX = Math.ceil(shadowReachX);
-            const framePadY = Math.ceil(shadowReachY);
-            const outputCanvas = document.createElement('canvas');
-            outputCanvas.width = panelCanvas.width + (framePadX * 2);
-            outputCanvas.height = panelCanvas.height + (framePadY * 2);
-
-            const opaquePanelCanvas = document.createElement('canvas');
-            opaquePanelCanvas.width = panelCanvas.width;
-            opaquePanelCanvas.height = panelCanvas.height;
-            const opaquePanelContext = opaquePanelCanvas.getContext('2d');
-            if (!opaquePanelContext) return;
-
-            opaquePanelContext.fillStyle = theme() === 'dark' ? darkPanelBg() : lightPanelBg();
-            opaquePanelContext.fillRect(0, 0, opaquePanelCanvas.width, opaquePanelCanvas.height);
-            opaquePanelContext.drawImage(panelCanvas, 0, 0);
-
-            const outputContext = outputCanvas.getContext('2d');
-            if (!outputContext) return;
-
-            outputContext.fillStyle = theme() === 'dark' ? darkOuterBg() : lightOuterBg();
-            outputContext.fillRect(0, 0, outputCanvas.width, outputCanvas.height);
-
-            const imageX = Math.round((outputCanvas.width - panelCanvas.width) / 2);
-            const imageY = Math.round((outputCanvas.height - panelCanvas.height) / 2);
-
-            outputContext.save();
-            outputContext.shadowColor = theme() === 'dark' ? 'rgba(0, 0, 0, 0.55)' : 'rgba(15, 23, 42, 0.3)';
-            outputContext.shadowBlur = shadowBlur;
-            outputContext.shadowOffsetX = shadowOffsetX;
-            outputContext.shadowOffsetY = shadowOffsetY;
-            outputContext.fillStyle = theme() === 'dark' ? darkPanelBg() : lightPanelBg();
-            outputContext.fillRect(imageX, imageY, opaquePanelCanvas.width, opaquePanelCanvas.height);
-            outputContext.restore();
-
-            outputContext.drawImage(opaquePanelCanvas, imageX, imageY);
-
-            const link = document.createElement('a');
-            const stamp = date().toISOString().slice(0, 10);
-            link.download = `ducc-share-week-${stamp}.jpg`;
-            link.href = outputCanvas.toDataURL('image/jpeg', 0.95);
-            link.click();
-        } catch (error) {
-            console.error('Failed to export share panel as JPG', error);
-        } finally {
-            panel.style.boxShadow = previousPanelBoxShadow;
-            if (centerWatermarkImage) {
-                centerWatermarkImage.style.display = previousWatermarkDisplay ?? '';
-            }
+    const computedWeekSubtitle = createMemo(() => {
+        if (weekSubtitleOverride().trim()) return weekSubtitleOverride().trim();
+        const info = weekSpanInfo();
+        if (info.isCrossover) {
+            return `Week Of ${info.startMonthShort} ${info.monday.getDate()} – ${info.endMonthShort} ${info.sunday.getDate()}`;
         }
-    };
+        return `Week Of ${info.startMonthShort} ${info.monday.getDate()}`;
+    });
 
     const formatTime = (value: string | Date) => new Date(value).toLocaleTimeString('en-GB', {
         hour: '2-digit',
@@ -220,9 +213,368 @@ export default function ShareWeekPage() {
         hour12: false
     });
 
-    const weekLabel = createMemo(() => {
-        return monthYearLabel().trim() || date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    const formatEventTimeDisplay = (event: any) => {
+        const startStr = formatTime(event.start);
+        if (timeDisplayFormat() === 'start-only' || !event.end) return startStr;
+        const endStr = formatTime(event.end);
+        return startStr === endStr ? startStr : `${startStr}-${endStr}`;
+    };
+
+    // Dynamic SVG path for wave / diagonal backgrounds
+    const waveSvgPath = createMemo(() => {
+        const w = panelWidth();
+        const h = panelHeight();
+        const baseY = Math.round((waveSplitPercent() / 100) * h);
+        const amp = waveCurveDepth();
+
+        if (bgLayout() === 'diagonal') {
+            const leftY = waveFlip() ? baseY + amp : baseY - amp;
+            const rightY = waveFlip() ? baseY - amp : baseY + amp;
+            return `M 0 ${leftY} L ${w} ${rightY} L ${w} ${h} L 0 ${h} Z`;
+        }
+
+        const dir = waveFlip() ? -1 : 1;
+        const c1y = baseY - amp * dir;
+        const c2y = baseY + amp * dir;
+        const endY = baseY - Math.round(amp * 0.45 * dir);
+        return `M 0 ${baseY + Math.round(amp * 0.35 * dir)} C ${Math.round(w * 0.3)} ${c1y}, ${Math.round(w * 0.68)} ${c2y}, ${w} ${endY} L ${w} ${h} L 0 ${h} Z`;
     });
+
+    const canvasBackgroundStyle = createMemo(() => {
+        const layout = bgLayout();
+        if (layout === 'gradient') {
+            return `linear-gradient(${gradientAngle()}deg, ${bgPrimaryColor()} 0%, ${bgSecondaryColor()} 100%)`;
+        }
+        if (layout === 'radial') {
+            return `radial-gradient(circle at 50% 25%, ${bgPrimaryColor()} 0%, ${bgSecondaryColor()} 100%)`;
+        }
+        return bgPrimaryColor();
+    });
+
+    const headerFontFamily = createMemo(() => {
+        if (headerFontStyle() === 'modern-sans') return '"Plus Jakarta Sans", Inter, sans-serif';
+        return '"Barlow Condensed", Impact, sans-serif';
+    });
+
+    // Two-stage fitting: shrink padding first, then text size only if still overflowing
+    const fitContentToCanvas = () => {
+        const canvasEl = captureAreaRef;
+        const stackEl = pillsStackRef;
+        if (!canvasEl || !stackEl) return;
+
+        const MIN_PAD = 0.34;
+        const MIN_TEXT = 0.50;
+
+        const overflows = () =>
+            canvasEl.scrollHeight > canvasEl.clientHeight + 1 ||
+            stackEl.scrollHeight > stackEl.clientHeight + 1;
+
+        canvasEl.style.setProperty('--pad-scale', '1');
+        canvasEl.style.setProperty('--text-scale', '1');
+
+        if (!overflows()) {
+            setPadScale(1);
+            setTextScale(1);
+            return;
+        }
+
+        // Stage 1: Shrink padding down to MIN_PAD while keeping textScale = 1
+        canvasEl.style.setProperty('--pad-scale', String(MIN_PAD));
+        if (!overflows()) {
+            let low = MIN_PAD;
+            let high = 1.0;
+            for (let i = 0; i < 10; i++) {
+                const mid = (low + high) / 2;
+                canvasEl.style.setProperty('--pad-scale', String(mid));
+                if (overflows()) high = mid;
+                else low = mid;
+            }
+            const finalPad = Number(low.toFixed(3));
+            canvasEl.style.setProperty('--pad-scale', String(finalPad));
+            setPadScale(finalPad);
+            setTextScale(1);
+            return;
+        }
+
+        // Stage 2: Padding is at MIN_PAD and still overflowing -> shrink text size
+        canvasEl.style.setProperty('--pad-scale', String(MIN_PAD));
+        let low = MIN_TEXT;
+        let high = 1.0;
+        for (let i = 0; i < 10; i++) {
+            const mid = (low + high) / 2;
+            canvasEl.style.setProperty('--text-scale', String(mid));
+            if (overflows()) high = mid;
+            else low = mid;
+        }
+        const finalText = Number(low.toFixed(3));
+        canvasEl.style.setProperty('--text-scale', String(finalText));
+        setPadScale(MIN_PAD);
+        setTextScale(finalText);
+    };
+
+    const recalculatePreviewScale = () => {
+        const override = zoomOverride();
+        if (override !== 'auto') {
+            setPreviewScale(override);
+            return;
+        }
+
+        if (isEditorOpen() && stageWrapperRef) {
+            const rect = stageWrapperRef.getBoundingClientRect();
+            const availW = Math.max(260, rect.width - 64);
+            const availH = Math.max(300, rect.height - 64);
+            setPreviewScale(Math.min(1, availW / panelWidth(), availH / panelHeight()));
+            return;
+        }
+
+        const maxAvailableWidth = Math.max(300, window.innerWidth - 64);
+        const maxAvailableHeight = Math.max(400, window.innerHeight - 230);
+        setPreviewScale(Math.min(1, maxAvailableWidth / panelWidth(), maxAvailableHeight / panelHeight()));
+    };
+
+    createEffect(() => {
+        groupedEvents();
+        panelWidth();
+        panelHeight();
+        headerTitle();
+        computedWeekSubtitle();
+        headerTitleScale();
+        cardBorderWidth();
+        showFooter();
+        signupText();
+        isEditorOpen();
+        requestAnimationFrame(() => {
+            recalculatePreviewScale();
+            fitContentToCanvas();
+        });
+    });
+
+    // Pointer drag & corner-resize handlers for canvas layers
+    const handleWindowPointerMove = (e: PointerEvent) => {
+        const act = interactionState();
+        if (!act) return;
+        const scale = previewScale() || 1;
+        const dx = (e.clientX - act.startClientX) / scale;
+        const dy = (e.clientY - act.startClientY) / scale;
+
+        if (act.mode === 'move') {
+            updateImageLayer(act.id, {
+                x: Math.round(act.origX + dx),
+                y: Math.round(act.origY + dy),
+            });
+        } else {
+            const deltaPct = ((dx + dy) * 0.5 / panelWidth()) * 200;
+            const nextScale = Math.max(5, Math.min(250, Math.round(act.origScale + deltaPct)));
+            updateImageLayer(act.id, { scale: nextScale });
+        }
+    };
+
+    const handleWindowPointerUp = () => {
+        if (interactionState()) {
+            setInteractionState(null);
+        }
+    };
+
+    // Keyboard nudging & deletion for selected canvas layer in Editor mode
+    const handleKeyDown = (e: KeyboardEvent) => {
+        if (!isEditorOpen()) return;
+        const tag = (e.target as HTMLElement)?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        const selId = selectedLayerId();
+        if (!selId) {
+            if (e.key === 'Escape') setIsEditorOpen(false);
+            return;
+        }
+
+        const layer = imageLayers().find(l => l.id === selId);
+        if (!layer) return;
+
+        const step = e.shiftKey ? 15 : 2;
+        if (e.key === 'ArrowLeft') { e.preventDefault(); updateImageLayer(selId, { x: layer.x - step }); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); updateImageLayer(selId, { x: layer.x + step }); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); updateImageLayer(selId, { y: layer.y - step }); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); updateImageLayer(selId, { y: layer.y + step }); }
+        else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeImageLayer(selId); }
+        else if (e.key === 'Escape') { setSelectedLayerId(null); }
+    };
+
+    onMount(() => {
+        recalculatePreviewScale();
+        requestAnimationFrame(fitContentToCanvas);
+        window.addEventListener('resize', recalculatePreviewScale);
+        window.addEventListener('pointermove', handleWindowPointerMove);
+        window.addEventListener('pointerup', handleWindowPointerUp);
+        window.addEventListener('keydown', handleKeyDown);
+    });
+
+    onCleanup(() => {
+        window.removeEventListener('resize', recalculatePreviewScale);
+        window.removeEventListener('pointermove', handleWindowPointerMove);
+        window.removeEventListener('pointerup', handleWindowPointerUp);
+        window.removeEventListener('keydown', handleKeyDown);
+    });
+
+    // Image Layer CRUD helpers
+    const addImageLayersFromFiles = (files: FileList | null) => {
+        if (!files || files.length === 0) return;
+        Array.from(files).forEach((file, idx) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                if (typeof reader.result === 'string') {
+                    const id = `layer-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`;
+                    const newLayer: ImageLayer = {
+                        id,
+                        name: file.name.replace(/\.[^.]+$/, '') || 'Imported Image',
+                        src: reader.result,
+                        x: Math.round(panelWidth() / 2),
+                        y: Math.round(panelHeight() * 0.14),
+                        scale: 80,
+                        rotation: 0,
+                        opacity: 0.35,
+                        zIndex: 5,
+                        visible: true,
+                    };
+                    setImageLayers(prev => [...prev, newLayer]);
+                    setSelectedLayerId(id);
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+    };
+
+    const addBlankUrlLayer = () => {
+        const id = `layer-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const newLayer: ImageLayer = {
+            id,
+            name: `Layer ${imageLayers().length + 1}`,
+            src: '',
+            x: Math.round(panelWidth() / 2),
+            y: Math.round(panelHeight() * 0.14),
+            scale: 80,
+            rotation: 0,
+            opacity: 0.35,
+            zIndex: 5,
+            visible: true,
+        };
+        setImageLayers(prev => [...prev, newLayer]);
+        setSelectedLayerId(id);
+    };
+
+    const duplicateImageLayer = (layer: ImageLayer) => {
+        const id = `layer-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const copy: ImageLayer = {
+            ...layer,
+            id,
+            name: `${layer.name} Copy`,
+            x: layer.x + 28,
+            y: layer.y + 28,
+        };
+        setImageLayers(prev => [...prev, copy]);
+        setSelectedLayerId(id);
+    };
+
+    const updateImageLayer = (id: string, updates: Partial<ImageLayer>) => {
+        setImageLayers(prev => prev.map(layer => layer.id === id ? { ...layer, ...updates } : layer));
+    };
+
+    const removeImageLayer = (id: string) => {
+        setImageLayers(prev => prev.filter(layer => layer.id !== id));
+        if (selectedLayerId() === id) setSelectedLayerId(null);
+    };
+
+    const startLayerInteraction = (e: PointerEvent, layer: ImageLayer, mode: 'move' | 'resize') => {
+        if (!isEditorOpen()) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setSelectedLayerId(layer.id);
+        setActiveTab('layers');
+        setInteractionState({
+            mode,
+            id: layer.id,
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            origX: layer.x,
+            origY: layer.y,
+            origScale: layer.scale,
+        });
+    };
+
+    const selectedLayer = createMemo(() =>
+        imageLayers().find(l => l.id === selectedLayerId()) || null
+    );
+
+    // Pixel-exact 1:1 export using an unscaled off-screen clone
+    const handleDownloadJpg = async () => {
+        const sourcePanel = captureAreaRef;
+        if (!sourcePanel) return;
+
+        const targetW = panelWidth();
+        const targetH = panelHeight();
+        const scale = exportScale();
+
+        const offscreenHost = document.createElement('div');
+        offscreenHost.style.position = 'fixed';
+        offscreenHost.style.left = '-10000px';
+        offscreenHost.style.top = '0';
+        offscreenHost.style.width = `${targetW}px`;
+        offscreenHost.style.height = `${targetH}px`;
+        offscreenHost.style.overflow = 'hidden';
+        offscreenHost.style.zIndex = '-1';
+        offscreenHost.style.pointerEvents = 'none';
+
+        const clone = sourcePanel.cloneNode(true) as HTMLDivElement;
+        clone.style.transform = 'none';
+        clone.style.width = `${targetW}px`;
+        clone.style.height = `${targetH}px`;
+        clone.style.margin = '0';
+
+        // Remove interactive editor selection frames & handles from exported image
+        clone.querySelectorAll('.editor-only-chrome').forEach(el => el.remove());
+        clone.querySelectorAll('.is-selected-layer').forEach(el => el.classList.remove('is-selected-layer'));
+
+        offscreenHost.appendChild(clone);
+        document.body.appendChild(offscreenHost);
+
+        try {
+            const docFonts = (document as any).fonts;
+            if (docFonts?.ready) {
+                await docFonts.ready;
+            }
+
+            const images = Array.from(clone.querySelectorAll('img'));
+            await Promise.all(images.map(async (img) => {
+                if ('decode' in img) {
+                    try { await img.decode(); } catch { }
+                }
+            }));
+
+            const { default: html2canvas } = await import('html2canvas');
+            const canvas = await html2canvas(clone, {
+                scale,
+                useCORS: true,
+                allowTaint: false,
+                backgroundColor: bgPrimaryColor(),
+                width: targetW,
+                height: targetH,
+                windowWidth: targetW,
+                windowHeight: targetH,
+                scrollX: 0,
+                scrollY: 0
+            });
+
+            const link = document.createElement('a');
+            const stamp = getMondayOfWeek(date()).toISOString().slice(0, 10);
+            link.download = `ducc-share-week-${stamp}.jpg`;
+            link.href = canvas.toDataURL('image/jpeg', 0.96);
+            link.click();
+        } catch (error) {
+            console.error('Failed to export share panel as JPG', error);
+            notify('Export Failed', 'Could not generate JPG image.', 'error');
+        } finally {
+            document.body.removeChild(offscreenHost);
+        }
+    };
 
     const updateEventTitle = (eventId: number, title: string) => {
         setEventTitleOverrides(prev => ({ ...prev, [eventId]: title }));
@@ -238,30 +590,41 @@ export default function ShareWeekPage() {
     };
 
     const resetCustomizations = () => {
-        setPanelWidth(750);
-        setPanelHeight(745);
-        setIsAutoHeightMode(false);
-        setTheme('dark');
-        setDarkPanelBg('#0f172a');
-        setDarkOuterBg('#0f172a');
-        setDarkTitleColor('#f0c8ff');
-        setDarkTimeColor('#d47de4');
-        setLightPanelBg('#f8fafc');
-        setLightOuterBg('#f3f4f6');
-        setLightTitleColor('#5b21b6');
-        setLightTimeColor('#7e22ce');
-        setCenterWatermarkUrl('/images/misc/share-week-watermark.png');
-        setCenterWatermarkOpacity(0.12);
-        setCenterWatermarkEnabled(true);
-        setHeaderTitle("What's On This Week");
-        setMonthYearLabel('');
-        setSignupTitle('Signup at');
-        setSignupLink('durhamunicanoe.co.uk');
+        setPanelWidth(1080);
+        setPanelHeight(1350);
+        setHeaderTitle("Durham Uni Canoe Club");
+        setWeekSubtitleOverride("");
+        setHeaderFontStyle('condensed-italic');
+        setHeaderAlign('center');
+        setHeaderTitleScale(1);
+        setHeaderTitleColor("#611c6b");
+        setHeaderSubtitleColor("#2d0b34");
+        setBgLayout('wave');
+        setBgPrimaryColor("#f5c6ff");
+        setBgSecondaryColor("#d5e8ff");
+        setWaveSplitPercent(65);
+        setWaveCurveDepth(110);
+        setWaveFlip(false);
+        setGradientAngle(155);
+        setCardColorMode('alternating');
+        setCardRadius(36);
+        setCardBorderWidth(5);
+        setCardShadow('soft');
+        setShowVerticalDivider(true);
+        setTimeDisplayFormat('range');
+        setPrimaryCardBg("#63206c");
+        setPrimaryCardText("#ffffff");
+        setPrimaryBorderStart("#f7d6ff");
+        setPrimaryBorderEnd("#74e7f7");
+        setSecondaryCardBg("#faf8fc");
+        setSecondaryCardText("#63206c");
+        setSecondaryBorderStart("#742282");
+        setSecondaryBorderEnd("#0b5d66");
+        setShowFooter(false);
+        setSignupText("Signup at durhamunicanoe.co.uk");
+        setImageLayers([]);
+        setSelectedLayerId(null);
         setExportScale(1);
-        setLightFooterBgTint('#e8f1ff');
-        setLightFooterBorderColor('#93c5fd');
-        setLightFooterTitleColor('#1e3a8a');
-        setLightFooterLinkColor('#1d4ed8');
         setEventTitleOverrides({});
         setHiddenEventIds([]);
         setCustomEvents([]);
@@ -270,34 +633,47 @@ export default function ShareWeekPage() {
 
     const handleSaveThemeConfig = async () => {
         const payload = {
-            dark: {
-                panelBg: darkPanelBg(),
-                outerBg: darkOuterBg(),
-                titleColor: darkTitleColor(),
-                timeColor: darkTimeColor(),
-            },
-            light: {
-                panelBg: lightPanelBg(),
-                outerBg: lightOuterBg(),
-                titleColor: lightTitleColor(),
-                timeColor: lightTimeColor(),
-                footerBgTint: lightFooterBgTint(),
-                footerBorderColor: lightFooterBorderColor(),
-                footerTitleColor: lightFooterTitleColor(),
-                footerLinkColor: lightFooterLinkColor(),
-            },
-            common: {
-                watermarkUrl: centerWatermarkUrl(),
-                watermarkOpacity: centerWatermarkOpacity(),
-                watermarkEnabled: centerWatermarkEnabled(),
-            },
+            editor: {
+                panelWidth: panelWidth(),
+                panelHeight: panelHeight(),
+                headerTitle: headerTitle(),
+                headerFontStyle: headerFontStyle(),
+                headerAlign: headerAlign(),
+                headerTitleScale: headerTitleScale(),
+                headerTitleColor: headerTitleColor(),
+                headerSubtitleColor: headerSubtitleColor(),
+                bgLayout: bgLayout(),
+                bgPrimaryColor: bgPrimaryColor(),
+                bgSecondaryColor: bgSecondaryColor(),
+                waveSplitPercent: waveSplitPercent(),
+                waveCurveDepth: waveCurveDepth(),
+                waveFlip: waveFlip(),
+                gradientAngle: gradientAngle(),
+                cardColorMode: cardColorMode(),
+                cardRadius: cardRadius(),
+                cardBorderWidth: cardBorderWidth(),
+                cardShadow: cardShadow(),
+                showVerticalDivider: showVerticalDivider(),
+                timeDisplayFormat: timeDisplayFormat(),
+                primaryCardBg: primaryCardBg(),
+                primaryCardText: primaryCardText(),
+                primaryBorderStart: primaryBorderStart(),
+                primaryBorderEnd: primaryBorderEnd(),
+                secondaryCardBg: secondaryCardBg(),
+                secondaryCardText: secondaryCardText(),
+                secondaryBorderStart: secondaryBorderStart(),
+                secondaryBorderEnd: secondaryBorderEnd(),
+                showFooter: showFooter(),
+                signupText: signupText(),
+                imageLayers: imageLayers(),
+            }
         };
 
         try {
             await apiRequest('POST', '/api/globals/ShareWeekThemeConfig', { value: JSON.stringify(payload) });
-            notify('Saved', 'Share theme colors saved.', 'success');
+            notify('Saved', 'Share editor design and layers saved.', 'success');
         } catch (error: any) {
-            notify('Error', error?.message || 'Failed to save theme colors.', 'error');
+            notify('Error', error?.message || 'Failed to save design.', 'error');
         }
     };
 
@@ -311,11 +687,8 @@ export default function ShareWeekPage() {
     };
 
     const addCustomEvent = () => {
-        const targetDate = date();
-        const startOfWeek = new Date(targetDate);
-        startOfWeek.setDate(targetDate.getDate() - (targetDate.getDay() === 0 ? 6 : targetDate.getDay() - 1));
+        const startOfWeek = getMondayOfWeek(date());
         startOfWeek.setHours(18, 0, 0, 0);
-
         const endOfWeekEvent = new Date(startOfWeek);
         endOfWeekEvent.setHours(19, 0, 0, 0);
 
@@ -352,25 +725,9 @@ export default function ShareWeekPage() {
         });
     };
 
-    const autoSetBestHeight = () => {
-        const panel = document.getElementById('capture-area') as HTMLDivElement | null;
-        if (!panel) return;
-        setIsAutoHeightMode(true);
-
-        const previousHeight = panel.style.height;
-        panel.style.height = 'auto';
-        const measured = Math.ceil(panel.getBoundingClientRect().height);
-        panel.style.height = previousHeight;
-
-        if (measured > 0) {
-            setPanelHeight(measured);
-        }
-    };
-
     createEffect(() => {
         const loadedEvents = editableEvents() || [];
         if (!loadedEvents.length) return;
-
         const validIds = new Set(loadedEvents.map((event: any) => event.id));
         setHiddenEventIds(prev => prev.filter(id => validIds.has(id)));
     });
@@ -381,333 +738,1004 @@ export default function ShareWeekPage() {
 
         try {
             const parsed = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
-            if (parsed?.dark?.panelBg) setDarkPanelBg(parsed.dark.panelBg);
-            if (parsed?.dark?.outerBg) setDarkOuterBg(parsed.dark.outerBg);
-            if (parsed?.dark?.titleColor) setDarkTitleColor(parsed.dark.titleColor);
-            if (parsed?.dark?.timeColor) setDarkTimeColor(parsed.dark.timeColor);
-
-            if (parsed?.light?.panelBg) setLightPanelBg(parsed.light.panelBg);
-            if (parsed?.light?.outerBg) setLightOuterBg(parsed.light.outerBg);
-            if (parsed?.light?.titleColor) setLightTitleColor(parsed.light.titleColor);
-            if (parsed?.light?.timeColor) setLightTimeColor(parsed.light.timeColor);
-
-            if (parsed?.light?.footerBgTint) setLightFooterBgTint(parsed.light.footerBgTint);
-            if (parsed?.light?.footerBorderColor) setLightFooterBorderColor(parsed.light.footerBorderColor);
-            if (parsed?.light?.footerTitleColor) setLightFooterTitleColor(parsed.light.footerTitleColor);
-            if (parsed?.light?.footerLinkColor) setLightFooterLinkColor(parsed.light.footerLinkColor);
-
-            if (parsed?.common?.watermarkUrl !== undefined) setCenterWatermarkUrl(parsed.common.watermarkUrl || '');
-            if (parsed?.common?.watermarkOpacity !== undefined) {
-                const parsedOpacity = Number(parsed.common.watermarkOpacity);
-                if (!Number.isNaN(parsedOpacity)) {
-                    setCenterWatermarkOpacity(Math.max(0, Math.min(1, parsedOpacity)));
-                }
-            }
-            if (parsed?.common?.watermarkEnabled !== undefined) {
-                setCenterWatermarkEnabled(!!parsed.common.watermarkEnabled);
-            }
+            const c = parsed?.editor || parsed?.canva;
+            if (!c) return;
+            if (c.panelWidth) setPanelWidth(c.panelWidth);
+            if (c.panelHeight) setPanelHeight(c.panelHeight);
+            if (c.headerTitle) setHeaderTitle(c.headerTitle);
+            if (c.headerFontStyle) setHeaderFontStyle(c.headerFontStyle);
+            if (c.headerAlign) setHeaderAlign(c.headerAlign);
+            if (c.headerTitleScale) setHeaderTitleScale(c.headerTitleScale);
+            if (c.headerTitleColor) setHeaderTitleColor(c.headerTitleColor);
+            if (c.headerSubtitleColor) setHeaderSubtitleColor(c.headerSubtitleColor);
+            if (c.bgLayout) setBgLayout(c.bgLayout);
+            if (c.bgPrimaryColor || c.topWaveColor) setBgPrimaryColor(c.bgPrimaryColor || c.topWaveColor);
+            if (c.bgSecondaryColor || c.bottomWaveColor) setBgSecondaryColor(c.bgSecondaryColor || c.bottomWaveColor);
+            if (c.waveSplitPercent !== undefined) setWaveSplitPercent(c.waveSplitPercent);
+            if (c.waveCurveDepth !== undefined) setWaveCurveDepth(c.waveCurveDepth);
+            if (c.waveFlip !== undefined) setWaveFlip(!!c.waveFlip);
+            if (c.gradientAngle !== undefined) setGradientAngle(c.gradientAngle);
+            if (c.cardColorMode) setCardColorMode(c.cardColorMode);
+            if (c.cardRadius !== undefined) setCardRadius(c.cardRadius);
+            if (c.cardBorderWidth !== undefined) setCardBorderWidth(c.cardBorderWidth);
+            if (c.cardShadow) setCardShadow(c.cardShadow);
+            if (c.showVerticalDivider !== undefined) setShowVerticalDivider(!!c.showVerticalDivider);
+            if (c.timeDisplayFormat) setTimeDisplayFormat(c.timeDisplayFormat);
+            if (c.primaryCardBg || c.purpleCardBg) setPrimaryCardBg(c.primaryCardBg || c.purpleCardBg);
+            if (c.primaryCardText || c.purpleCardText) setPrimaryCardText(c.primaryCardText || c.purpleCardText);
+            if (c.primaryBorderStart || c.purpleBorderStart) setPrimaryBorderStart(c.primaryBorderStart || c.purpleBorderStart);
+            if (c.primaryBorderEnd || c.purpleBorderEnd) setPrimaryBorderEnd(c.primaryBorderEnd || c.purpleBorderEnd);
+            if (c.secondaryCardBg || c.whiteCardBg) setSecondaryCardBg(c.secondaryCardBg || c.whiteCardBg);
+            if (c.secondaryCardText || c.whiteCardText) setSecondaryCardText(c.secondaryCardText || c.whiteCardText);
+            if (c.secondaryBorderStart || c.whiteBorderStart) setSecondaryBorderStart(c.secondaryBorderStart || c.whiteBorderStart);
+            if (c.secondaryBorderEnd || c.whiteBorderEnd) setSecondaryBorderEnd(c.secondaryBorderEnd || c.whiteBorderEnd);
+            if (c.showFooter !== undefined) setShowFooter(!!c.showFooter);
+            if (c.signupText !== undefined) setSignupText(c.signupText);
+            if (Array.isArray(c.imageLayers)) setImageLayers(c.imageLayers);
         } catch {
         }
     });
 
-    return (
-        <div id="share-week-view" class="view">
-            <PageTitle text="Share Week" centered={true} />
+    // Reusable Canvas Graphic Renderer (rendered in standalone view OR inside the split-pane editor)
+    const renderCanvasGraphic = () => (
+        <div
+            class="preview-stage"
+            style={{
+                width: `${Math.round(panelWidth() * previewScale())}px`,
+                height: `${Math.round(panelHeight() * previewScale())}px`,
+            }}
+        >
             <div
-                id="capture-export-area"
-                class={`capture-export-area theme-${theme()}`}
+                ref={captureAreaRef}
+                id="capture-area"
+                class="canva-share-canvas"
+                onPointerDown={() => {
+                    if (isEditorOpen()) setSelectedLayerId(null);
+                }}
                 style={{
-                    "--custom-dark-outer-bg": darkOuterBg(),
-                    "--custom-light-outer-bg": lightOuterBg(),
-                    padding: `${exportPaddingTop}px ${exportPaddingX}px ${effectiveExportPaddingBottom()}px`
+                    width: `${panelWidth()}px`,
+                    height: `${panelHeight()}px`,
+                    background: canvasBackgroundStyle(),
+                    transform: `scale(${previewScale()})`,
+                    "transform-origin": "top left",
+                    "--pad-scale": String(padScale()),
+                    "--text-scale": String(textScale()),
                 }}
             >
-                <div
-                    class={`share-container theme-${theme()} ${isAutoHeightMode() ? 'auto-height-active' : ''}`}
-                    id="capture-area"
+                {/* Base Background Layer (Wave or Diagonal Split SVG, z-index: 1) */}
+                <Show when={bgLayout() === 'wave' || bgLayout() === 'diagonal'}>
+                    <svg
+                        class="canva-wave-bg"
+                        width={panelWidth()}
+                        height={panelHeight()}
+                        viewBox={`0 0 ${panelWidth()} ${panelHeight()}`}
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                    >
+                        <rect width={panelWidth()} height={panelHeight()} fill={bgPrimaryColor()} />
+                        <path d={waveSvgPath()} fill={bgSecondaryColor()} />
+                    </svg>
+                </Show>
+
+                {/* User Imported Image Layers (zIndex 0 = behind wave, 2..9 = behind cards, 11+ = above cards) */}
+                <For each={imageLayers()}>
+                    {(layer) => {
+                        const isSelected = () => isEditorOpen() && selectedLayerId() === layer.id;
+                        const layerPixelWidth = () => Math.round((layer.scale / 100) * panelWidth());
+                        return (
+                            <Show when={layer.visible && !!layer.src.trim()}>
+                                <div
+                                    onPointerDown={(e) => startLayerInteraction(e, layer, 'move')}
+                                    class={`imported-layer-box ${isEditorOpen() ? 'is-interactive' : ''} ${isSelected() ? 'is-selected-layer' : ''}`}
+                                    style={{
+                                        left: `${layer.x}px`,
+                                        top: `${layer.y}px`,
+                                        width: `${layerPixelWidth()}px`,
+                                        transform: `translate(-50%, -50%) rotate(${layer.rotation}deg)`,
+                                        "z-index": layer.zIndex,
+                                    }}
+                                >
+                                    <img
+                                        src={layer.src}
+                                        alt={layer.name}
+                                        draggable={false}
+                                        class="imported-layer-img"
+                                        style={{ opacity: layer.opacity }}
+                                    />
+                                    <Show when={isSelected()}>
+                                        <div class="editor-only-chrome layer-floating-bar" onPointerDown={(e) => e.stopPropagation()}>
+                                            <button
+                                                type="button"
+                                                title="Send Backward"
+                                                onClick={() => updateImageLayer(layer.id, { zIndex: Math.max(0, layer.zIndex - 1) })}
+                                            >
+                                                ↓ z:{layer.zIndex}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                title="Bring Forward"
+                                                onClick={() => updateImageLayer(layer.id, { zIndex: Math.min(30, layer.zIndex + 1) })}
+                                            >
+                                                ↑
+                                            </button>
+                                            <button
+                                                type="button"
+                                                title="Duplicate"
+                                                onClick={() => duplicateImageLayer(layer)}
+                                            >
+                                                Copy
+                                            </button>
+                                            <button
+                                                type="button"
+                                                class="danger-mini"
+                                                title="Delete"
+                                                onClick={() => removeImageLayer(layer.id)}
+                                            >
+                                                ×
+                                            </button>
+                                        </div>
+                                        <div
+                                            class="editor-only-chrome layer-resize-handle"
+                                            title="Drag to resize"
+                                            onPointerDown={(e) => startLayerInteraction(e, layer, 'resize')}
+                                        />
+                                    </Show>
+                                </div>
+                            </Show>
+                        );
+                    }}
+                </For>
+
+                {/* Header (z-index: 10) */}
+                <header
+                    class="canva-header"
                     style={{
-                        "--share-density": String(densityScale()),
-                        "--custom-dark-panel-bg": darkPanelBg(),
-                        "--custom-dark-title": darkTitleColor(),
-                        "--custom-dark-time": darkTimeColor(),
-                        "--custom-light-panel-bg": lightPanelBg(),
-                        "--custom-light-title": lightTitleColor(),
-                        "--custom-light-time": lightTimeColor(),
-                        "--custom-light-footer-bg": lightFooterBgTint(),
-                        "--custom-light-footer-border": lightFooterBorderColor(),
-                        "--custom-light-footer-title": lightFooterTitleColor(),
-                        "--custom-light-footer-link": lightFooterLinkColor(),
-                        "--custom-watermark-opacity": String(centerWatermarkOpacity()),
-                        width: `${panelWidth()}px`,
-                        height: `${panelHeight()}px`
+                        "text-align": headerAlign(),
+                        "align-items": headerAlign() === 'left' ? 'flex-start' : 'center',
                     }}
                 >
-                    <Show when={centerWatermarkEnabled() && !!centerWatermarkUrl().trim()}>
-                        <img src={centerWatermarkUrl()} alt="Share watermark" class="share-center-watermark" />
-                    </Show>
-                    <header class="share-header">
-                        <img src={logo() || "/api/files/1/download?view=true"} alt="DUCC Logo" class="share-logo" />
-                        <div class="header-text">
-                            <h1>{headerTitle()}</h1>
-                            <p>{weekLabel()}</p>
-                        </div>
-                    </header>
+                    <h1
+                        class="canva-main-title"
+                        style={{
+                            color: headerTitleColor(),
+                            "font-family": headerFontFamily(),
+                            "font-style": headerFontStyle() === 'condensed-italic' ? 'italic' : 'normal',
+                            "font-size": `calc(${Math.round(104 * headerTitleScale())}px * var(--text-scale))`,
+                        }}
+                    >
+                        {headerTitle()}
+                    </h1>
+                    <p
+                        class="canva-sub-title"
+                        style={{
+                            color: headerSubtitleColor(),
+                            "font-family": headerFontFamily(),
+                            "font-style": headerFontStyle() === 'condensed-italic' ? 'italic' : 'normal',
+                            "font-size": `calc(${Math.round(74 * headerTitleScale())}px * var(--text-scale))`,
+                        }}
+                    >
+                        {computedWeekSubtitle()}
+                    </p>
+                </header>
 
-                    <div class="share-events-list">
-                        <For each={groupedEvents()} fallback={<p>No events published this week.</p>}>
-                            {(group) => (
-                                <div class="share-event-item share-day-item">
-                                    <div class="day-heading">
-                                        <span class="day-weekday">{group.weekday}</span>
-                                        <span class="day-date">{group.dateText}</span>
-                                    </div>
-                                    <div class="day-events-column">
-                                        <For each={group.events}>
-                                            {(event: any) => (
-                                                <div class="event-details">
-                                                    <p class="event-time">{formatTime(event.start)} - {formatTime(event.end)}</p>
-                                                    <h3>{event.title}</h3>
-                                                </div>
-                                            )}
-                                        </For>
+                {/* Event Day Cards Stack (z-index: 10) */}
+                <div ref={pillsStackRef} class="canva-pills-stack">
+                    <For
+                        each={groupedEvents()}
+                        fallback={
+                            <div
+                                class="canva-empty-state"
+                                style={{ color: headerTitleColor() }}
+                            >
+                                No events published this week.
+                            </div>
+                        }
+                    >
+                        {(group, index) => {
+                            const usePrimary = () => {
+                                if (cardColorMode() === 'primary-only') return true;
+                                if (cardColorMode() === 'secondary-only') return false;
+                                return index() % 2 === 0;
+                            };
+
+                            const cardBg = () => usePrimary() ? primaryCardBg() : secondaryCardBg();
+                            const cardText = () => usePrimary() ? primaryCardText() : secondaryCardText();
+                            const borderGrad = () => usePrimary()
+                                ? `linear-gradient(90deg, ${primaryBorderStart()} 0%, ${primaryBorderEnd()} 100%)`
+                                : `linear-gradient(90deg, ${secondaryBorderStart()} 0%, ${secondaryBorderEnd()} 100%)`;
+
+                            const shadowCss = () => {
+                                if (cardShadow() === 'none') return 'none';
+                                if (cardShadow() === 'strong') return '0 18px 36px rgba(24, 6, 36, 0.36)';
+                                return '0 12px 26px rgba(38, 10, 50, 0.24)';
+                            };
+
+                            const outerRadius = () => `calc(${cardRadius()}px * (0.65 + 0.35 * var(--pad-scale)))`;
+                            const innerRadius = () => `calc(${Math.max(0, cardRadius() - cardBorderWidth())}px * (0.65 + 0.35 * var(--pad-scale)))`;
+
+                            return (
+                                <div
+                                    class="canva-pill-outer"
+                                    style={{
+                                        background: cardBorderWidth() > 0 ? borderGrad() : cardBg(),
+                                        padding: `${cardBorderWidth()}px`,
+                                        "border-radius": outerRadius(),
+                                        "box-shadow": shadowCss(),
+                                    }}
+                                >
+                                    <div
+                                        class="canva-pill-inner"
+                                        style={{
+                                            background: cardBg(),
+                                            color: cardText(),
+                                            "border-radius": innerRadius(),
+                                        }}
+                                    >
+                                        {/* Left Day + Date + Month Crossover Indicator */}
+                                        <div class="canva-day-col">
+                                            <span class="canva-day-name">{group.weekdayShort}</span>
+                                            <span class="canva-day-num">{group.dayNum}</span>
+                                            <Show when={weekSpanInfo().isCrossover}>
+                                                <span
+                                                    class={`canva-month-badge ${group.isNewMonthStart ? 'is-new-month' : ''}`}
+                                                    style={{
+                                                        background: group.isNewMonthStart ? cardText() : 'transparent',
+                                                        color: group.isNewMonthStart ? cardBg() : cardText(),
+                                                        border: `1.5px solid ${cardText()}`,
+                                                    }}
+                                                >
+                                                    {group.monthShort}
+                                                </span>
+                                            </Show>
+                                        </div>
+
+                                        {/* Right Event Title + Divider + Time Rows */}
+                                        <div class="canva-events-rows">
+                                            <For each={group.events}>
+                                                {(event: any) => (
+                                                    <div
+                                                        class="canva-event-line"
+                                                        style={{
+                                                            "grid-template-columns": showVerticalDivider()
+                                                                ? (timeDisplayFormat() === 'start-only'
+                                                                    ? 'minmax(0, 1fr) 3.5px calc(155px * var(--text-scale))'
+                                                                    : 'minmax(0, 1fr) 3.5px calc(268px * var(--text-scale))')
+                                                                : (timeDisplayFormat() === 'start-only'
+                                                                    ? 'minmax(0, 1fr) calc(155px * var(--text-scale))'
+                                                                    : 'minmax(0, 1fr) calc(268px * var(--text-scale))')
+                                                        }}
+                                                    >
+                                                        <span class="canva-event-title">{event.title}</span>
+                                                        <Show when={showVerticalDivider()}>
+                                                            <span
+                                                                class="canva-vertical-divider"
+                                                                style={{ background: cardText() }}
+                                                            />
+                                                        </Show>
+                                                        <span class="canva-event-time">
+                                                            {formatEventTimeDisplay(event)}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                            </For>
+                                        </div>
                                     </div>
                                 </div>
-                            )}
-                        </For>
-                    </div>
-
-                    <footer class="share-footer">
-                        <p class="signup-title">{signupTitle()}</p>
-                        <p class="signup-link">{signupLink()}</p>
-                    </footer>
+                            );
+                        }}
+                    </For>
                 </div>
-            </div>
 
-            <div class="share-controls no-print">
-                <button class="secondary" onClick={() => setIsCustomizerOpen(true)}>Customize</button>
-                <label class="export-scale-control">
-                    <span>Export</span>
-                    <select
-                        value={String(exportScale())}
-                        onChange={(event) => setExportScale(event.currentTarget.value === '2' ? 2 : 1)}
+                <Show when={showFooter()}>
+                    <footer
+                        class="canva-footer"
+                        style={{ color: headerSubtitleColor() }}
                     >
-                        <option value="1">Exact (1x)</option>
-                        <option value="2">High-res (2x)</option>
-                    </select>
-                </label>
-                <button class="primary" onClick={handleDownloadJpg}>Download JPG</button>
-                <p class="muted-text">Exports only the share panel above ({Math.round(panelWidth() * exportScale())} × {Math.round(panelHeight() * exportScale())}).</p>
+                        {signupText()}
+                    </footer>
+                </Show>
             </div>
+        </div>
+    );
 
-            <Show when={isCustomizerOpen()}>
-                <div class="share-customizer-backdrop no-print" onClick={() => setIsCustomizerOpen(false)}>
-                    <div class="share-customizer-modal" onClick={(event) => event.stopPropagation()}>
-                        <h3>Customize Share Card</h3>
+    return (
+        <div id="share-week-view" class="view">
+            <Show when={!isEditorOpen()}>
+                <PageTitle text="Share Week" centered={true} />
 
-                        <div class="customizer-grid">
-                            <label>
-                                Width (px)
-                                <input
-                                    type="number"
-                                    min="320"
-                                    max="2000"
-                                    value={panelWidth()}
-                                    onInput={(event) => setPanelWidth(Math.max(320, Number(event.currentTarget.value) || 750))}
-                                />
+                {renderCanvasGraphic()}
+
+                <div class="share-controls no-print">
+                    <button class="secondary" onClick={() => setIsEditorOpen(true)}>Open Visual Editor</button>
+                    <label class="export-scale-control">
+                        <span>Export</span>
+                        <select
+                            value={String(exportScale())}
+                            onChange={(event) => setExportScale(event.currentTarget.value === '2' ? 2 : 1)}
+                        >
+                            <option value="1">Exact (1x)</option>
+                            <option value="2">High-res (2x)</option>
+                        </select>
+                    </label>
+                    <button class="primary" onClick={handleDownloadJpg}>Download JPG</button>
+                    <p class="muted-text">
+                        {Math.round(panelWidth() * exportScale())} × {Math.round(panelHeight() * exportScale())} px
+                        {weekSpanInfo().isCrossover ? ` · Month Crossover (${weekSpanInfo().startMonthShort}→${weekSpanInfo().endMonthShort})` : ''}
+                        {' · '}Pad {Math.round(padScale() * 100)}% · Text {Math.round(textScale() * 100)}%
+                    </p>
+                </div>
+            </Show>
+
+            {/* Full Split-Pane Visual Editor */}
+            <Show when={isEditorOpen()}>
+                <div class="studio-shell no-print">
+                    {/* Top Studio Bar */}
+                    <header class="studio-topbar">
+                        <div class="studio-topbar-left">
+                            <strong>DUCC Share Graphic Editor</strong>
+                            <span class="studio-badge">
+                                {panelWidth()} × {panelHeight()} px
+                            </span>
+                            <Show when={weekSpanInfo().isCrossover}>
+                                <span class="studio-badge crossover-badge">
+                                    Month Crossover: {weekSpanInfo().startMonthShort} → {weekSpanInfo().endMonthShort}
+                                </span>
+                            </Show>
+                            <span class="studio-badge">
+                                Auto-Fit: Pad {Math.round(padScale() * 100)}% · Text {Math.round(textScale() * 100)}%
+                            </span>
+                        </div>
+
+                        <div class="studio-topbar-right">
+                            <label class="studio-zoom-select">
+                                <span>Zoom</span>
+                                <select
+                                    value={String(zoomOverride())}
+                                    onChange={(e) => {
+                                        const v = e.currentTarget.value;
+                                        setZoomOverride(v === 'auto' ? 'auto' : Number(v));
+                                        recalculatePreviewScale();
+                                    }}
+                                >
+                                    <option value="auto">Fit ({Math.round(previewScale() * 100)}%)</option>
+                                    <option value="0.4">40%</option>
+                                    <option value="0.55">55%</option>
+                                    <option value="0.75">75%</option>
+                                    <option value="1">100%</option>
+                                </select>
                             </label>
-                            <label>
-                                Height (px)
+
+                            <label class="studio-btn secondary">
+                                + Add Image
                                 <input
-                                    type="number"
-                                    min="320"
-                                    max="2000"
-                                    value={panelHeight()}
-                                    onInput={(event) => {
-                                        setIsAutoHeightMode(false);
-                                        setPanelHeight(Math.max(320, Number(event.currentTarget.value) || 745));
+                                    type="file"
+                                    accept="image/*"
+                                    multiple
+                                    style={{ display: "none" }}
+                                    onChange={(e) => {
+                                        addImageLayersFromFiles(e.currentTarget.files);
+                                        setActiveTab('layers');
+                                        e.currentTarget.value = '';
                                     }}
                                 />
                             </label>
-                            <div class="auto-height-wrap">
-                                <span>Auto height</span>
-                                <button class="secondary" type="button" onClick={autoSetBestHeight}>Auto Height</button>
-                            </div>
-                            <label>
-                                Theme
-                                <select value={theme()} onChange={(event) => setTheme(event.currentTarget.value as 'dark' | 'light')}>
-                                    <option value="dark">Dark</option>
-                                    <option value="light">Light</option>
-                                </select>
-                            </label>
+
+                            <button class="studio-btn secondary" type="button" onClick={handleSaveThemeConfig}>
+                                Save Config
+                            </button>
+                            <button class="studio-btn secondary" type="button" onClick={resetCustomizations}>
+                                Reset
+                            </button>
+                            <button class="studio-btn primary" type="button" onClick={handleDownloadJpg}>
+                                Download JPG
+                            </button>
+                            <button class="studio-btn done-btn" type="button" onClick={() => setIsEditorOpen(false)}>
+                                Done
+                            </button>
+                        </div>
+                    </header>
+
+                    {/* Main Split Workspace */}
+                    <div class="studio-body">
+                        {/* Left Interactive Preview Stage */}
+                        <div
+                            ref={stageWrapperRef}
+                            class="studio-canvas-stage"
+                            onPointerDown={() => setSelectedLayerId(null)}
+                        >
+                            {renderCanvasGraphic()}
+                            <p class="studio-stage-tip">
+                                Click any imported image on the canvas to drag, corner-resize, or nudge with arrow keys
+                            </p>
                         </div>
 
-                        <div class="customizer-grid">
-                            <label>
-                                Header title
-                                <input value={headerTitle()} onInput={(event) => setHeaderTitle(event.currentTarget.value)} />
-                            </label>
-                            <label>
-                                Month / year text
-                                <input value={monthYearLabel()} onInput={(event) => setMonthYearLabel(event.currentTarget.value)} placeholder="March 2026" />
-                            </label>
-                            <label>
-                                Footer title
-                                <input value={signupTitle()} onInput={(event) => setSignupTitle(event.currentTarget.value)} />
-                            </label>
-                            <label>
-                                Footer link text
-                                <input value={signupLink()} onInput={(event) => setSignupLink(event.currentTarget.value)} />
-                            </label>
-                        </div>
+                        {/* Right Tabbed Inspector Sidebar */}
+                        <aside class="studio-inspector">
+                            <nav class="studio-tabs">
+                                <button
+                                    type="button"
+                                    class={activeTab() === 'layers' ? 'active' : ''}
+                                    onClick={() => setActiveTab('layers')}
+                                >
+                                    Images ({imageLayers().length})
+                                </button>
+                                <button
+                                    type="button"
+                                    class={activeTab() === 'background' ? 'active' : ''}
+                                    onClick={() => setActiveTab('background')}
+                                >
+                                    Layout &amp; BG
+                                </button>
+                                <button
+                                    type="button"
+                                    class={activeTab() === 'cards' ? 'active' : ''}
+                                    onClick={() => setActiveTab('cards')}
+                                >
+                                    Cards &amp; Style
+                                </button>
+                                <button
+                                    type="button"
+                                    class={activeTab() === 'events' ? 'active' : ''}
+                                    onClick={() => setActiveTab('events')}
+                                >
+                                    Events ({visibleEvents().length})
+                                </button>
+                            </nav>
 
-                        <div class="customizer-grid">
-                            <label>
-                                Center image path/URL
-                                <input
-                                    value={centerWatermarkUrl()}
-                                    onInput={(event) => setCenterWatermarkUrl(event.currentTarget.value)}
-                                    placeholder="/images/misc/share-week-watermark.png"
-                                />
-                            </label>
-                            <label>
-                                Center image opacity
-                                <input
-                                    type="range"
-                                    min="0"
-                                    max="1"
-                                    step="0.01"
-                                    value={centerWatermarkOpacity()}
-                                    onInput={(event) => setCenterWatermarkOpacity(Math.max(0, Math.min(1, Number(event.currentTarget.value) || 0)))}
-                                />
-                            </label>
-                            <label class="toggle-label">
-                                <span>Show center image</span>
-                                <input
-                                    type="checkbox"
-                                    checked={centerWatermarkEnabled()}
-                                    onChange={(event) => setCenterWatermarkEnabled(event.currentTarget.checked)}
-                                />
-                            </label>
-                        </div>
-
-                        <div class="customizer-grid">
-                            <label>
-                                Dark panel background
-                                <input type="color" value={darkPanelBg()} onInput={(event) => setDarkPanelBg(event.currentTarget.value)} />
-                            </label>
-                            <label>
-                                Dark outer background
-                                <input type="color" value={darkOuterBg()} onInput={(event) => setDarkOuterBg(event.currentTarget.value)} />
-                            </label>
-                            <label>
-                                Dark title color
-                                <input type="color" value={darkTitleColor()} onInput={(event) => setDarkTitleColor(event.currentTarget.value)} />
-                            </label>
-                            <label>
-                                Dark time color
-                                <input type="color" value={darkTimeColor()} onInput={(event) => setDarkTimeColor(event.currentTarget.value)} />
-                            </label>
-                        </div>
-
-                        <div class="customizer-grid">
-                            <label>
-                                Light panel background
-                                <input type="color" value={lightPanelBg()} onInput={(event) => setLightPanelBg(event.currentTarget.value)} />
-                            </label>
-                            <label>
-                                Light outer background
-                                <input type="color" value={lightOuterBg()} onInput={(event) => setLightOuterBg(event.currentTarget.value)} />
-                            </label>
-                            <label>
-                                Light title color
-                                <input type="color" value={lightTitleColor()} onInput={(event) => setLightTitleColor(event.currentTarget.value)} />
-                            </label>
-                            <label>
-                                Light time color
-                                <input type="color" value={lightTimeColor()} onInput={(event) => setLightTimeColor(event.currentTarget.value)} />
-                            </label>
-                        </div>
-
-                        <Show when={theme() === 'light'}>
-                            <div class="customizer-grid light-footer-grid">
-                                <label>
-                                    Footer tint (light mode)
-                                    <input type="color" value={lightFooterBgTint()} onInput={(event) => setLightFooterBgTint(event.currentTarget.value)} />
-                                </label>
-                                <label>
-                                    Footer top border (light mode)
-                                    <input type="color" value={lightFooterBorderColor()} onInput={(event) => setLightFooterBorderColor(event.currentTarget.value)} />
-                                </label>
-                                <label>
-                                    Footer title color (light mode)
-                                    <input type="color" value={lightFooterTitleColor()} onInput={(event) => setLightFooterTitleColor(event.currentTarget.value)} />
-                                </label>
-                                <label>
-                                    Footer link color (light mode)
-                                    <input type="color" value={lightFooterLinkColor()} onInput={(event) => setLightFooterLinkColor(event.currentTarget.value)} />
-                                </label>
-                            </div>
-                        </Show>
-
-                        <div class="customizer-events">
-                            <div class="customizer-events-header">
-                                <h4>Edit / remove events</h4>
-                                <button class="secondary" type="button" onClick={addCustomEvent}>Add event</button>
-                            </div>
-                            <For each={editableEvents() || []}>
-                                {(event: any) => {
-                                    const hidden = () => hiddenEventIds().includes(event.id);
-                                    return (
-                                        <div class="customizer-event-row">
-                                            <label class="event-visibility-toggle">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={!hidden()}
-                                                    onChange={(e) => toggleEventVisibility(event.id, e.currentTarget.checked)}
-                                                />
-                                                Show
-                                            </label>
-                                            <span class="event-time-label">{formatTime(event.start)} - {formatTime(event.end)}</span>
-                                            <input
-                                                class="event-title-input"
-                                                value={eventTitleOverrides()[event.id] ?? event.title}
-                                                onInput={(e) => event.isCustom
-                                                    ? updateCustomEvent(event.id, { title: e.currentTarget.value })
-                                                    : updateEventTitle(event.id, e.currentTarget.value)}
-                                            />
-                                            <Show when={event.isCustom}>
-                                                <div class="custom-event-inputs">
+                            <div class="studio-tab-content">
+                                {/* TAB 1: IMAGES & LAYERS */}
+                                <Show when={activeTab() === 'layers'}>
+                                    <div class="inspector-section">
+                                        <div class="inspector-row-between">
+                                            <h4>Image Layers</h4>
+                                            <div class="inspector-btn-group">
+                                                <label class="studio-btn secondary">
+                                                    + Upload
                                                     <input
-                                                        type="datetime-local"
-                                                        class="custom-event-datetime"
-                                                        value={event.start}
-                                                        onInput={(e) => updateCustomEvent(event.id, { start: e.currentTarget.value })}
+                                                        type="file"
+                                                        accept="image/*"
+                                                        multiple
+                                                        style={{ display: "none" }}
+                                                        onChange={(e) => {
+                                                            addImageLayersFromFiles(e.currentTarget.files);
+                                                            e.currentTarget.value = '';
+                                                        }}
                                                     />
-                                                    <input
-                                                        type="datetime-local"
-                                                        class="custom-event-datetime"
-                                                        value={event.end}
-                                                        onInput={(e) => updateCustomEvent(event.id, { end: e.currentTarget.value })}
-                                                    />
-                                                    <button class="danger" type="button" onClick={() => removeCustomEvent(event.id)}>Remove</button>
+                                                </label>
+                                                <button class="studio-btn secondary" type="button" onClick={addBlankUrlLayer}>
+                                                    + URL
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <Show when={imageLayers().length === 0}>
+                                            <p class="inspector-muted">
+                                                Import transparent PNG cutouts (like the DUCC paddlers graphic or logos), then drag and resize them directly on the preview.
+                                            </p>
+                                        </Show>
+
+                                        <div class="layer-stack-list">
+                                            <For each={[...imageLayers()].sort((a, b) => b.zIndex - a.zIndex)}>
+                                                {(layer) => (
+                                                    <div
+                                                        class={`layer-stack-item ${selectedLayerId() === layer.id ? 'selected' : ''}`}
+                                                        onClick={() => setSelectedLayerId(layer.id)}
+                                                    >
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={layer.visible}
+                                                            title="Toggle visibility"
+                                                            onClick={(e) => e.stopPropagation()}
+                                                            onChange={(e) => updateImageLayer(layer.id, { visible: e.currentTarget.checked })}
+                                                        />
+                                                        <span class="layer-stack-name">{layer.name}</span>
+                                                        <span class="layer-z-pill">z:{layer.zIndex}</span>
+                                                        <button
+                                                            type="button"
+                                                            class="mini-icon-btn"
+                                                            title="Move Layer Up"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                updateImageLayer(layer.id, { zIndex: Math.min(30, layer.zIndex + 1) });
+                                                            }}
+                                                        >
+                                                            ↑
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            class="mini-icon-btn"
+                                                            title="Move Layer Down"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                updateImageLayer(layer.id, { zIndex: Math.max(0, layer.zIndex - 1) });
+                                                            }}
+                                                        >
+                                                            ↓
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </For>
+                                        </div>
+
+                                        <Show when={selectedLayer()}>
+                                            {(sel) => (
+                                                <div class="selected-layer-panel">
+                                                    <div class="inspector-row-between">
+                                                        <h5>Selected Layer Properties</h5>
+                                                        <div class="inspector-btn-group">
+                                                            <button
+                                                                type="button"
+                                                                class="studio-btn secondary"
+                                                                onClick={() => duplicateImageLayer(sel())}
+                                                            >
+                                                                Duplicate
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                class="studio-btn danger"
+                                                                onClick={() => removeImageLayer(sel().id)}
+                                                            >
+                                                                Delete
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                    <label class="inspector-field">
+                                                        <span>Layer Name</span>
+                                                        <input
+                                                            value={sel().name}
+                                                            onInput={(e) => updateImageLayer(sel().id, { name: e.currentTarget.value })}
+                                                        />
+                                                    </label>
+
+                                                    <Show when={!sel().src.startsWith('data:')}>
+                                                        <label class="inspector-field">
+                                                            <span>Image URL / Path</span>
+                                                            <input
+                                                                value={sel().src}
+                                                                placeholder="/images/misc/..."
+                                                                onInput={(e) => updateImageLayer(sel().id, { src: e.currentTarget.value })}
+                                                            />
+                                                        </label>
+                                                    </Show>
+
+                                                    <div class="inspector-grid-2">
+                                                        <label class="inspector-field">
+                                                            <span>X Position ({sel().x}px)</span>
+                                                            <input
+                                                                type="range"
+                                                                min={-Math.round(panelWidth() * 0.4)}
+                                                                max={Math.round(panelWidth() * 1.4)}
+                                                                value={sel().x}
+                                                                onInput={(e) => updateImageLayer(sel().id, { x: Number(e.currentTarget.value) })}
+                                                            />
+                                                        </label>
+                                                        <label class="inspector-field">
+                                                            <span>Y Position ({sel().y}px)</span>
+                                                            <input
+                                                                type="range"
+                                                                min={-Math.round(panelHeight() * 0.4)}
+                                                                max={Math.round(panelHeight() * 1.4)}
+                                                                value={sel().y}
+                                                                onInput={(e) => updateImageLayer(sel().id, { y: Number(e.currentTarget.value) })}
+                                                            />
+                                                        </label>
+                                                        <label class="inspector-field">
+                                                            <span>Scale ({sel().scale}%)</span>
+                                                            <input
+                                                                type="range"
+                                                                min="5"
+                                                                max="240"
+                                                                value={sel().scale}
+                                                                onInput={(e) => updateImageLayer(sel().id, { scale: Number(e.currentTarget.value) })}
+                                                            />
+                                                        </label>
+                                                        <label class="inspector-field">
+                                                            <span>Opacity ({Math.round(sel().opacity * 100)}%)</span>
+                                                            <input
+                                                                type="range"
+                                                                min="0"
+                                                                max="1"
+                                                                step="0.02"
+                                                                value={sel().opacity}
+                                                                onInput={(e) => updateImageLayer(sel().id, { opacity: Number(e.currentTarget.value) })}
+                                                            />
+                                                        </label>
+                                                        <label class="inspector-field">
+                                                            <span>Rotation ({sel().rotation}°)</span>
+                                                            <input
+                                                                type="range"
+                                                                min="-180"
+                                                                max="180"
+                                                                value={sel().rotation}
+                                                                onInput={(e) => updateImageLayer(sel().id, { rotation: Number(e.currentTarget.value) })}
+                                                            />
+                                                        </label>
+                                                        <label class="inspector-field">
+                                                            <span>Layer Height (z-index)</span>
+                                                            <input
+                                                                type="number"
+                                                                min="0"
+                                                                max="30"
+                                                                value={sel().zIndex}
+                                                                onInput={(e) => updateImageLayer(sel().id, { zIndex: Number(e.currentTarget.value) || 0 })}
+                                                            />
+                                                        </label>
+                                                    </div>
+
+                                                    <div class="depth-presets">
+                                                        <button
+                                                            type="button"
+                                                            class="studio-btn secondary"
+                                                            onClick={() => updateImageLayer(sel().id, { zIndex: 5 })}
+                                                        >
+                                                            Behind Cards (z:5)
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            class="studio-btn secondary"
+                                                            onClick={() => updateImageLayer(sel().id, { zIndex: 15 })}
+                                                        >
+                                                            Above Cards (z:15)
+                                                        </button>
+                                                    </div>
                                                 </div>
+                                            )}
+                                        </Show>
+                                    </div>
+                                </Show>
+
+                                {/* TAB 2: BACKGROUND & LAYOUT */}
+                                <Show when={activeTab() === 'background'}>
+                                    <div class="inspector-section">
+                                        <h4>Canvas Size &amp; Presets</h4>
+                                        <div class="depth-presets">
+                                            <button type="button" class="studio-btn secondary" onClick={() => { setPanelWidth(1080); setPanelHeight(1350); }}>
+                                                4:5 Post (1080×1350)
+                                            </button>
+                                            <button type="button" class="studio-btn secondary" onClick={() => { setPanelWidth(1080); setPanelHeight(1080); }}>
+                                                1:1 Square (1080×1080)
+                                            </button>
+                                            <button type="button" class="studio-btn secondary" onClick={() => { setPanelWidth(1080); setPanelHeight(1920); }}>
+                                                9:16 Story (1080×1920)
+                                            </button>
+                                        </div>
+
+                                        <div class="inspector-grid-2">
+                                            <label class="inspector-field">
+                                                <span>Width (px)</span>
+                                                <input
+                                                    type="number"
+                                                    min="400"
+                                                    max="2400"
+                                                    value={panelWidth()}
+                                                    onInput={(e) => setPanelWidth(Math.max(400, Number(e.currentTarget.value) || 1080))}
+                                                />
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Height (px)</span>
+                                                <input
+                                                    type="number"
+                                                    min="400"
+                                                    max="2400"
+                                                    value={panelHeight()}
+                                                    onInput={(e) => setPanelHeight(Math.max(400, Number(e.currentTarget.value) || 1350))}
+                                                />
+                                            </label>
+                                        </div>
+
+                                        <h4>Background Style</h4>
+                                        <div class="inspector-grid-2">
+                                            <label class="inspector-field">
+                                                <span>Pattern / Split</span>
+                                                <select value={bgLayout()} onChange={(e) => setBgLayout(e.currentTarget.value as BgLayoutType)}>
+                                                    <option value="wave">Diagonal Wave</option>
+                                                    <option value="diagonal">Straight Diagonal</option>
+                                                    <option value="gradient">Linear Gradient</option>
+                                                    <option value="radial">Radial Glow</option>
+                                                    <option value="solid">Solid Color</option>
+                                                </select>
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Top / Primary Color</span>
+                                                <input type="color" value={bgPrimaryColor()} onInput={(e) => setBgPrimaryColor(e.currentTarget.value)} />
+                                            </label>
+                                            <Show when={bgLayout() !== 'solid'}>
+                                                <label class="inspector-field">
+                                                    <span>Bottom / Secondary Color</span>
+                                                    <input type="color" value={bgSecondaryColor()} onInput={(e) => setBgSecondaryColor(e.currentTarget.value)} />
+                                                </label>
+                                            </Show>
+                                            <Show when={bgLayout() === 'gradient'}>
+                                                <label class="inspector-field">
+                                                    <span>Gradient Angle ({gradientAngle()}°)</span>
+                                                    <input
+                                                        type="range"
+                                                        min="0"
+                                                        max="360"
+                                                        value={gradientAngle()}
+                                                        onInput={(e) => setGradientAngle(Number(e.currentTarget.value))}
+                                                    />
+                                                </label>
                                             </Show>
                                         </div>
-                                    );
-                                }}
-                            </For>
-                        </div>
 
-                        <div class="customizer-actions">
-                            <button class="primary" onClick={handleSaveThemeConfig}>Save Colors</button>
-                            <button class="secondary" onClick={resetCustomizations}>Reset</button>
-                            <button class="primary" onClick={() => setIsCustomizerOpen(false)}>Done</button>
-                        </div>
+                                        <Show when={bgLayout() === 'wave' || bgLayout() === 'diagonal'}>
+                                            <div class="inspector-grid-2">
+                                                <label class="inspector-field">
+                                                    <span>Split Position ({waveSplitPercent()}%)</span>
+                                                    <input
+                                                        type="range"
+                                                        min="15"
+                                                        max="90"
+                                                        value={waveSplitPercent()}
+                                                        onInput={(e) => setWaveSplitPercent(Number(e.currentTarget.value))}
+                                                    />
+                                                </label>
+                                                <label class="inspector-field">
+                                                    <span>Curve / Angle Depth ({waveCurveDepth()}px)</span>
+                                                    <input
+                                                        type="range"
+                                                        min="0"
+                                                        max="260"
+                                                        value={waveCurveDepth()}
+                                                        onInput={(e) => setWaveCurveDepth(Number(e.currentTarget.value))}
+                                                    />
+                                                </label>
+                                                <label class="inspector-checkbox">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={waveFlip()}
+                                                        onChange={(e) => setWaveFlip(e.currentTarget.checked)}
+                                                    />
+                                                    <span>Flip Wave Direction</span>
+                                                </label>
+                                            </div>
+                                        </Show>
+
+                                        <h4>Header &amp; Footer</h4>
+                                        <label class="inspector-field">
+                                            <span>Club Title</span>
+                                            <input value={headerTitle()} onInput={(e) => setHeaderTitle(e.currentTarget.value)} />
+                                        </label>
+                                        <label class="inspector-field">
+                                            <span>Week Subtitle (Blank = Auto Crossover Detection)</span>
+                                            <input
+                                                value={weekSubtitleOverride()}
+                                                placeholder={computedWeekSubtitle()}
+                                                onInput={(e) => setWeekSubtitleOverride(e.currentTarget.value)}
+                                            />
+                                        </label>
+
+                                        <div class="inspector-grid-2">
+                                            <label class="inspector-field">
+                                                <span>Header Font</span>
+                                                <select value={headerFontStyle()} onChange={(e) => setHeaderFontStyle(e.currentTarget.value as HeaderFontStyle)}>
+                                                    <option value="condensed-italic">Condensed Italic (Canva)</option>
+                                                    <option value="condensed-bold">Condensed Bold</option>
+                                                    <option value="modern-sans">Modern Sans</option>
+                                                </select>
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Header Alignment</span>
+                                                <select value={headerAlign()} onChange={(e) => setHeaderAlign(e.currentTarget.value as 'center' | 'left')}>
+                                                    <option value="center">Centered</option>
+                                                    <option value="left">Left Aligned</option>
+                                                </select>
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Header Scale ({Math.round(headerTitleScale() * 100)}%)</span>
+                                                <input
+                                                    type="range"
+                                                    min="0.65"
+                                                    max="1.35"
+                                                    step="0.05"
+                                                    value={headerTitleScale()}
+                                                    onInput={(e) => setHeaderTitleScale(Number(e.currentTarget.value))}
+                                                />
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Title Color</span>
+                                                <input type="color" value={headerTitleColor()} onInput={(e) => setHeaderTitleColor(e.currentTarget.value)} />
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Subtitle Color</span>
+                                                <input type="color" value={headerSubtitleColor()} onInput={(e) => setHeaderSubtitleColor(e.currentTarget.value)} />
+                                            </label>
+                                        </div>
+
+                                        <label class="inspector-checkbox">
+                                            <input
+                                                type="checkbox"
+                                                checked={showFooter()}
+                                                onChange={(e) => setShowFooter(e.currentTarget.checked)}
+                                            />
+                                            <span>Show Bottom Signup Footer</span>
+                                        </label>
+                                        <Show when={showFooter()}>
+                                            <label class="inspector-field">
+                                                <span>Footer Text</span>
+                                                <input value={signupText()} onInput={(e) => setSignupText(e.currentTarget.value)} />
+                                            </label>
+                                        </Show>
+                                    </div>
+                                </Show>
+
+                                {/* TAB 3: CARDS & STYLE */}
+                                <Show when={activeTab() === 'cards'}>
+                                    <div class="inspector-section">
+                                        <h4>Card Geometry &amp; Layout</h4>
+                                        <div class="inspector-grid-2">
+                                            <label class="inspector-field">
+                                                <span>Card Color Pattern</span>
+                                                <select value={cardColorMode()} onChange={(e) => setCardColorMode(e.currentTarget.value as CardColorMode)}>
+                                                    <option value="alternating">Alternating (Style A / B)</option>
+                                                    <option value="primary-only">All Style A</option>
+                                                    <option value="secondary-only">All Style B</option>
+                                                </select>
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Time Format</span>
+                                                <select value={timeDisplayFormat()} onChange={(e) => setTimeDisplayFormat(e.currentTarget.value as 'range' | 'start-only')}>
+                                                    <option value="range">Start–End (08:00-09:00)</option>
+                                                    <option value="start-only">Start Only (08:00)</option>
+                                                </select>
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Corner Radius ({cardRadius()}px)</span>
+                                                <input
+                                                    type="range"
+                                                    min="0"
+                                                    max="56"
+                                                    value={cardRadius()}
+                                                    onInput={(e) => setCardRadius(Number(e.currentTarget.value))}
+                                                />
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Border Thickness ({cardBorderWidth()}px)</span>
+                                                <input
+                                                    type="range"
+                                                    min="0"
+                                                    max="12"
+                                                    value={cardBorderWidth()}
+                                                    onInput={(e) => setCardBorderWidth(Number(e.currentTarget.value))}
+                                                />
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Drop Shadow</span>
+                                                <select value={cardShadow()} onChange={(e) => setCardShadow(e.currentTarget.value as 'none' | 'soft' | 'strong')}>
+                                                    <option value="soft">Soft Shadow</option>
+                                                    <option value="strong">Strong Shadow</option>
+                                                    <option value="none">None</option>
+                                                </select>
+                                            </label>
+                                            <label class="inspector-checkbox">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={showVerticalDivider()}
+                                                    onChange={(e) => setShowVerticalDivider(e.currentTarget.checked)}
+                                                />
+                                                <span>Vertical Event | Time Line</span>
+                                            </label>
+                                        </div>
+
+                                        <h4>Style A Colors (Odd Cards)</h4>
+                                        <div class="inspector-grid-2">
+                                            <label class="inspector-field">
+                                                <span>Card Fill</span>
+                                                <input type="color" value={primaryCardBg()} onInput={(e) => setPrimaryCardBg(e.currentTarget.value)} />
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Text &amp; Divider</span>
+                                                <input type="color" value={primaryCardText()} onInput={(e) => setPrimaryCardText(e.currentTarget.value)} />
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Border Left</span>
+                                                <input type="color" value={primaryBorderStart()} onInput={(e) => setPrimaryBorderStart(e.currentTarget.value)} />
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Border Right</span>
+                                                <input type="color" value={primaryBorderEnd()} onInput={(e) => setPrimaryBorderEnd(e.currentTarget.value)} />
+                                            </label>
+                                        </div>
+
+                                        <h4>Style B Colors (Even Cards)</h4>
+                                        <div class="inspector-grid-2">
+                                            <label class="inspector-field">
+                                                <span>Card Fill</span>
+                                                <input type="color" value={secondaryCardBg()} onInput={(e) => setSecondaryCardBg(e.currentTarget.value)} />
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Text &amp; Divider</span>
+                                                <input type="color" value={secondaryCardText()} onInput={(e) => setSecondaryCardText(e.currentTarget.value)} />
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Border Left</span>
+                                                <input type="color" value={secondaryBorderStart()} onInput={(e) => setSecondaryBorderStart(e.currentTarget.value)} />
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Border Right</span>
+                                                <input type="color" value={secondaryBorderEnd()} onInput={(e) => setSecondaryBorderEnd(e.currentTarget.value)} />
+                                            </label>
+                                        </div>
+                                    </div>
+                                </Show>
+
+                                {/* TAB 4: EVENTS */}
+                                <Show when={activeTab() === 'events'}>
+                                    <div class="inspector-section">
+                                        <div class="inspector-row-between">
+                                            <h4>Week Schedule</h4>
+                                            <button class="studio-btn secondary" type="button" onClick={addCustomEvent}>
+                                                + Add Event
+                                            </button>
+                                        </div>
+
+                                        <div class="inspector-events-list">
+                                            <For each={editableEvents() || []}>
+                                                {(event: any) => {
+                                                    const hidden = () => hiddenEventIds().includes(event.id);
+                                                    const dObj = new Date(event.start);
+                                                    const dayBadge = dObj.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+                                                    return (
+                                                        <div class={`inspector-event-card ${hidden() ? 'is-hidden' : ''}`}>
+                                                            <div class="inspector-event-top">
+                                                                <label class="inspector-checkbox compact">
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={!hidden()}
+                                                                        onChange={(e) => toggleEventVisibility(event.id, e.currentTarget.checked)}
+                                                                    />
+                                                                    <span>{dayBadge}</span>
+                                                                </label>
+                                                                <span class="inspector-event-time">{formatEventTimeDisplay(event)}</span>
+                                                            </div>
+
+                                                            <input
+                                                                class="inspector-event-title"
+                                                                value={eventTitleOverrides()[event.id] ?? event.title}
+                                                                onInput={(e) => event.isCustom
+                                                                    ? updateCustomEvent(event.id, { title: e.currentTarget.value })
+                                                                    : updateEventTitle(event.id, e.currentTarget.value)}
+                                                            />
+
+                                                            <Show when={event.isCustom}>
+                                                                <div class="inspector-custom-dates">
+                                                                    <input
+                                                                        type="datetime-local"
+                                                                        value={event.start}
+                                                                        onInput={(e) => updateCustomEvent(event.id, { start: e.currentTarget.value })}
+                                                                    />
+                                                                    <input
+                                                                        type="datetime-local"
+                                                                        value={event.end}
+                                                                        onInput={(e) => updateCustomEvent(event.id, { end: e.currentTarget.value })}
+                                                                    />
+                                                                    <button
+                                                                        class="studio-btn danger"
+                                                                        type="button"
+                                                                        onClick={() => removeCustomEvent(event.id)}
+                                                                    >
+                                                                        Remove
+                                                                    </button>
+                                                                </div>
+                                                            </Show>
+                                                        </div>
+                                                    );
+                                                }}
+                                            </For>
+                                        </div>
+                                    </div>
+                                </Show>
+                            </div>
+                        </aside>
                     </div>
                 </div>
             </Show>
 
             <style>{`
+                @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,800;0,900;1,800;1,900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+
                 #share-week-view {
                     display: flex;
                     flex-direction: column;
@@ -716,241 +1744,228 @@ export default function ShareWeekPage() {
                     background: #0f172a;
                     min-height: 100vh;
                 }
-                .share-container {
-                    box-sizing: border-box;
+                .preview-stage {
+                    position: relative;
                     overflow: hidden;
-                    position: relative;
-                    padding: calc(2rem * var(--share-density));
-                    border-radius: 0;
-                    border: 1px solid transparent;
-                    font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-                    color: var(--text-color);
-                    background: var(--panel-bg);
-                    display: flex;
-                    flex-direction: column;
-                    gap: calc(1.25rem * var(--share-density));
-                    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-                }
-                .share-center-watermark {
-                    position: absolute;
-                    left: 50%;
-                    top: 50%;
-                    transform: translate(-50%, -50%);
-                    width: min(62%, calc(420px * var(--share-density)));
-                    height: auto;
-                    max-height: 58%;
-                    object-fit: contain;
-                    opacity: var(--custom-watermark-opacity);
-                    pointer-events: none;
-                    z-index: 0;
-                }
-                .share-header,
-                .share-events-list,
-                .share-footer {
-                    position: relative;
-                    z-index: 1;
-                }
-                .capture-export-area {
-                    display: inline-block;
-                    box-sizing: border-box;
-                }
-                .capture-export-area.theme-dark {
-                    background: var(--custom-dark-outer-bg);
-                }
-                .capture-export-area.theme-light {
-                    background: var(--custom-light-outer-bg);
-                }
-                .share-container.theme-dark {
-                    --panel-bg: var(--custom-dark-panel-bg);
-                    --text-color: #ffffff;
-                    --muted-text-color: rgba(255, 255, 255, 0.9);
-                    --line-color: rgba(255,255,255,0.1);
-                    --item-bg: rgba(255,255,255,0.06);
-                    --accent: var(--custom-dark-time);
-                    --time-color: var(--custom-dark-time);
-                    --title-color: var(--custom-dark-title);
-                    --event-title-color: #ffffff;
-                    --day-label-color: rgba(255,255,255,0.95);
-                }
-                .share-container.theme-light {
-                    --panel-bg: var(--custom-light-panel-bg);
-                    --text-color: #111827;
-                    --muted-text-color: #334155;
-                    --line-color: rgba(15,23,42,0.22);
-                    --item-bg: #e5e7eb;
-                    --accent: var(--custom-light-time);
-                    --time-color: var(--custom-light-time);
-                    --title-color: var(--custom-light-title);
-                    --event-title-color: #111827;
-                    --day-label-color: #0f172a;
-                    border-color: transparent;
-                    --footer-bg: var(--custom-light-footer-bg);
-                    --footer-border-color: var(--custom-light-footer-border);
-                    --footer-title-color: var(--custom-light-footer-title);
-                    --footer-link-color: var(--custom-light-footer-link);
-                }
-                .share-container.theme-dark {
-                    --footer-bg: transparent;
-                    --footer-border-color: var(--line-color);
-                    --footer-title-color: var(--muted-text-color);
-                    --footer-link-color: var(--accent);
-                }
-                .share-header {
-                    display: flex;
-                    align-items: center;
-                    gap: calc(1.5rem * var(--share-density));
-                    border-bottom: 1px solid var(--line-color);
-                    padding-bottom: calc(1.2rem * var(--share-density));
-                }
-                .share-logo {
-                    width: calc(112px * var(--share-density));
-                    height: auto;
-                    max-height: calc(96px * var(--share-density));
-                    object-fit: contain;
-                    aspect-ratio: auto;
-                    display: block;
+                    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+                    border-radius: 6px;
                     flex-shrink: 0;
                 }
-                .header-text h1 {
-                    margin: 0;
-                    font-size: calc(1.9rem * var(--share-density));
-                    line-height: 1.12;
-                    color: var(--title-color);
-                    background: none;
-                }
-                .header-text p {
-                    margin: calc(0.08rem * var(--share-density)) 0 0;
-                    color: var(--muted-text-color);
-                    text-transform: uppercase;
-                    letter-spacing: 0.1em;
-                    font-weight: 800;
-                    line-height: 1.1;
-                    font-size: calc(0.9rem * var(--share-density));
-                }
-                .share-events-list {
+                .canva-share-canvas {
+                    position: relative;
+                    box-sizing: border-box;
+                    overflow: hidden;
                     display: flex;
                     flex-direction: column;
-                    gap: calc(0.75rem * var(--share-density));
-                    min-height: 0;
+                    /* Stage 1 (--pad-scale) shrinks vertical padding first */
+                    padding: calc(36px * var(--pad-scale)) 66px calc(52px * var(--pad-scale));
+                    font-family: "Plus Jakarta Sans", Inter, "Segoe UI", sans-serif;
                 }
-                .share-day-item {
-                    display: grid;
-                    grid-template-columns: calc(140px * var(--share-density)) 1fr;
-                    gap: calc(0.65rem * var(--share-density));
+                .canva-wave-bg {
+                    position: absolute;
+                    inset: 0;
+                    width: 100%;
+                    height: 100%;
+                    z-index: 1;
+                    pointer-events: none;
+                }
+                .imported-layer-box {
+                    position: absolute;
+                    user-select: none;
+                    pointer-events: none;
+                }
+                .imported-layer-box.is-interactive {
+                    pointer-events: auto;
+                    cursor: grab;
+                }
+                .imported-layer-box.is-interactive:hover {
+                    outline: 2px dashed rgba(56, 189, 248, 0.65);
+                    outline-offset: 2px;
+                }
+                .imported-layer-box.is-interactive:active {
+                    cursor: grabbing;
+                }
+                .imported-layer-box.is-selected-layer {
+                    outline: 3px solid #38bdf8 !important;
+                    outline-offset: 3px;
+                }
+                .imported-layer-img {
+                    display: block;
+                    width: 100%;
+                    height: auto;
+                    pointer-events: none;
+                }
+                .layer-floating-bar {
+                    position: absolute;
+                    top: -48px;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    display: flex;
                     align-items: center;
+                    gap: 4px;
+                    background: #0f172a;
+                    border: 1px solid rgba(255, 255, 255, 0.25);
+                    padding: 4px 6px;
+                    border-radius: 6px;
+                    box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+                    white-space: nowrap;
+                    z-index: 50;
                 }
-                .day-heading {
+                .layer-floating-bar button {
+                    background: rgba(255,255,255,0.12);
+                    color: #fff;
+                    border: none;
+                    border-radius: 4px;
+                    padding: 4px 8px;
+                    font-size: 16px;
+                    font-weight: 700;
+                    cursor: pointer;
+                }
+                .layer-floating-bar button:hover {
+                    background: rgba(255,255,255,0.24);
+                }
+                .layer-floating-bar button.danger-mini {
+                    background: #dc2626;
+                }
+                .layer-resize-handle {
+                    position: absolute;
+                    right: -12px;
+                    bottom: -12px;
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 50%;
+                    background: #38bdf8;
+                    border: 3px solid #0f172a;
+                    cursor: nwse-resize;
+                    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+                    z-index: 50;
+                }
+                .canva-header {
+                    position: relative;
+                    z-index: 10;
+                    padding: calc(8px * var(--pad-scale)) 0 calc(26px * var(--pad-scale));
                     display: flex;
                     flex-direction: column;
-                    align-items: flex-start;
                     justify-content: center;
-                    gap: calc(0.04rem * var(--share-density));
-                    border-bottom: none;
-                    padding-bottom: 0;
-                    padding-left: calc(0.3rem * var(--share-density));
+                    flex-shrink: 0;
                 }
-                .day-weekday {
+                .canva-main-title {
                     margin: 0;
                     font-weight: 900;
-                    font-size: calc(0.95rem * var(--share-density));
-                    line-height: 1.05;
-                    letter-spacing: 0.04em;
-                    text-transform: uppercase;
-                    color: var(--day-label-color);
+                    line-height: 0.96;
+                    letter-spacing: -0.01em;
+                    background: none;
                 }
-                .day-date {
-                    margin: 0;
-                    font-size: calc(0.8rem * var(--share-density));
-                    font-weight: 700;
-                    line-height: 1.05;
-                    color: var(--muted-text-color);
+                .canva-sub-title {
+                    margin: calc(10px * var(--pad-scale)) 0 0;
+                    font-weight: 900;
+                    line-height: 1;
+                    letter-spacing: 0.005em;
                 }
-                .day-events-column {
+                .canva-pills-stack {
+                    position: relative;
+                    z-index: 10;
                     display: flex;
                     flex-direction: column;
-                    gap: calc(0.35rem * var(--share-density));
-                    min-width: 0;
-                    width: 100%;
-                    justify-content: center;
-                }
-                .share-event-item {
-                    display: flex;
-                    gap: calc(0.8rem * var(--share-density));
-                    align-items: stretch;
                     justify-content: space-between;
-                    background: var(--item-bg);
-                    border-radius: calc(10px * var(--share-density));
-                    padding: calc(0.45rem * var(--share-density)) calc(0.6rem * var(--share-density));
+                    flex: 1 1 0;
+                    min-height: 0;
+                    overflow: hidden;
+                    gap: calc(22px * var(--pad-scale));
                 }
-                .share-event-item.share-day-item {
-                    display: grid;
-                    grid-template-columns: calc(140px * var(--share-density)) 1fr;
-                    gap: calc(0.65rem * var(--share-density));
-                    align-items: center;
-                    justify-content: initial;
-                }
-                .event-details {
-                    display: grid;
-                    grid-template-columns: calc(8.8rem * var(--share-density)) minmax(0, 1fr);
-                    align-items: center;
-                    column-gap: calc(0.55rem * var(--share-density));
-                    text-align: left;
-                    padding: calc(0.15rem * var(--share-density)) 0;
-                }
-                .event-details h3 {
-                    margin: 0 !important;
-                    font-size: calc(1rem * var(--share-density));
-                    line-height: 1.25;
-                    font-weight: 700;
-                    color: var(--event-title-color);
-                }
-                .event-details .event-time {
-                    margin: 0;
-                    font-size: calc(0.9rem * var(--share-density));
+                .canva-empty-state {
+                    text-align: center;
+                    font-size: calc(34px * var(--text-scale));
                     font-weight: 800;
-                    color: var(--time-color);
-                    width: calc(8.8rem * var(--share-density));
-                    justify-self: end;
-                    text-align: right;
+                    margin: auto 0;
+                }
+                .canva-pill-outer {
+                    box-sizing: border-box;
+                    flex-shrink: 0;
+                }
+                .canva-pill-inner {
+                    padding: calc(22px * var(--pad-scale)) 34px;
+                    min-height: calc(152px * var(--pad-scale));
+                    box-sizing: border-box;
+                    display: grid;
+                    grid-template-columns: calc(158px * var(--text-scale)) minmax(0, 1fr);
+                    align-items: center;
+                    gap: 18px;
+                }
+                .canva-day-col {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    text-align: center;
+                    line-height: 1.02;
+                }
+                .canva-day-name {
+                    font-size: calc(46px * var(--text-scale));
+                    font-weight: 800;
+                    letter-spacing: 0.01em;
+                }
+                .canva-day-num {
+                    font-size: calc(48px * var(--text-scale));
+                    font-weight: 800;
+                    margin-top: calc(2px * var(--pad-scale));
+                }
+                .canva-month-badge {
+                    margin-top: calc(6px * var(--pad-scale));
+                    padding: calc(2px * var(--pad-scale)) calc(12px * var(--text-scale));
+                    border-radius: 999px;
+                    font-size: calc(20px * var(--text-scale));
+                    font-weight: 800;
+                    letter-spacing: 0.06em;
+                    line-height: 1.15;
+                }
+                .canva-events-rows {
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                    gap: calc(12px * var(--pad-scale));
+                    min-width: 0;
+                }
+                .canva-event-line {
+                    display: grid;
+                    align-items: center;
+                    column-gap: 20px;
+                }
+                .canva-event-title {
+                    font-size: calc(35px * var(--text-scale));
+                    font-weight: 800;
+                    line-height: 1.15;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+                .canva-vertical-divider {
+                    display: block;
+                    width: 3.5px;
+                    height: calc(44px * var(--text-scale));
+                    border-radius: 2px;
+                    opacity: 0.92;
+                }
+                .canva-event-time {
+                    font-size: calc(35px * var(--text-scale));
+                    font-weight: 800;
+                    line-height: 1.15;
                     font-variant-numeric: tabular-nums;
                     white-space: nowrap;
+                    text-align: left;
                 }
-                .share-footer {
-                    margin-top: auto;
-                    text-align: center;
-                    border-top: 1px solid var(--footer-border-color);
-                    border-right: none;
-                    border-bottom: none;
-                    border-left: none;
-                    background: var(--footer-bg);
+                .canva-footer {
                     position: relative;
-                    left: calc(-2rem * var(--share-density));
-                    width: calc(100% + (4rem * var(--share-density)));
-                    margin-bottom: calc(-2rem * var(--share-density));
-                    padding: calc(0.55rem * var(--share-density)) calc(2rem * var(--share-density)) calc(0.45rem * var(--share-density));
-                    box-sizing: border-box;
-                }
-                .share-container.auto-height-active .share-footer {
-                    margin-top: calc(0.18rem * var(--share-density));
-                    margin-bottom: 0;
-                    left: 0;
-                    width: 100%;
-                }
-                .share-footer .signup-title {
-                    margin: 0;
-                    font-size: calc(0.8rem * var(--share-density));
-                    letter-spacing: 0.08em;
-                    text-transform: uppercase;
-                    color: var(--footer-title-color);
-                }
-                .share-footer .signup-link {
-                    margin: calc(0.08rem * var(--share-density)) 0 0;
-                    font-weight: 700;
-                    font-size: calc(1.2rem * var(--share-density));
-                    color: var(--footer-link-color);
+                    z-index: 10;
+                    text-align: center;
+                    margin-top: calc(16px * var(--pad-scale));
+                    font-size: calc(26px * var(--text-scale));
+                    font-weight: 800;
+                    letter-spacing: 0.03em;
+                    flex-shrink: 0;
                 }
                 .share-controls {
-                    margin-top: 2rem;
+                    margin-top: 1.5rem;
                     text-align: center;
                     display: flex;
                     align-items: center;
@@ -971,131 +1986,334 @@ export default function ShareWeekPage() {
                     border-radius: 6px;
                     padding: 0.35rem 0.45rem;
                 }
-                .share-customizer-backdrop {
+
+                /* Full-Screen Split Visual Editor */
+                .studio-shell {
                     position: fixed;
                     inset: 0;
-                    background: rgba(0, 0, 0, 0.55);
+                    z-index: 1100;
+                    background: #090d16;
+                    color: #f8fafc;
                     display: flex;
+                    flex-direction: column;
+                }
+                .studio-topbar {
+                    height: 58px;
+                    background: #0f172a;
+                    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+                    padding: 0 1rem;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 1rem;
+                    flex-shrink: 0;
+                }
+                .studio-topbar-left,
+                .studio-topbar-right {
+                    display: flex;
+                    align-items: center;
+                    gap: 0.55rem;
+                    flex-wrap: wrap;
+                }
+                .studio-badge {
+                    font-size: 0.78rem;
+                    padding: 0.22rem 0.55rem;
+                    border-radius: 999px;
+                    background: rgba(255, 255, 255, 0.08);
+                    color: rgba(255, 255, 255, 0.85);
+                }
+                .studio-badge.crossover-badge {
+                    background: rgba(168, 85, 247, 0.25);
+                    border: 1px solid rgba(216, 180, 254, 0.4);
+                    color: #f3e8ff;
+                }
+                .studio-zoom-select {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 0.35rem;
+                    font-size: 0.82rem;
+                }
+                .studio-zoom-select select {
+                    background: rgba(255, 255, 255, 0.08);
+                    color: #fff;
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+                    border-radius: 6px;
+                    padding: 0.3rem 0.45rem;
+                }
+                .studio-btn {
+                    display: inline-flex;
                     align-items: center;
                     justify-content: center;
-                    z-index: 1000;
-                    padding: 1rem;
-                    box-sizing: border-box;
+                    padding: 0.38rem 0.72rem;
+                    border-radius: 6px;
+                    font-size: 0.84rem;
+                    font-weight: 600;
+                    cursor: pointer;
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+                    background: rgba(255, 255, 255, 0.08);
+                    color: #fff;
                 }
-                .share-customizer-modal {
-                    width: min(920px, 100%);
-                    max-height: 88vh;
-                    overflow: auto;
-                    background: #0b1328;
-                    color: #ffffff;
-                    border: 1px solid rgba(255,255,255,0.2);
-                    border-radius: 10px;
-                    padding: 1rem;
-                    box-sizing: border-box;
+                .studio-btn:hover {
+                    background: rgba(255, 255, 255, 0.16);
                 }
-                .share-customizer-modal h3,
-                .share-customizer-modal h4 {
-                    margin: 0 0 0.75rem;
+                .studio-btn.primary {
+                    background: #2563eb;
+                    border-color: #3b82f6;
                 }
-                .customizer-grid {
+                .studio-btn.primary:hover {
+                    background: #1d4ed8;
+                }
+                .studio-btn.done-btn {
+                    background: #16a34a;
+                    border-color: #22c55e;
+                }
+                .studio-btn.danger {
+                    background: rgba(220, 38, 38, 0.25);
+                    border-color: rgba(248, 113, 113, 0.5);
+                    color: #fecaca;
+                }
+                .studio-body {
+                    flex: 1;
+                    min-height: 0;
                     display: grid;
-                    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-                    gap: 0.65rem;
-                    margin-bottom: 0.85rem;
+                    grid-template-columns: minmax(0, 1fr) 410px;
                 }
-                .customizer-grid label {
+                .studio-canvas-stage {
+                    position: relative;
+                    overflow: auto;
                     display: flex;
                     flex-direction: column;
-                    gap: 0.35rem;
-                    font-size: 0.88rem;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 1.5rem;
+                    background: radial-gradient(circle at center, #131c31 0%, #090d16 100%);
                 }
-                .toggle-label {
+                .studio-stage-tip {
+                    margin: 0.75rem 0 0;
+                    font-size: 0.8rem;
+                    color: rgba(255, 255, 255, 0.55);
+                }
+                .studio-inspector {
+                    background: #0f172a;
+                    border-left: 1px solid rgba(255, 255, 255, 0.12);
                     display: flex;
-                    flex-direction: row;
+                    flex-direction: column;
+                    min-height: 0;
+                }
+                .studio-tabs {
+                    display: grid;
+                    grid-template-columns: repeat(4, 1fr);
+                    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+                    flex-shrink: 0;
+                }
+                .studio-tabs button {
+                    background: transparent;
+                    border: none;
+                    border-bottom: 2px solid transparent;
+                    color: rgba(255, 255, 255, 0.65);
+                    padding: 0.7rem 0.4rem;
+                    font-size: 0.8rem;
+                    font-weight: 700;
+                    cursor: pointer;
+                }
+                .studio-tabs button.active {
+                    color: #38bdf8;
+                    border-bottom-color: #38bdf8;
+                    background: rgba(56, 189, 248, 0.06);
+                }
+                .studio-tab-content {
+                    flex: 1;
+                    overflow-y: auto;
+                    padding: 1rem;
+                }
+                .inspector-section {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 0.75rem;
+                }
+                .inspector-section h4 {
+                    margin: 0.35rem 0 0;
+                    font-size: 0.9rem;
+                    color: #e2e8f0;
+                    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+                    padding-bottom: 0.35rem;
+                }
+                .inspector-section h5 {
+                    margin: 0;
+                    font-size: 0.84rem;
+                    color: #38bdf8;
+                }
+                .inspector-row-between {
+                    display: flex;
                     align-items: center;
                     justify-content: space-between;
-                    gap: 0.6rem;
-                    padding-top: 1.15rem;
+                    gap: 0.5rem;
                 }
-                .auto-height-wrap {
+                .inspector-btn-group {
+                    display: flex;
+                    gap: 0.4rem;
+                }
+                .inspector-muted {
+                    font-size: 0.82rem;
+                    color: rgba(255, 255, 255, 0.6);
+                    margin: 0;
+                    line-height: 1.4;
+                }
+                .inspector-grid-2 {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 0.6rem;
+                }
+                .inspector-field {
                     display: flex;
                     flex-direction: column;
-                    gap: 0.35rem;
-                    justify-content: flex-end;
-                    font-size: 0.88rem;
+                    gap: 0.3rem;
+                    font-size: 0.8rem;
+                    color: rgba(255, 255, 255, 0.82);
                 }
-                .customizer-grid input,
-                .customizer-grid select,
-                .event-title-input {
-                    border: 1px solid rgba(255,255,255,0.25);
-                    background: rgba(255,255,255,0.08);
+                .inspector-field input[type="text"],
+                .inspector-field input:not([type]),
+                .inspector-field input[type="number"],
+                .inspector-field select {
+                    background: rgba(255, 255, 255, 0.07);
+                    border: 1px solid rgba(255, 255, 255, 0.2);
                     color: #fff;
                     border-radius: 6px;
+                    padding: 0.4rem 0.5rem;
+                    font-size: 0.84rem;
+                }
+                .inspector-field input[type="color"] {
+                    width: 100%;
+                    height: 2.1rem;
+                    padding: 0.15rem;
+                    background: rgba(255, 255, 255, 0.07);
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+                    border-radius: 6px;
+                }
+                .inspector-checkbox {
+                    display: flex;
+                    align-items: center;
+                    gap: 0.45rem;
+                    font-size: 0.82rem;
+                    cursor: pointer;
+                }
+                .layer-stack-list {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 0.4rem;
+                }
+                .layer-stack-item {
+                    display: flex;
+                    align-items: center;
+                    gap: 0.45rem;
                     padding: 0.45rem 0.55rem;
+                    border-radius: 6px;
+                    background: rgba(255, 255, 255, 0.05);
+                    border: 1px solid rgba(255, 255, 255, 0.12);
+                    cursor: pointer;
+                    font-size: 0.82rem;
                 }
-                .customizer-grid input[type='color'] {
-                    height: 2.2rem;
-                    padding: 0.15rem;
+                .layer-stack-item.selected {
+                    border-color: #38bdf8;
+                    background: rgba(56, 189, 248, 0.12);
                 }
-                .light-footer-grid input[type='color'] {
-                    height: 2.2rem;
-                    padding: 0.15rem;
+                .layer-stack-name {
+                    flex: 1;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
                 }
-                .customizer-events {
-                    border-top: 1px solid rgba(255,255,255,0.16);
-                    margin-top: 0.5rem;
-                    padding-top: 0.75rem;
+                .layer-z-pill {
+                    font-size: 0.72rem;
+                    padding: 0.1rem 0.4rem;
+                    border-radius: 4px;
+                    background: rgba(255, 255, 255, 0.12);
                 }
-                .customizer-events-header {
+                .mini-icon-btn {
+                    background: rgba(255, 255, 255, 0.1);
+                    border: none;
+                    color: #fff;
+                    border-radius: 4px;
+                    padding: 0.15rem 0.4rem;
+                    cursor: pointer;
+                }
+                .selected-layer-panel {
+                    margin-top: 0.35rem;
+                    padding: 0.75rem;
+                    border-radius: 8px;
+                    background: rgba(255, 255, 255, 0.04);
+                    border: 1px solid rgba(56, 189, 248, 0.35);
+                    display: flex;
+                    flex-direction: column;
+                    gap: 0.65rem;
+                }
+                .depth-presets {
+                    display: flex;
+                    gap: 0.45rem;
+                    flex-wrap: wrap;
+                }
+                .inspector-events-list {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 0.55rem;
+                }
+                .inspector-event-card {
+                    padding: 0.55rem;
+                    border-radius: 7px;
+                    background: rgba(255, 255, 255, 0.05);
+                    border: 1px solid rgba(255, 255, 255, 0.12);
+                    display: flex;
+                    flex-direction: column;
+                    gap: 0.4rem;
+                }
+                .inspector-event-card.is-hidden {
+                    opacity: 0.5;
+                }
+                .inspector-event-top {
                     display: flex;
                     align-items: center;
                     justify-content: space-between;
-                    gap: 0.6rem;
-                    margin-bottom: 0.6rem;
+                    font-size: 0.78rem;
                 }
-                .customizer-events-header h4 {
-                    margin: 0;
+                .inspector-event-time {
+                    color: #d8b4fe;
+                    font-weight: 700;
                 }
-                .customizer-event-row {
-                    display: grid;
-                    grid-template-columns: auto calc(8.8rem * var(--share-density)) minmax(220px, 1fr);
-                    gap: 0.6rem;
-                    align-items: center;
-                    margin-bottom: 0.45rem;
+                .inspector-event-title {
+                    background: rgba(255, 255, 255, 0.08);
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+                    color: #fff;
+                    border-radius: 5px;
+                    padding: 0.35rem 0.5rem;
+                    font-size: 0.84rem;
                 }
-                .custom-event-inputs {
-                    grid-column: 1 / -1;
-                    display: grid;
-                    grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) auto;
-                    gap: 0.45rem;
-                }
-                .custom-event-datetime {
-                    width: 100%;
-                }
-                .event-visibility-toggle {
+                .inspector-custom-dates {
                     display: flex;
-                    align-items: center;
+                    flex-direction: column;
                     gap: 0.35rem;
-                    font-size: 0.85rem;
                 }
-                .event-time-label {
-                    text-align: right;
-                    font-variant-numeric: tabular-nums;
-                    color: #d9a8e8;
-                    font-size: 0.88rem;
-                    white-space: nowrap;
+                .inspector-custom-dates input {
+                    background: rgba(255, 255, 255, 0.08);
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+                    color: #fff;
+                    border-radius: 5px;
+                    padding: 0.3rem 0.45rem;
+                    font-size: 0.8rem;
                 }
-                .customizer-actions {
-                    display: flex;
-                    justify-content: flex-end;
-                    gap: 0.5rem;
-                    margin-top: 0.8rem;
+                @media (max-width: 900px) {
+                    .studio-body {
+                        grid-template-columns: 1fr;
+                        grid-template-rows: 1fr 48vh;
+                    }
+                    .studio-inspector {
+                        border-left: none;
+                        border-top: 1px solid rgba(255, 255, 255, 0.12);
+                    }
                 }
                 @media print {
                     .no-print { display: none; }
                     body { background: white; }
                     #share-week-view { padding: 0; }
-                    .share-container { box-shadow: none; border: 1px solid #eee; }
                 }
             `}</style>
         </div>

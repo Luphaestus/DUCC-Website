@@ -1,7 +1,7 @@
 @use "../mixins" as *;
 
 /* Footer */
-footer {
+footer.footer-main {
     width: 100%; 
     @include liquid-glass(2rem 0, 0);
     z-index: 10;

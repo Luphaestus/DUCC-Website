@@ -1,8 +1,23 @@
-import { ParentProps, onMount, onCleanup, createSignal, Show, ErrorBoundary } from "solid-js";
-import { useNavigate } from "@solidjs/router";
+import { ParentProps, onMount, onCleanup, createSignal, Show, ErrorBoundary, createEffect } from "solid-js";
+import { useNavigate, useSearchParams } from "@solidjs/router";
 import Navbar from "./components/Navbar";
 import Background from "./components/Background";
-import { currentThemeFamily } from "./utils/theme";
+/* ============================================================================
+ * START TEMPORARY URL THEME OVERRIDE - REMOVE THIS BLOCK LATER
+ * ============================================================================ */
+import {
+  currentThemeFamily,
+  applyTheme,
+  getThemeChoice,
+  getSchemeChoice,
+  THEME_OPTIONS,
+  SCHEME_OPTIONS,
+  type ThemeChoice,
+  type ColorSchemeChoice,
+} from "./utils/theme";
+/* ============================================================================
+ * END TEMPORARY URL THEME OVERRIDE
+ * ============================================================================ */
 import NotificationContainer from "./components/NotificationContainer";
 import Footer from "./components/Footer";
 import { initUpdates, onUpdate } from "./utils/updates";
@@ -25,6 +40,32 @@ export default function App(props: ParentProps) {
   const { notify } = useNotifications();
   const { user } = useAuth();
   const [isOffline, setIsOffline] = createSignal(!isServerConnected);
+
+  /* ==========================================================================
+   * START TEMPORARY URL THEME OVERRIDE - REMOVE THIS BLOCK LATER
+   * Supports ?theme=<family>&scheme=<light|dark|auto> without saving to storage
+   * ========================================================================== */
+  const [searchParams] = useSearchParams();
+  const validThemes = new Set<string>(THEME_OPTIONS.map((o) => o.value));
+  const validSchemes = new Set<string>(SCHEME_OPTIONS.map((o) => o.value));
+
+  createEffect(() => {
+    const rawTheme = Array.isArray(searchParams.theme) ? searchParams.theme[0] : searchParams.theme;
+    const rawScheme = Array.isArray(searchParams.scheme) ? searchParams.scheme[0] : searchParams.scheme;
+
+    const theme = rawTheme && validThemes.has(rawTheme)
+      ? (rawTheme as ThemeChoice)
+      : getThemeChoice();
+
+    const scheme = rawScheme && validSchemes.has(rawScheme)
+      ? (rawScheme as ColorSchemeChoice)
+      : getSchemeChoice();
+
+    applyTheme(theme, scheme, false);
+  });
+  /* ==========================================================================
+   * END TEMPORARY URL THEME OVERRIDE
+   * ========================================================================== */
 
   // Handle dynamic import errors (common after redeploy)
   window.addEventListener('error', (e) => {

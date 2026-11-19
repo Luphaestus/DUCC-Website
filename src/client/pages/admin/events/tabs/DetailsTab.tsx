@@ -29,6 +29,7 @@ interface EventData {
   difficulty_level: number;
   upfront_cost: number;
   signup_required: boolean;
+  requires_coach?: boolean;
   max_attendees: number;
   upfront_refund_cutoff: string | null;
   is_offsite: boolean;
@@ -52,7 +53,8 @@ export default function DetailsTab(props: {
 
   const [formState, setFormState] = createSignal<EventData>({
     ...props.event,
-    allow_kit_requests: props.event.allow_kit_requests ?? true
+    allow_kit_requests: props.event.allow_kit_requests ?? true,
+    requires_coach: props.event.requires_coach ?? true
   });
   const [selectedTags, setSelectedTagIds] = createSignal<number[]>(props.event.tags?.map(t => t.id) || []);
   const [isDirty, setIsDirty] = createSignal(false);
@@ -60,7 +62,8 @@ export default function DetailsTab(props: {
   createEffect(() => {
     setFormState({
       ...props.event,
-      allow_kit_requests: props.event.allow_kit_requests ?? true
+      allow_kit_requests: props.event.allow_kit_requests ?? true,
+      requires_coach: props.event.requires_coach ?? true
     });
     setSelectedTagIds(props.event.tags?.map(t => t.id) || []);
     setIsDirty(false);
@@ -254,6 +257,17 @@ export default function DetailsTab(props: {
                       <div class="checkbox-text">
                         <strong>Requires Transport</strong>
                         <p>Enables trip management and driver assignments for this event.</p>
+                      </div>
+                    </label>
+                  </div>
+
+                  <div class="revamp-checkbox-item">
+                    <label class="checkbox-container">
+                      <input type="checkbox" checked={formState().requires_coach ?? true} onChange={e => updateField('requires_coach', e.currentTarget.checked)} />
+                      <span class="checkmark"></span>
+                      <div class="checkbox-text">
+                        <strong>Requires Coach</strong>
+                        <p>Requires an instructor to attend before regular members can sign up.</p>
                       </div>
                     </label>
                   </div>

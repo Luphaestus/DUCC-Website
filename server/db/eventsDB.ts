@@ -28,6 +28,7 @@ interface EventData {
     upfront_cost?: number;
     tags?: (number | any)[];
     signup_required?: boolean;
+    requires_coach?: boolean;
     is_offsite?: boolean;
     allow_kit_requests?: boolean;
     image_id?: number | null;
@@ -57,11 +58,12 @@ interface EventsAdminOptions {
 }
 
 export default class EventsDB {
-    static _getEventSelect(userId?: number): string {
-        return `
-            e.*, 
-            (SELECT COUNT(*) FROM event_attendees ea_count WHERE ea_count.event_id = e.id AND ea_count.is_attending = 1) as attendee_count,
-            ${userId ? `EXISTS(SELECT 1 FROM event_attendees ea_user WHERE ea_user.event_id = e.id AND ea_user.user_id = ${Number(userId)} AND ea_user.is_attending = 1)` : '0'} as is_attending,
+   static _getEventSelect(userId?: number): string {
+    return `
+        e.*, 
+        (SELECT COUNT(*) FROM event_attendees ea_count WHERE ea_count.event_id = e.id AND ea_count.is_attending = 1) as attendee_count,
+        (SELECT COUNT(*) FROM event_attendees ea_coach JOIN users u_coach ON ea_coach.user_id = u_coach.id WHERE ea_coach.event_id = e.id AND ea_coach.is_attending = 1 AND u_coach.is_instructor = 1) as coach_count,
+        ${userId ? `EXISTS(SELECT 1 FROM event_attendees ea_user WHERE ea_user.event_id = e.id AND ea_user.user_id = ${Number(userId)} AND ea_user.is_attending = 1)` : '0'} as is_attending,
             (
                 SELECT JSON_ARRAYAGG(
                     JSON_OBJECT(
@@ -87,6 +89,7 @@ export default class EventsDB {
         if (!event) return null;
         event.tags = event.tags_json || [];
         delete event.tags_json;
+        event.requires_coach = event.requires_coach === undefined ? true : !!event.requires_coach;
         
         if (event.image_id) {
             event.image_url = `/api/files/${event.image_id}/download?view=true`;
@@ -173,15 +176,29 @@ export default class EventsDB {
         const rawEvents = await db.all(sql, [startDate, endDate]);
         const events = rawEvents.map(e => this._processEvent(e));
 
+
+        
         const visibleEvents: any[] = [];
-        const userRes = userId ? await UserDB.getElementsById(db, userId, ['id', 'is_instructor', 'filled_legal_info', 'is_member', 'free_sessions', 'difficulty_level']) : null;
+        const userRes = userId
+            ? await UserDB.getElementsById(db, userId, [
+                'id', 'is_instructor', 'filled_legal_info', 'is_member',
+                'free_sessions', 'difficulty_level', 'debt_limit', 'debt_limit_expires_at'
+            ])
+            : null;
         const user = userRes ? userRes.getData() : null;
 
         for (const event of events) {
             if (await EventRules.canViewEvent(db, event, user)) {
+                event.has_coach = Number(event.coach_count || 0) > 0;
+
                 if (user) {
                     const joinStatus = await EventRules.canJoinEvent(db, event, user);
                     event.can_attend = !joinStatus.isError();
+                    event.can_attend_reason = joinStatus.isError() ? joinStatus.getMessage() : null;
+                } else {
+                    const isFull = event.max_attendees > 0 && Number(event.attendee_count || 0) >= event.max_attendees;
+                    event.can_attend = false;
+                    event.can_attend_reason = isFull ? 'Event is full' : 'Sign in to join';
                 }
                 visibleEvents.push(event);
             }
@@ -346,16 +363,16 @@ export default class EventsDB {
      */
     static async createEvent(db: DatabaseWrapper, data: EventData): Promise<statusObject> {
         return db.transaction(async (tx) => {
-            let { title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, tags, signup_required, is_offsite, allow_kit_requests, image_id, upfront_refund_cutoff, status, visible_at } = data;
+            let { title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, tags, signup_required, requires_coach, is_offsite, allow_kit_requests, image_id, upfront_refund_cutoff, status, visible_at } = data;
             
             if (!signup_required && max_attendees && max_attendees > 0) {
                 return new statusObject(400, 'Max attendees cannot be set if signup is not required');
             }
 
             const result = await tx.run(
-                `INSERT INTO events (title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, signup_required, is_offsite, allow_kit_requests, image_id, upfront_refund_cutoff, status, visible_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, signup_required ? 1 : 0, is_offsite ? 1 : 0, allow_kit_requests === false ? 0 : 1, image_id, upfront_refund_cutoff, status || 'confirmed', visible_at]
+                `INSERT INTO events (title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, signup_required, requires_coach, is_offsite, allow_kit_requests, image_id, upfront_refund_cutoff, status, visible_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, signup_required ? 1 : 0, requires_coach === false || requires_coach === 0 ? 0 : 1, is_offsite ? 1 : 0, allow_kit_requests === false ? 0 : 1, image_id, upfront_refund_cutoff, status || 'confirmed', visible_at]
             );
             const eventId = result.lastID;
 
@@ -386,14 +403,14 @@ export default class EventsDB {
             // Explicitly whitelist fields to allow update
             const allowedFields: (keyof EventData)[] = [
                 'title', 'description', 'location', 'start', 'end', 'difficulty_level',
-                'max_attendees', 'upfront_cost', 'signup_required', 'is_offsite',
+                'max_attendees', 'upfront_cost', 'signup_required', 'requires_coach', 'is_offsite',
                 'allow_kit_requests', 'image_id', 'upfront_refund_cutoff', 'status', 'visible_at'
             ];
             
             const updates = Utils.pick(data, allowedFields);
             const merged = { ...existing, ...updates };
 
-            let { title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, signup_required, is_offsite, allow_kit_requests, image_id, upfront_refund_cutoff, status, visible_at } = merged;
+            let { title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, signup_required, requires_coach, is_offsite, allow_kit_requests, image_id, upfront_refund_cutoff, status, visible_at } = merged;
             const tags = data.tags;
 
             if (!signup_required && max_attendees && max_attendees > 0) {
@@ -401,8 +418,8 @@ export default class EventsDB {
             }
 
             await tx.run(
-                `UPDATE events SET title=?, description=?, location=?, start=?, end=?, difficulty_level=?, max_attendees=?, upfront_cost=?, signup_required=?, is_offsite=?, allow_kit_requests=?, image_id=?, upfront_refund_cutoff=?, status=?, visible_at=? WHERE id=?`,
-                [title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, signup_required, is_offsite, allow_kit_requests, image_id, upfront_refund_cutoff, status, visible_at, id]
+                `UPDATE events SET title=?, description=?, location=?, start=?, end=?, difficulty_level=?, max_attendees=?, upfront_cost=?, signup_required=?, requires_coach=?, is_offsite=?, allow_kit_requests=?, image_id=?, upfront_refund_cutoff=?, status=?, visible_at=? WHERE id=?`,
+                [title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, signup_required ? 1 : 0, requires_coach === false || requires_coach === 0 ? 0 : 1, is_offsite ? 1 : 0, allow_kit_requests === false ? 0 : 1, image_id, upfront_refund_cutoff, status, visible_at, id]
             );
 
             if (tags && Array.isArray(tags)) {

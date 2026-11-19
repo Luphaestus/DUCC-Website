@@ -57,6 +57,9 @@ interface Config {
         clientId: string | null;
         clientSecret: string | null;
         refreshToken: string | null;
+        brevoApiKey: string | null;
+        fromEmail: string | null;
+        fromName: string;
     };
 }
 
@@ -103,7 +106,10 @@ const config: Config = {
         test_destination: process.env.EMAIL_TEST_DESTINATION || null,
         clientId: process.env.GMAIL_CLIENT_ID || null,
         clientSecret: process.env.GMAIL_CLIENT_SECRET || null,
-        refreshToken: process.env.GMAIL_REFRESH_TOKEN || null
+        refreshToken: process.env.GMAIL_REFRESH_TOKEN || null,
+        brevoApiKey: process.env.BREVO_API_KEY || null,
+        fromEmail: process.env.EMAIL_FROM || process.env.EMAIL_USER || null,
+        fromName: process.env.EMAIL_FROM_NAME || 'DUCC'
     }
 };
 

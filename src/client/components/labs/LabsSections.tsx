@@ -10,21 +10,21 @@ import { For, onCleanup, onMount } from "solid-js";
 const FEATURED = [
     {
         title: "Chill",
-        body: "Gentle evening paddles and pool sessions for anyone who fancies a calm start.",
+        body: "Gentle evening paddles and pool sessions",
         href: "/signup",
         image: "/api/files/1/download?view=true",
         tone: "mint",
     },
     {
         title: "River Trips",
-        body: "Weekend runs on the Wear, the Tees and the Scottish Highlands with the club fleet.",
+        body: "White water trips to the Tees and the Scottish Highlands with the club.",
         href: "/events",
         image: "/api/files/2/download?view=true",
         tone: "blue",
     },
     {
         title: "Competition",
-        body: "White Water Racing, Canoe Polo, Slalom and Freestyle with the club teams.",
+        body: "BUCS White Water Racing and BUCS Canoe Polo with the club teams.",
         href: "/exec",
         image: "/api/files/3/download?view=true",
         tone: "pink",
@@ -137,9 +137,9 @@ export default function LabsSections(props: LabsSectionsProps) {
             </div>
 
             <section class="labs-section labs-featured" id="experiments">
-                <h2 class="labs-section__title">Choose your water</h2>
+                <h2 class="labs-section__title">Choose your activity</h2>
                 <p class="labs-section__lede">
-                    Three ways in, whether you want a quiet evening on the river or a bib at a race.
+                    From a relaxed evening on the river to a full-on race, go at your own pace.
                 </p>
 
                 <div class="labs-featured__track">

@@ -141,6 +141,16 @@ describe('rules/EventRules', () => {
             expect(coachStatus.isError()).toBe(false);
         });
 
+        test('Success: event with requires_coach=0 allows members to join without coach attending', async () => {
+            await world.db.run('DELETE FROM event_attendees');
+            await world.db.run('UPDATE events SET requires_coach = 0 WHERE id = ?', [event.id]);
+            const noCoachEvent = await world.db.get('SELECT * FROM events WHERE id = ?', [event.id]);
+            const status = await EventRules.canJoinEvent(world.db, noCoachEvent, user);
+            expect(status.isError()).toBe(false);
+            // Restore for subsequent tests
+            await world.db.run('UPDATE events SET requires_coach = 1 WHERE id = ?', [event.id]);
+        });
+
         test('Denied: legal/medical info is incomplete', async () => {
             await world.db.run('UPDATE users SET filled_legal_info = 0 WHERE id = ?', [user.id]);
             const updatedUser = await world.db.get('SELECT * FROM users WHERE id = ?', [user.id]);

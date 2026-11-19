@@ -356,7 +356,10 @@ export default class Auth {
                                 ).catch(e => Logger.error('[AuthAPI] Failed to send migration reset email:', e));
                             }
 
-                            return reply.status(401).send({ message: 'Invalid credentials.' });
+                            return reply.status(200).send({
+                                 message: 'Invalid credentials.',
+                                 migrationRequired: true
+                                });
                         }
                         return reply.status(401).send({ message: 'Invalid credentials.' });
                     }

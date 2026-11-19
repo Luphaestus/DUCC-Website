@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { EmailManager } from './EmailManager.js';
 import { GmailProvider } from './providers/GmailProvider.js';
 import { GmailAPIProvider } from './providers/GmailAPIProvider.js';
+import { BrevoProvider } from './providers/BrevoProvider.js';
 import Logger from '../misc/Logger.js';
 import config from '../config.js';
 import dns from 'dns/promises';
@@ -30,7 +31,14 @@ async function sendTestEmails() {
 
         const emailManager = EmailManager.getInstance();
         
-        if (config.email.clientId && config.email.clientSecret && config.email.refreshToken && config.email.user) {
+        if (config.email.brevoApiKey && config.email.fromEmail) {
+            console.log('[TestEmail] Using Brevo API Provider');
+            emailManager.setProvider(new BrevoProvider(
+                config.email.brevoApiKey,
+                config.email.fromEmail,
+                config.email.fromName
+            ));
+        } else if(config.email.clientId && config.email.clientSecret && config.email.refreshToken && config.email.user) {
             console.log('[TestEmail] Using Gmail API Provider');
             emailManager.setProvider(new GmailAPIProvider(
                 config.email.user,

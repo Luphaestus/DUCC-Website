@@ -29,6 +29,7 @@ import config from './config.js';
 import { EmailManager } from './emails/EmailManager.js';
 import { GmailProvider } from './emails/providers/GmailProvider.js';
 import { GmailAPIProvider } from './emails/providers/GmailAPIProvider.js';
+import { BrevoProvider } from './emails/providers/BrevoProvider.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -247,7 +248,13 @@ const startServer = async () => {
 
     // Initialize Email Manager
     const emailManager = EmailManager.getInstance();
-    if (config.email.clientId && config.email.clientSecret && config.email.refreshToken && config.email.user) {
+    if (config.email.brevoApiKey && config.email.fromEmail) {
+      emailManager.setProvider(new BrevoProvider(
+          config.email.brevoApiKey,
+          config.email.fromEmail,
+          config.email.fromName
+      ));
+    } else if(config.email.clientId && config.email.clientSecret && config.email.refreshToken && config.email.user) {
       emailManager.setProvider(new GmailAPIProvider(
         config.email.user,
         config.email.clientId,

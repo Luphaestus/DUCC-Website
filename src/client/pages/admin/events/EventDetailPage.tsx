@@ -40,6 +40,7 @@ export default function EventDetailPage() {
         end,
         tags: [],
         allow_kit_requests: true,
+        requires_coach: true,
         costs_released: false
       };
       setLiveEvent(initial);

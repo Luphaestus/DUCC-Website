@@ -1,9 +1,11 @@
-import { useNavigate, useLocation } from "@solidjs/router";
+import { useNavigate } from "@solidjs/router";
 import {
     FaSolidCheck, FaSolidLocationDot, FaSolidClock, FaSolidUsers, FaSolidPoundSign
 } from 'solid-icons/fa';
 import { Tag } from './Tag';
 import { Show, For } from "solid-js";
+import { useAuth } from "@/stores/auth";
+import { underline } from "ansi-colors";
 
 export interface EventData {
     id: number;
@@ -15,21 +17,28 @@ export interface EventData {
     image_url?: string;
     title: string;
     attendee_count?: number | string;
+    coach_count?: number | string;
     max_attendees: number;
     enable_waitlist: boolean;
+    signup_required?: boolean;
+    requires_coach?: boolean;
     upfront_cost: number;
     can_attend?: boolean;
+    can_attend_reason?: string | null;
+    has_coach?: boolean;
     is_attending?: boolean;
     location?: string;
 }
 
 export function StandardCard(props: { event: EventData, paused?: boolean }) {
     const navigate = useNavigate();
+    const { user } = useAuth();
 
     const startDate = () => new Date(props.event.start);
     const endDate = () => new Date(props.event.end);
     const isPast = () => endDate() < new Date();
     const isCanceled = () => props.event.is_canceled;
+    const isStarted = () => new Date() >= startDate() && !isPast();
     const isCurrent = () => {
         const now = new Date();
         return now >= startDate() && now <= endDate() && !isCanceled();
@@ -56,6 +65,73 @@ export function StandardCard(props: { event: EventData, paused?: boolean }) {
 
     const isFull = () => max() > 0 && count() >= max();
     const isWaitlistActive = () => isFull() && props.event.enable_waitlist;
+    const isAttending = () => !!props.event.is_attending;
+
+    const needsCoach = () => {
+        const req = props.event.requires_coach === undefined ? true : !!props.event.requires_coach;
+        const hasCoach = props.event.has_coach !== undefined
+            ? props.event.has_coach
+            : Number(props.event.coach_count || 0) > 0;
+        return req && !hasCoach;
+    };
+
+    // Visible only to coaches or users already signed up for this event
+    const showNoCoachBadge = () => !isCanceled() && !isPast() && needsCoach() && (!!user()?.is_instructor || isAttending());
+
+    const formatReasonLabel = (reason?: string | null): string | null => {
+        if (!reason) return null;
+        const r = reason.trim();
+        if (r === 'Already attending') return null;
+        if (r === 'No coach attending') return null; // Handled exclusively by showNoCoachBadge
+        if (r === 'Event is full') return isWaitlistActive() ? null : 'Full';
+        if (r === 'Signup is not required for this event') return 'No Signup';
+        if (r === 'Event has started') return 'In Progress';
+        if (r === 'Event has ended') return 'Ended';
+        if (r === 'Legal info incomplete') return 'Legal Info Needed';
+        if (r === 'Outstanding debts') return 'Debt Limit';
+        if (r === 'No free sessions remaining') return 'Members Only';
+        if (r === 'User not authenticated') return 'Sign In Required';
+        return r;
+    };
+
+    const statusBadge = (): { label: string; variant: 'error' | 'warning' | 'neutral' } | null => {
+        if (isCanceled()) return { label: 'Canceled', variant: 'error' };
+        if (isPast()) return { label: 'Ended', variant: 'neutral' };
+        if (isStarted() && !isAttending()) return { label: 'In Progress', variant: 'neutral' };
+        if (isAttending()) return null;
+
+        if (isFull()) {
+            return isWaitlistActive()
+                ? { label: 'Waitlist', variant: 'warning' }
+                : { label: 'Full', variant: 'neutral' };
+        }
+
+        if (props.event.can_attend === false) {
+            const label = formatReasonLabel(props.event.can_attend_reason);
+            if (!label) return null;
+            const isWarning = ['Legal Info Needed', 'Debt Limit', 'Members Only'].includes(label);
+            return { label, variant: isWarning ? 'warning' : 'neutral' };
+        }
+
+        return null;
+    };
+
+    // Only grey out full/unavailable events when the user is NOT already signed up
+    const isGreyedOut = () => {
+        if (isAttending()) return false;
+        if (isFull() && !isWaitlistActive()) {
+            return true;
+        }
+        if (props.event.can_attend === false && props.event.attendee_count != 0) {
+            if (props.event.can_attend_reason == "Sign in to join")
+                return false;
+            
+            // Don't grey out non-coaches solely because no coach has signed up yet
+            if (props.event.can_attend_reason === 'No coach attending') return false;
+            return true;
+        }
+        return false;
+    };
 
     return (
         <div
@@ -66,7 +142,7 @@ export function StandardCard(props: { event: EventData, paused?: boolean }) {
                 'canceled-event': isCanceled(),
                 'in-progress': isCurrent(),
                 'waitlist-active': isWaitlistActive(),
-                'unavailable-event': props.event.can_attend === false && !props.event.is_attending
+                'unavailable-event': isGreyedOut()
             }}
             style={{ "--progress": `${progress()}%` }}
             onClick={() => navigate(`/event/${props.event.id}${location.search}`)}
@@ -85,7 +161,7 @@ export function StandardCard(props: { event: EventData, paused?: boolean }) {
                 <div class="event-image-content">
                     <div class="event-tags">
                         <Show when={props.event.is_offsite}>
-                            <span class="badge primary small-badge mr-2">External Trip</span>
+                            {(tag) => <Tag name={"External"} color={'red'} />}
                         </Show>
                         <For each={props.event.tags || []}>
                             {(tag) => <Tag name={tag.name} color={tag.color} />}
@@ -120,24 +196,20 @@ export function StandardCard(props: { event: EventData, paused?: boolean }) {
                         <div class="attendance-count" classList={{ highlight: isWaitlistActive() }} title={attendanceTitle()}>
                             <FaSolidUsers /> <span>{attendanceDisplay()}</span>
                         </div>
-                        <Show when={props.event.is_attending}>
+                        <Show when={isAttending()}>
                             <div class="attendance-status">
                                 <FaSolidCheck /> Attending
                             </div>
                         </Show>
                     </div>
-                    <div class="footer-right">
-                        <Show when={isCanceled()}>
-                            <span class="status-badge error">Canceled</span>
+                    <div class="footer-right" style={{ display: 'flex', gap: '0.4rem', 'align-items': 'center' }}>
+                        <Show when={showNoCoachBadge()}>
+                            <span class="status-badge error">No Coach</span>
                         </Show>
-                        <Show when={!isCanceled() && isPast()}>
-                            <span class="status-badge neutral">Unavailable</span>
-                        </Show>
-                        <Show when={!isCanceled() && !isPast() && isWaitlistActive()}>
-                            <span class="status-badge warning">Waitlist</span>
-                        </Show>
-                        <Show when={!isCanceled() && !isPast() && !isWaitlistActive() && props.event.can_attend === false && !props.event.is_attending}>
-                            <span class="status-badge neutral">Unavailable</span>
+                        <Show when={statusBadge()}>
+                            {(badge) => (
+                                <span class={`status-badge ${badge().variant}`}>{badge().label}</span>
+                            )}
                         </Show>
                     </div>
                 </div>
