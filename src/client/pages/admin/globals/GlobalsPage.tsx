@@ -104,7 +104,7 @@ export default function GlobalsPage() {
                 </div>
             </div>
 
-            <Modal isOpen={!!activePickerKey()} onClose={() => setActivePickerKey(null)} title="Choose Image" maxWidth="800px">
+            <Modal isOpen={!!activePickerKey()} onClose={() => setActivePickerKey(null)} title="Choose Image" maxWidth="900px">
                 <UploadWidget 
                     selectMode="single"
                     autoUpload={true}

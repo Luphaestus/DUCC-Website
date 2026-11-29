@@ -79,6 +79,32 @@ describe('rules/EventRules', () => {
             expect(status.isError()).toBe(false);
         });
 
+        test('allows event signup during the debt grace period and restricts after it expires', async () => {
+            world.mockGlobalFloat('MinMoney', -25);
+            world.mockGlobalInt('DebtTimeoutDays', 10);
+            await world.db.run(
+                "INSERT INTO transactions (user_id, amount, description, status) VALUES (?, -30, 'Test debt', 'completed')",
+                [user.id]
+            );
+
+            const graceStatus = await EventRules.canJoinEvent(world.db, event, user);
+            expect(graceStatus.isError()).toBe(false);
+            expect((await world.db.get('SELECT debt_timeout_started_at FROM users WHERE id = ?', [user.id])).debt_timeout_started_at).toBeTruthy();
+
+            await world.db.run(
+                'UPDATE users SET debt_timeout_started_at = ? WHERE id = ?',
+                [new Date(Date.now() - 11 * 24 * 60 * 60 * 1000).toISOString(), user.id]
+            );
+            const restrictedStatus = await EventRules.canJoinEvent(world.db, event, user);
+            expect(restrictedStatus.getStatus()).toBe(403);
+            expect(restrictedStatus.getMessage()).toMatch(/grace period has expired/i);
+
+            await world.addTransaction('member', 10);
+            const recoveredStatus = await EventRules.canJoinEvent(world.db, event, user);
+            expect(recoveredStatus.isError()).toBe(false);
+            expect((await world.db.get('SELECT debt_timeout_started_at FROM users WHERE id = ?', [user.id])).debt_timeout_started_at).toBeNull();
+        });
+
         test('Denied: guest attempts to join', async () => {
             const status = await EventRules.canJoinEvent(world.db, event, null);
             expect(status.getStatus()).toBe(401);
@@ -167,7 +193,7 @@ describe('rules/EventRules', () => {
             const status = await EventRules.canJoinEvent(world.db, event, updatedUser);
             
             expect(status.getStatus()).toBe(403);
-            expect(status.getMessage()).toMatch(/debts/i);
+            expect(status.getMessage()).toMatch(/debt/i);
         });
 
         /** Test credit rule - free sessions. */

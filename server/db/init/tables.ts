@@ -9,6 +9,7 @@ import cliProgress from 'cli-progress';
 import colors from 'ansi-colors';
 import Logger from '../../misc/Logger.js';
 import { DatabaseWrapper } from '../db.js';
+import { migrateSchema } from './migrations.js';
 
 /**
  * Executes the table creation sequence with a progress bar.
@@ -87,6 +88,7 @@ export async function createTables(db: DatabaseWrapper): Promise<string[]> {
         booties INT NOT NULL DEFAULT 0,
         debt_limit DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
         debt_limit_expires_at DATETIME,
+        debt_timeout_started_at DATETIME,
         is_permanent_member TINYINT(1) NOT NULL DEFAULT 0,
         profile_picture_id INT,
         profile_picture_color VARCHAR(50) DEFAULT NULL,
@@ -194,7 +196,6 @@ export async function createTables(db: DatabaseWrapper): Promise<string[]> {
         enable_waitlist TINYINT(1) NOT NULL DEFAULT 1,
         signup_required TINYINT(1) NOT NULL DEFAULT 1,
         requires_coach TINYINT(1) NOT NULL DEFAULT 1,
-        allow_kit_requests TINYINT(1) NOT NULL DEFAULT 1,
         is_offsite TINYINT(1) NOT NULL DEFAULT 0,
         costs_released TINYINT(1) NOT NULL DEFAULT 0,
         costs_released_at DATETIME,
@@ -205,6 +206,45 @@ export async function createTables(db: DatabaseWrapper): Promise<string[]> {
         INDEX idx_canceled (is_canceled),
         FULLTEXT KEY ft_event_search (title, description, location),
         FOREIGN KEY (image_id) REFERENCES files(id) ON DELETE SET NULL
+      `
+    },
+    {
+      name: 'debug_scenarios',
+      schema: `
+        id CHAR(36) PRIMARY KEY,
+        created_by INT NOT NULL,
+        event_id INT,
+        scenario_type VARCHAR(40) NOT NULL,
+        title VARCHAR(255) NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        expires_at DATETIME NOT NULL,
+        INDEX idx_debug_scenario_owner (created_by, expires_at),
+        INDEX idx_debug_scenario_event (event_id),
+        FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE SET NULL
+      `
+    },
+    {
+      name: 'debug_scenario_users',
+      schema: `
+        scenario_id CHAR(36) NOT NULL,
+        user_id INT NOT NULL,
+        alias VARCHAR(40) NOT NULL,
+        PRIMARY KEY (scenario_id, user_id),
+        UNIQUE KEY idx_debug_scenario_alias (scenario_id, alias),
+        FOREIGN KEY (scenario_id) REFERENCES debug_scenarios(id) ON DELETE CASCADE,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      `
+    },
+    {
+      name: 'debug_preview_tokens',
+      schema: `
+        token_hash CHAR(64) PRIMARY KEY,
+        scenario_id CHAR(36) NOT NULL,
+        user_id INT NOT NULL,
+        expires_at DATETIME NOT NULL,
+        INDEX idx_debug_preview_expiry (expires_at),
+        FOREIGN KEY (scenario_id) REFERENCES debug_scenarios(id) ON DELETE CASCADE,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       `
     },
     {
@@ -227,44 +267,6 @@ export async function createTables(db: DatabaseWrapper): Promise<string[]> {
       `
     },
     {
-      name: 'kit_items',
-      schema: `
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        name VARCHAR(255) NOT NULL,
-        type ENUM('paddle', 'ba', 'boat', 'wetsuit', 'cag', 'helmet', 'other') NOT NULL,
-        description TEXT,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-      `
-    },
-    {
-      name: 'kit_variants',
-      schema: `
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        kit_item_id INT NOT NULL,
-        name VARCHAR(255) NOT NULL,
-        total_quantity INT NOT NULL DEFAULT 0,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (kit_item_id) REFERENCES kit_items(id) ON DELETE CASCADE
-      `
-    },
-    {
-      name: 'event_kit_requests',
-      schema: `
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        event_id INT NOT NULL,
-        user_id INT NOT NULL,
-        kit_item_id INT NOT NULL,
-        kit_variant_id INT,
-        is_fulfilled TINYINT(1) DEFAULT 0,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        INDEX idx_event_user (event_id, user_id),
-        FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-        FOREIGN KEY (kit_item_id) REFERENCES kit_items(id) ON DELETE CASCADE,
-        FOREIGN KEY (kit_variant_id) REFERENCES kit_variants(id) ON DELETE SET NULL
-      `
-    },
-    {
       name: 'transactions',
       schema: `
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -279,6 +281,33 @@ export async function createTables(db: DatabaseWrapper): Promise<string[]> {
         INDEX idx_event (event_id),
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
         FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE SET NULL
+      `
+    },
+    {
+      name: 'shared_finance_records',
+      schema: `
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        title VARCHAR(255) NOT NULL,
+        description TEXT,
+        amount DECIMAL(10, 2) NOT NULL,
+        share_type ENUM('shared', 'per_person') NOT NULL,
+        created_by INT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_created_at (created_at),
+        FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+      `
+    },
+    {
+      name: 'shared_finance_members',
+      schema: `
+        finance_record_id INT NOT NULL,
+        user_id INT NOT NULL,
+        share_amount DECIMAL(10, 2) NOT NULL,
+        transaction_id INT,
+        PRIMARY KEY (finance_record_id, user_id),
+        FOREIGN KEY (finance_record_id) REFERENCES shared_finance_records(id) ON DELETE CASCADE,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE SET NULL
       `
     },
     {
@@ -407,6 +436,14 @@ export async function createTables(db: DatabaseWrapper): Promise<string[]> {
         event_id INT NOT NULL,
         user_id INT NOT NULL,
         joined_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        queue_position INT NULL,
+        offer_token CHAR(64) NULL,
+        offered_at DATETIME NULL,
+        offer_expires_at DATETIME NULL,
+        offer_expired_at DATETIME NULL,
+        INDEX idx_waitlist_queue (event_id, queue_position, id),
+        INDEX idx_waitlist_offer (offer_token),
+        INDEX idx_waitlist_expiry (offer_expires_at, event_id),
         FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       `
@@ -448,85 +485,20 @@ export async function createTables(db: DatabaseWrapper): Promise<string[]> {
       `
     },
     {
-      name: 'cars',
-      schema: `
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT,
-        name VARCHAR(255) NOT NULL,
-        seats INT NOT NULL,
-        boats INT NOT NULL DEFAULT 0,
-        is_global TINYINT(1) NOT NULL DEFAULT 0,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-      `
-    },
-    {
-      name: 'user_kit_preferences',
-      schema: `
-        user_id INT NOT NULL,
-        kit_item_id INT NOT NULL,
-        kit_variant_id INT,
-        PRIMARY KEY (user_id, kit_item_id),
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-        FOREIGN KEY (kit_item_id) REFERENCES kit_items(id) ON DELETE CASCADE,
-        FOREIGN KEY (kit_variant_id) REFERENCES kit_variants(id) ON DELETE SET NULL
-      `
-    },
-    {
-      name: 'trips',
-      schema: `
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        event_id INT NOT NULL,
-        name VARCHAR(255) NOT NULL,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE
-      `
-    },
-    {
-      name: 'event_drivers',
-      schema: `
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        trip_id INT NOT NULL,
-        user_id INT NOT NULL,
-        car_id INT NOT NULL,
-        status ENUM('pending', 'accepted', 'declined') NOT NULL DEFAULT 'pending',
-        start_mileage DECIMAL(10, 2),
-        start_mileage_proof_id INT,
-        end_mileage DECIMAL(10, 2),
-        end_mileage_proof_id INT,
-        start_mileage_submitted_at DATETIME,
-        end_mileage_submitted_at DATETIME,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE CASCADE,
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-        FOREIGN KEY (car_id) REFERENCES cars(id) ON DELETE CASCADE,
-        FOREIGN KEY (start_mileage_proof_id) REFERENCES files(id) ON DELETE SET NULL,
-        FOREIGN KEY (end_mileage_proof_id) REFERENCES files(id) ON DELETE SET NULL
-      `
-    },
-    {
       name: 'event_expenses',
       schema: `
         id INT AUTO_INCREMENT PRIMARY KEY,
         event_id INT NOT NULL,
-        user_id INT NOT NULL,
+        user_id INT,
         amount DECIMAL(10, 2) NOT NULL,
+        share_type ENUM('shared', 'per_person') NOT NULL DEFAULT 'shared',
+        club_paid_amount DECIMAL(10, 2),
         description TEXT NOT NULL,
         receipt_file_id INT,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
         FOREIGN KEY (receipt_file_id) REFERENCES files(id) ON DELETE SET NULL
-      `
-    },
-    {
-      name: 'trip_exclusions',
-      schema: `
-        trip_id INT NOT NULL,
-        user_id INT NOT NULL,
-        PRIMARY KEY (trip_id, user_id),
-        FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE CASCADE,
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       `
     },
     {
@@ -836,5 +808,11 @@ export async function createTables(db: DatabaseWrapper): Promise<string[]> {
     }
   }
 
+  return newlyCreatedTables;
+}
+
+export async function ensureSchema(db: DatabaseWrapper): Promise<string[]> {
+  const newlyCreatedTables = await createTables(db);
+  await migrateSchema(db);
   return newlyCreatedTables;
 }

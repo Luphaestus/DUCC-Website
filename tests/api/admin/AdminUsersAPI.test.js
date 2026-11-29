@@ -7,6 +7,7 @@
 import TestWorld from '../../utils/TestWorld.js';
 import AdminUsersAPI from '../../../server/api/admin/AdminUsersAPI.js';
 import bcrypt from 'bcrypt';
+import { getAcademicMembershipCutoff } from '../../../server/db/userDB.js';
 
 describe('api/admin/AdminUsersAPI', () => {
     let world;
@@ -38,13 +39,68 @@ describe('api/admin/AdminUsersAPI', () => {
             expect(body.users.every(u => u.is_member === 1)).toBe(true);
         });
 
+        test('defaults to current academic-year members and allows showing everyone', async () => {
+            new AdminUsersAPI(world.app, world.db).registerRoutes();
+            await world.app.ready();
+            await world.createUser('current_member', { is_member: 1 });
+            await world.createUser('old_member', { is_member: 1 });
+
+            await world.db.run(
+                "INSERT INTO transactions (user_id, amount, description, status, created_at) VALUES (?, -20, 'Membership Fee', 'completed', ?)",
+                [world.data.users.current_member, getAcademicMembershipCutoff().replace('00:00:00', '12:00:00')]
+            );
+            await world.db.run(
+                "INSERT INTO transactions (user_id, amount, description, status, created_at) VALUES (?, -20, 'Membership Fee', 'completed', '2010-09-01 12:00:00')",
+                [world.data.users.old_member]
+            );
+
+            const filtered = await world.as('admin').get('/api/admin/users?limit=100');
+            expect(filtered.statusCode).toBe(200);
+            const filteredNames = JSON.parse(filtered.body).users.map(user => user.first_name);
+            expect(filteredNames).toContain('current_member');
+            expect(filteredNames).not.toContain('old_member');
+
+            const allUsers = await world.as('admin').get('/api/admin/users?limit=100&academicYearMember=false');
+            const allNames = JSON.parse(allUsers.body).users.map(user => user.first_name);
+            expect(allNames).toContain('old_member');
+        });
+
+        test('defaults to most recently attended events, with name as a tie-breaker, but supports name sorting', async () => {
+            new AdminUsersAPI(world.app, world.db).registerRoutes();
+            await world.app.ready();
+            await world.createUser('recent_z', { last_name: 'Zulu' });
+            await world.createUser('recent_a', { last_name: 'Alpha' });
+            await world.createUser('older', { last_name: 'Bravo' });
+            await world.createUser('no_event', { last_name: 'Aardvark' });
+
+            await world.createEvent('Recent event', { start: '2026-11-20 12:00:00' });
+            await world.createEvent('Older event', { start: '2026-10-20 12:00:00' });
+            await world.joinEvent('recent_z', 'Recent event');
+            await world.joinEvent('recent_a', 'Recent event');
+            await world.joinEvent('older', 'Older event');
+
+            const defaultResponse = await world.as('admin').get('/api/admin/users?academicYearMember=false&limit=100');
+            expect(defaultResponse.statusCode).toBe(200);
+            const defaultNames = JSON.parse(defaultResponse.body).users.map(user => user.first_name);
+            expect(defaultNames.indexOf('recent_a')).toBeLessThan(defaultNames.indexOf('recent_z'));
+            expect(defaultNames.indexOf('recent_z')).toBeLessThan(defaultNames.indexOf('older'));
+            expect(defaultNames.indexOf('older')).toBeLessThan(defaultNames.indexOf('no_event'));
+
+            const nameSortedResponse = await world.as('admin').get('/api/admin/users?academicYearMember=false&limit=100&sort=last_name&order=asc');
+            expect(nameSortedResponse.statusCode).toBe(200);
+            const nameSorted = JSON.parse(nameSortedResponse.body).users.map(user => user.first_name);
+            expect(nameSorted.indexOf('no_event')).toBeLessThan(nameSorted.indexOf('recent_a'));
+            expect(nameSorted.indexOf('recent_a')).toBeLessThan(nameSorted.indexOf('older'));
+            expect(nameSorted.indexOf('older')).toBeLessThan(nameSorted.indexOf('recent_z'));
+        });
+
         /** Test dynamic field visibility. */
         test('Dynamic field visibility: Admins see all, Scoped Execs see restricted data', async () => {
             new AdminUsersAPI(world.app, world.db).registerRoutes();
             await world.app.ready();
             
             // Full Admin check
-            const resAdmin = await world.as('admin').get('/api/admin/users');
+            const resAdmin = await world.as('admin').get('/api/admin/users?academicYearMember=false');
             const bodyAdmin = JSON.parse(resAdmin.body);
             expect(bodyAdmin.users[0]).toHaveProperty('email');
             expect(bodyAdmin.users[0]).toHaveProperty('balance');
@@ -53,7 +109,7 @@ describe('api/admin/AdminUsersAPI', () => {
             await world.createTag('T1');
             await world.assignTag('user_managed', 'exec', 'T1');
 
-            const resExec = await world.as('exec').get('/api/admin/users');
+            const resExec = await world.as('exec').get('/api/admin/users?academicYearMember=false');
             expect(resExec.statusCode).toBe(200);
             const bodyExec = JSON.parse(resExec.body);
             const firstUser = bodyExec.users[0];

@@ -56,6 +56,7 @@ export default class CalendarAPI {
                 JOIN event_attendees ea ON e.id = ea.event_id
                 WHERE ea.user_id = ? AND ea.is_attending = 1
                 AND e.start >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+                AND NOT EXISTS (SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = e.id)
                 ORDER BY e.start ASC
             `;
             

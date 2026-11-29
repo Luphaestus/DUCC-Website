@@ -365,13 +365,6 @@ export async function seedDevelopment(db: DatabaseWrapper, newlyCreatedTables: s
         }
     }
 
-    // Seed Global Cars
-    const carCount = await db.get('SELECT COUNT(*) as count FROM cars');
-    if (carCount.count === 0 || newlyCreatedTables.includes('cars')) {
-        await db.run('INSERT INTO cars (name, seats, boats, is_global) VALUES (?, ?, ?, 1)', ['Club Bus', 17, 0]);
-        await db.run('INSERT INTO cars (name, seats, boats, is_global) VALUES (?, ?, ?, 1)', ['Kit Van', 2, 12]);
-    }
-
     // Seed Quotes
     const quoteCount = await db.get('SELECT COUNT(*) as count FROM quotes');
     if (quoteCount.count === 0 || newlyCreatedTables.includes('quotes')) {
@@ -412,26 +405,6 @@ export async function seedDevelopment(db: DatabaseWrapper, newlyCreatedTables: s
             }
         }
     }
-
-    // Seed Kit Items
-    const kitCount = await db.get('SELECT COUNT(*) as count FROM kit_items');
-    if (kitCount.count === 0 || newlyCreatedTables.includes('kit_items')) {
-        if (process.env.NODE_ENV !== 'test') Logger.info('Seeding kit items...');
-        const kitItems = [
-            { name: 'Cag', type: 'cag', variants: [{ name: 'M', quantity: 10 }, { name: 'L', quantity: 10 }] },
-            { name: 'Spraydeck', type: 'other', variants: [{ name: 'Universal', quantity: 30 }] },
-            { name: 'Buoyancy Aid', type: 'ba', variants: [{ name: 'M', quantity: 20 }] },
-            { name: 'Helmet', type: 'helmet', variants: [{ name: 'Universal', quantity: 20 }] },
-            { name: 'Paddle', type: 'paddle', variants: [{ name: 'Universal', quantity: 30 }] }
-        ];
-        for (const item of kitItems) {
-            const res = await db.run('INSERT INTO kit_items (name, type) VALUES (?, ?)', [item.name, item.type]);
-            for (const v of item.variants) {
-                await db.run('INSERT INTO kit_variants (kit_item_id, name, total_quantity) VALUES (?, ?, ?)', [res.lastID, v.name, v.quantity]);
-            }
-        }
-    }
-
 
     const adminUser = await db.get("SELECT id FROM users WHERE email = 'admin@durham.ac.uk'");
     if (adminUser) {
@@ -735,7 +708,7 @@ export async function seedDevelopment(db: DatabaseWrapper, newlyCreatedTables: s
 
                 const ev1Id = await createEvent({
                     title: "Ongoing Event",
-                    description: "This event started an hour ago and ends in 30 minutes. It features transport and shared expenses.",
+                    description: "This event started an hour ago and ends in 30 minutes. It features shared expenses.",
                     location: "Tees Barrage",
                     start: formatDate(event1Start),
                     end: formatDate(event1End),
@@ -747,7 +720,7 @@ export async function seedDevelopment(db: DatabaseWrapper, newlyCreatedTables: s
 
                 const ev2Id = await createEvent({
                     title: "Upcoming Event",
-                    description: "This event starts in an hour and lasts for an hour. It also has transport requirements.",
+                    description: "This event starts in an hour and lasts for an hour.",
                     location: "Wear Weir",
                     start: formatDate(event2Start),
                     end: formatDate(event2End),
@@ -760,51 +733,15 @@ export async function seedDevelopment(db: DatabaseWrapper, newlyCreatedTables: s
                 const admin = await db.get("SELECT id FROM users WHERE email = ?", ['admin@durham.ac.uk']);
                 const otherUsers = allUsers.filter(u => u.id !== admin.id).slice(0, 10).map(u => u.id);
                 const attendees = [admin.id, ...otherUsers];
-                const clubBus = await db.get("SELECT id FROM cars WHERE name = 'Club Bus'");
-                const mileagePhotoId = seededFileIds.length > 0 ? seededFileIds[0] : null;
-
                 for (const ev of [{ id: ev1Id, title: "Ongoing Event", cost: 5.00 }, { id: ev2Id, title: "Upcoming Event", cost: 10.00 }]) {
                     for (const userId of attendees) {
                         await joinEvent(ev.id, userId, ev.cost, ev.title);
                     }
 
-                    const tripOut = await db.run('INSERT INTO trips (event_id, name) VALUES (?, ?)', [ev.id, 'Outward Journey']);
-                    const tripBack = await db.run('INSERT INTO trips (event_id, name) VALUES (?, ?)', [ev.id, 'Return Journey']);
-                    const tripOutId = tripOut.lastID;
-                    const tripBackId = tripBack.lastID;
-
-                    const car1 = await db.run('INSERT INTO cars (user_id, name, seats, boats) VALUES (?, ?, ?, ?)', [attendees[1], "Subie", 5, 4]);
-                    const car2 = await db.run('INSERT INTO cars (user_id, name, seats, boats) VALUES (?, ?, ?, ?)', [attendees[2], "Land Rover", 5, 2]);
-                    const car1Id = car1.lastID;
-                    const car2Id = car2.lastID;
-
-                    // Drivers and Mileage
-                    // Driver 1: Admin on Club Bus - NO mileage done
-                    await db.run(
-                        `INSERT INTO event_drivers (trip_id, user_id, car_id, status) VALUES (?, ?, ?, 'accepted')`,
-                        [tripOutId, admin.id, clubBus.id]
-                    );
-
-                    // Driver 2: Car 1 (Out) - Complete mileage
-                    await db.run(
-                        `INSERT INTO event_drivers (trip_id, user_id, car_id, status, start_mileage, start_mileage_proof_id, end_mileage, end_mileage_proof_id) VALUES (?, ?, ?, 'accepted', ?, ?, ?, ?)`,
-                        [tripOutId, attendees[1], car1Id, 50000, mileagePhotoId, 50020, mileagePhotoId]
-                    );
-
-                    // Driver 3: Car 2 (Back) - Complete mileage
-                    await db.run(
-                        `INSERT INTO event_drivers (trip_id, user_id, car_id, status, start_mileage, start_mileage_proof_id, end_mileage, end_mileage_proof_id) VALUES (?, ?, ?, 'accepted', ?, ?, ?, ?)`,
-                        [tripBackId, attendees[2], car2Id, 85000, mileagePhotoId, 85025, mileagePhotoId]
-                    );
-
-                    // Trip Exclusions
-                    await db.run('INSERT INTO trip_exclusions (trip_id, user_id) VALUES (?, ?)', [tripOutId, attendees[3]]);
-                    await db.run('INSERT INTO trip_exclusions (trip_id, user_id) VALUES (?, ?)', [tripBackId, attendees[4]]);
-
                     // Expenses
                     const foodExpense = await db.run(
                         'INSERT INTO event_expenses (event_id, user_id, amount, description, receipt_file_id) VALUES (?, ?, ?, ?, ?)',
-                        [ev.id, admin.id, 45.00, 'Post-paddle Pizza', mileagePhotoId]
+                        [ev.id, admin.id, 45.00, 'Post-paddle Pizza', seededFileIds[0] ?? null]
                     );
                     const foodExpId = foodExpense.lastID;
 
@@ -819,7 +756,7 @@ export async function seedDevelopment(db: DatabaseWrapper, newlyCreatedTables: s
                 continue;
             }
 
-            const seedEventAttendanceAndTrips = async (seededEventId: number, title: string, cost: number, eventMaxAttendees: number) => {
+            const seedEventAttendance = async (seededEventId: number, title: string, cost: number, eventMaxAttendees: number) => {
                 const isOffsite = [4, 6].includes(day) || Math.random() > 0.8;
                 if (isOffsite) await db.run('UPDATE events SET is_offsite = 1 WHERE id = ?', [seededEventId]);
 
@@ -861,20 +798,6 @@ export async function seedDevelopment(db: DatabaseWrapper, newlyCreatedTables: s
                 }
 
                 if (isOffsite && attendeeIds.length > 0) {
-                    const tripRes = await db.run('INSERT INTO trips (event_id, name) VALUES (?, ?)', [seededEventId, 'Trip to Venue']);
-                    const tripId = tripRes.lastID;
-
-                    const driverId = attendeeIds[Math.floor(Math.random() * attendeeIds.length)];
-                    await db.run('INSERT IGNORE INTO cars (user_id, name, seats, boats) VALUES (?, ?, ?, ?)', [driverId, 'Personal Car', 4, 2]);
-                    const carRow = await db.get('SELECT id FROM cars WHERE user_id = ?', [driverId]);
-
-                    if (carRow) {
-                        await db.run(
-                            `INSERT INTO event_drivers (trip_id, user_id, car_id, status, start_mileage, end_mileage) VALUES (?, ?, ?, 'accepted', ?, ?)`,
-                            [tripId, driverId, carRow.id, 0, Math.floor(Math.random() * 50) + 10]
-                        );
-                    }
-
                     const expensePayerId = attendeeIds[Math.floor(Math.random() * attendeeIds.length)];
                     await db.run(
                         'INSERT INTO event_expenses (event_id, user_id, amount, description) VALUES (?, ?, ?, ?)',
@@ -1014,7 +937,7 @@ export async function seedDevelopment(db: DatabaseWrapper, newlyCreatedTables: s
             }
 
             for (const planned of plannedEvents) {
-                await seedEventAttendanceAndTrips(planned.eventId, planned.title, planned.cost, planned.maxAttendees);
+                await seedEventAttendance(planned.eventId, planned.title, planned.cost, planned.maxAttendees);
             }
 
             currentDate.setDate(currentDate.getDate() + 1);

@@ -17,7 +17,14 @@ export default class RecapManager {
      */
     static async sendRecapEmails(db: DatabaseWrapper, newExecWinners: any[]) {
         try {
-            const users = await db.all('SELECT id, first_name, email FROM users WHERE is_verified = 1');
+            const users = await db.all(`
+                SELECT u.id, u.first_name, u.email
+                FROM users u
+                WHERE u.is_verified = 1
+                  AND NOT EXISTS (
+                      SELECT 1 FROM debug_scenario_users dsu WHERE dsu.user_id = u.id
+                  )
+            `);
             
             // Pre-render new exec list since TemplateManager is simple
             let newExecHtml = '<ul style="list-style: none; padding: 0;">';
@@ -68,6 +75,7 @@ export default class RecapManager {
             FROM event_attendees ea
             JOIN events e ON ea.event_id = e.id
             WHERE ea.user_id = ? AND ea.is_attending = 1 AND e.start < NOW()
+              AND NOT EXISTS (SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = e.id)
         `, [userId]);
 
         // Most frequented event (same title)
@@ -76,6 +84,7 @@ export default class RecapManager {
             FROM event_attendees ea
             JOIN events e ON ea.event_id = e.id
             WHERE ea.user_id = ? AND ea.is_attending = 1 AND e.start < NOW()
+              AND NOT EXISTS (SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = e.id)
             GROUP BY e.title
             ORDER BY count DESC
             LIMIT 1
@@ -86,9 +95,12 @@ export default class RecapManager {
             SELECT u.first_name, u.last_name, COUNT(*) as common_events
             FROM event_attendees ea1
             JOIN event_attendees ea2 ON ea1.event_id = ea2.event_id
+            JOIN events e ON e.id = ea1.event_id
             JOIN users u ON ea2.user_id = u.id
             WHERE ea1.user_id = ? AND ea2.user_id != ? 
               AND ea1.is_attending = 1 AND ea2.is_attending = 1
+              AND NOT EXISTS (SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = e.id)
+              AND NOT EXISTS (SELECT 1 FROM debug_scenario_users dsu WHERE dsu.user_id = ea2.user_id)
             GROUP BY u.id
             ORDER BY common_events DESC
             LIMIT 1

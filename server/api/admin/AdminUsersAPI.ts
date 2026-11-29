@@ -38,11 +38,12 @@ export default class AdminUsers {
             const page = parseInt(request.query.page as string) || 1;
             const limit = parseInt(request.query.limit as string) || 10;
             const search = (request.query.search as string) || '';
-            const sort = (request.query.sort as string) || 'last_name';
+            const sort = request.query.sort as string | undefined;
             const order = (request.query.order as 'asc' | 'desc') || 'asc';
 
             const inDebt = request.query.inDebt as string;
             const isMember = request.query.isMember as string;
+            const academicYearMember = (request.query.academicYearMember as string) || 'true';
             const difficulty = request.query.difficulty as string;
             const permissions = request.query.permissions as string;
 
@@ -53,7 +54,7 @@ export default class AdminUsers {
                 isScopedExec: await Permissions.hasPermission(this.db, request.user.id, 'event.manage.scoped')
             };
 
-            const result = await UserDB.getUsers(this.db, userPerms, { page, limit, search, sort, order, inDebt, isMember, difficulty, permissions });
+            const result = await UserDB.getUsers(this.db, userPerms, { page, limit, search, sort, order, inDebt, isMember, academicYearMember, difficulty, permissions });
             if (result.isError()) return result.getResponse(reply);
             return reply.send(result.getData());
         });
@@ -75,9 +76,9 @@ export default class AdminUsers {
                     "emergency_contact_name", "emergency_contact_phone", "home_address", "phone_number",
                     "has_medical_conditions", "medical_conditions_details", "takes_medication", "medication_details",
                     "has_dietary_info", "dietary_info_details",
-                    "free_sessions", "is_member", "filled_legal_info", "is_instructor", "first_aid_expiry",
+                    "free_sessions", "is_member", "is_permanent_member", "filled_legal_info", "is_instructor", "first_aid_expiry",
                     "agrees_to_fitness_statement", "agrees_to_club_rules", "agrees_to_pay_debts", "agrees_to_data_storage", "agrees_to_keep_health_data",
-                    "difficulty_level", "swims", "debt_limit", "debt_limit_expires_at"
+                    "difficulty_level", "swims", "debt_limit", "debt_limit_expires_at", "debt_timeout_started_at"
                 );
             } else if (canManageTransactions) {
                 elements.push("first_name", "last_name", "free_sessions", "is_member", "is_instructor", "difficulty_level", "swims");
@@ -130,6 +131,10 @@ export default class AdminUsers {
             ];
 
             const body = request.body as any;
+            if (body.is_permanent_member !== undefined
+                && !await Permissions.hasPermission(this.db, (request as any).user.id, 'user.manage')) {
+                return reply.status(403).send({ message: 'Only user managers can change lifetime membership.' });
+            }
             const data: any = {};
             for (const key of ALLOWED_FIELDS) {
                 if (body[key] !== undefined) {

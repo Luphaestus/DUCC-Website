@@ -1,111 +1,103 @@
-// todo clean up
 import { createSignal, createResource, For, Show, createMemo, createEffect } from "solid-js";
 import { apiRequest } from "@/utils/api";
 import { useNotifications } from "@/stores/notifications";
 import {
-    FaSolidPoundSign, FaSolidPlus, FaSolidSuitcase, FaSolidCheck,
-    FaSolidXmark, FaSolidPenToSquare, FaSolidUsers, FaSolidWallet, FaSolidTrash, FaSolidCloudArrowDown
+    FaSolidPoundSign, FaSolidPlus, FaSolidUsers,
+    FaSolidWallet, FaSolidTrash, FaSolidPenToSquare, FaSolidCloudArrowDown, FaSolidEye
 } from 'solid-icons/fa';
-import Avatar from "@/components/Avatar";
 import Modal from "@/components/Modal";
 import Panel from "@/components/Panel";
-import Pagination from "@/components/Pagination";
-import PaginationSlider from "@/components/PaginationSlider";
 import { showConfirmModal } from "@/utils/modal";
+import FuzzyPicker from "@/widgets/FuzzyPicker";
 
-// --- Types ---
 interface Attendee {
     id: number;
+    user_id?: number;
     first_name: string;
     last_name: string;
     email?: string;
-    has_dietary_info?: boolean;
-    dietary_info_details?: string;
     is_attending: boolean;
     upfront_refunded: boolean;
     payment_transaction_id?: number;
 }
-
-interface Driver {
+interface ExpenseItem {
     id: number;
-    trip_id: number;
-    name: string;
-    miles: number;
-    reimbursement: number;
-    status: string;
-    seats: number;
-    boats: number;
-    car_name: string;
-    start_mileage: number | null;
-    end_mileage: number | null;
-    user_id: number;
-    first_name: string;
-    last_name: string;
-}
-
-interface Trip {
-    id: number;
-    name: string;
-    total_reimbursement: number;
-    share: number;
-    drivers: Driver[];
-    eligible_count: number;
-}
-
-interface Expense {
-    id: number;
+    user_id: number | null;
+    first_name?: string;
+    last_name?: string;
+    user_name?: string;
+    payer_name?: string;
     amount: number;
+    share_type: 'shared' | 'per_person';
+    club_paid_amount: number | null;
     description: string;
-    share: number;
-    payer_id: number;
-    payer_name: string;
-    eligible_count: number;
-    first_name: string;
+    receipt_file_id?: number;
+}
+
+interface FinanceItem {
+    id: number;
+    type: 'Expense';
+    description: string;
+    charged: number;
+    reimbursed: number;
+    receipt_file_id?: number;
 }
 
 interface FinanceSummary {
-    breakdown: any[];
-    trips: Trip[];
-    expenses: Expense[];
+    breakdown: {
+        user_id: number;
+        name: string;
+        spent: number;
+        shared_cost_share: number;
+        net: number;
+        items: FinanceItem[];
+    }[];
+    expenses?: {
+        amount: number;
+        charge_total: number;
+        actual_cost: number;
+        club_paid_amount?: number | null;
+        description: string;
+        payer_name: string;
+        payer_id: number | null;
+    }[];
+    total_income?: number;
+    club_income?: number;
+    profit_loss?: number;
+    club_outflow?: number;
     released_at?: string;
 }
 
-// --- Component ---
+interface ExpenseModalPreset {
+    paidByUserId?: string;
+    chargedUserIds?: number[];
+    description?: string;
+}
 
-export default function FinanceTab(props: { eventId: number, isOffsite: boolean, costsReleased: boolean, userPerms: string[] }) {
+export default function FinanceTab(props: { eventId: number, costsReleased: boolean, userPerms: string[] }) {
     const { notify } = useNotifications();
-    const [attendeePage, setAttendeePage] = createSignal(1);
-    const [attendeeFilter, setAttendeeFilter] = createSignal('');
-    const [oldAttendees, setOldAttendees] = createSignal<Attendee[] | null>(null);
+    const [expenseModalPreset, setExpenseModalPreset] = createSignal<ExpenseModalPreset | null>(null);
+    const [editingExpense, setEditingExpense] = createSignal<ExpenseItem | null>(null);
+    const [selectedMember, setSelectedMember] = createSignal<{
+        name: string;
+        net: number;
+        items: FinanceItem[];
+    } | null>(null);
+    const [showClubBreakdown, setShowClubBreakdown] = createSignal(false);
+    const [showMobileMemberDetails, setShowMobileMemberDetails] = createSignal(false);
 
-    // --- Modals State ---
-    const [showAddAttendee, setShowAddAttendee] = createSignal(false);
-    const [showAddTrip, setShowAddTrip] = createSignal(false);
-    const [showAddExpense, setShowAddExpense] = createSignal(false);
-    const [manageDriversTripId, setManageDriversTripId] = createSignal<number | null>(null);
-    const [exclusionsData, setExclusionsData] = createSignal<{ type: 'trip' | 'expense', id: number } | null>(null);
-
-    // --- Data Resources ---
+    // --- Resources ---
     const [attendees, { refetch: refetchAttendees }] = createResource(async () => {
         const res = await apiRequest('GET', `/api/event/${props.eventId}/attendees`);
-        return (res.attendees || []) as Attendee[];
-    });
-
-    const [trips, { refetch: refetchTrips }] = createResource(async () => {
-        if (!props.isOffsite) return [] as Trip[];
-        const res = await apiRequest('GET', `/api/events/${props.eventId}/trips`);
-        return (res.data || []) as Trip[];
-    });
-
-    const [drivers, { refetch: refetchDrivers }] = createResource(async () => {
-        if (!props.isOffsite) return [] as Driver[];
-        const res = await apiRequest('GET', `/api/admin/events/${props.eventId}/drivers`);
-        return (res.data || []) as Driver[];
+        return ((res.attendees || []) as Attendee[]).map(a => ({
+            ...a,
+            id: Number(a.user_id ?? a.id)
+        }));
     });
 
     const [expenses, { refetch: refetchExpenses }] = createResource(async () => {
         const res = await apiRequest('GET', `/api/events/${props.eventId}/expenses`);
-        return (res.data || []) as Expense[];
+        return (res.data || []) as ExpenseItem[];
     });
 
     const [summary, { refetch: refetchSummary }] = createResource(async () => {
@@ -115,64 +107,104 @@ export default function FinanceTab(props: { eventId: number, isOffsite: boolean,
 
     const refreshAll = () => {
         refetchAttendees();
-        refetchTrips();
-        refetchDrivers();
         refetchExpenses();
         refetchSummary();
     };
 
     // --- Computed ---
-    const filteredAttendees = createMemo(() => {
-        const list = attendees() || [];
-        const filter = attendeeFilter().toLowerCase();
-        return list.filter(a =>
-            `${a.first_name} ${a.last_name}`.toLowerCase().includes(filter) ||
-            (a.email && a.email.toLowerCase().includes(filter))
-        );
-    });
+    const attendingList = createMemo(() => (attendees() || []).filter(a => a.is_attending));
+    const clubExpenses = createMemo(() => (summary()?.expenses || []).filter(expense => expense.payer_id === null));
 
-    const displayAttendees = createMemo(() => {
-        const list = filteredAttendees();
-        const start = (attendeePage() - 1) * 5;
-        return list.slice(start, start + 5);
-    });
-
-    const totalAttendeePages = createMemo(() => Math.ceil(filteredAttendees().length / 5));
-
-    const dietaryAttendees = createMemo(() => {
-        const list = attendees() || [];
-        return list.filter(a => a.is_attending && (a.has_dietary_info || !!a.dietary_info_details));
-    });
-
-    // Handle capturing old data for slider
-    let lastPageNum = attendeePage();
-    createEffect(() => {
-        const current = attendeePage();
-        if (current !== lastPageNum) {
-            const list = filteredAttendees();
-            const start = (lastPageNum - 1) * 5;
-            setOldAttendees(list.slice(start, start + 5));
-            lastPageNum = current;
+    const attendeeNameMap = createMemo(() => {
+        const map = new Map<number, string>();
+        for (const a of attendees() || []) {
+            map.set(a.id, `${a.first_name} ${a.last_name}`);
         }
+        return map;
+    });
+
+    const resolvePayerName = (exp: ExpenseItem) => {
+        if (!exp.user_id) return 'Club (no reimbursement)';
+        if (exp.user_name) return exp.user_name;
+        if (exp.first_name || exp.last_name) return `${exp.first_name || ''} ${exp.last_name || ''}`.trim();
+        return attendeeNameMap().get(exp.user_id) || `Member #${exp.user_id}`;
+    };
+
+    // Merge attending members with any non-attending members present in the finance breakdown.
+    const memberRows = createMemo(() => {
+        const breakdownMap = new Map<number, FinanceSummary['breakdown'][number]>();
+        for (const row of summary()?.breakdown || []) {
+            breakdownMap.set(Number(row.user_id), row);
+        }
+
+        const seen = new Set<number>();
+        const rows: {
+            user_id: number;
+            name: string;
+            charged: number;
+            reimbursed: number;
+            net: number;
+            items: FinanceItem[];
+        }[] = [];
+
+        for (const a of attendingList()) {
+            const uid = Number(a.id);
+            if (seen.has(uid)) continue;
+            seen.add(uid);
+            const b = breakdownMap.get(uid);
+            const charged = Number(b?.shared_cost_share || 0);
+            const reimbursed = Number(b?.spent || 0);
+            const net = b ? Number(b.net || 0) : reimbursed - charged;
+            rows.push({
+                user_id: uid,
+                name: `${a.first_name} ${a.last_name}`,
+                charged,
+                reimbursed,
+                net,
+                items: b?.items || []
+            });
+        }
+
+        for (const b of summary()?.breakdown || []) {
+            const uid = Number(b.user_id);
+            if (!seen.has(uid)) {
+                seen.add(uid);
+                const charged = Number(b.shared_cost_share || 0);
+                const reimbursed = Number(b.spent || 0);
+                rows.push({
+                    user_id: uid,
+                    name: b.name,
+                    charged,
+                    reimbursed,
+                    net: Number(b.net ?? (reimbursed - charged)),
+                    items: b.items || []
+                });
+            }
+        }
+
+        return rows;
+    });
+
+    const clubTotals = createMemo(() => {
+        const expenses = summary()?.expenses || [];
+        const clubIncome = Number(summary()?.club_income ?? summary()?.total_income ?? 0);
+        const clubOutflow = Number(summary()?.club_outflow ?? expenses
+            .filter(expense => expense.payer_id === null)
+            .reduce((sum, expense) => sum + Number(expense.club_paid_amount ?? expense.amount), 0));
+        return {
+            clubIncome,
+            clubOutflow,
+            profitLoss: Number(summary()?.profit_loss ?? clubIncome - clubOutflow)
+        };
     });
 
     // --- Actions ---
-    const handleRemoveAttendee = async (id: number) => {
-        const ok = await showConfirmModal('Remove Participant', 'Are you sure you want to remove this participant from the event?');
+    const handleDeleteExpense = async (expenseId: number) => {
+        const ok = await showConfirmModal('Delete Expense', 'Remove this expense from the event?');
         if (!ok) return;
         try {
-            await apiRequest('DELETE', `/api/admin/events/${props.eventId}/attendees/${id}`);
-            notify('Success', 'Removed.', 'success');
-            refreshAll();
-        } catch (e: any) { notify('Error', e.message, 'error'); }
-    };
-
-    const handleRefundUpfront = async (id: number) => {
-        const ok = await showConfirmModal('Refund Upfront Fee', 'Refund the upfront fee for this participant?');
-        if (!ok) return;
-        try {
-            await apiRequest('POST', `/api/admin/events/${props.eventId}/attendees/${id}/refund-upfront`);
-            notify('Success', 'Refunded.', 'success');
+            await apiRequest('DELETE', `/api/expenses/${expenseId}`);
+            notify('Success', 'Expense deleted.', 'success');
             refreshAll();
         } catch (e: any) { notify('Error', e.message, 'error'); }
     };
@@ -190,56 +222,73 @@ export default function FinanceTab(props: { eventId: number, isOffsite: boolean,
         } catch (e: any) { notify('Error', e.message, 'error'); }
     };
 
-    const totals = createMemo(() => {
-        const b = summary()?.breakdown || [];
-        return {
-            contributed: b.reduce((sum, row) => sum + row.spent + row.mileage, 0),
-            shared: b.reduce((sum, row) => sum + row.shared_cost_share, 0),
-            participants: b.length
-        };
-    });
+    const openGlobalAddExpense = () => {
+        setExpenseModalPreset({
+            paidByUserId: '',
+            chargedUserIds: attendingList().map(a => a.id)
+        });
+    };
 
-    const AttendeeTable = (innerProps: { list: Attendee[] }) => (
-        <table class="glass-table">
-            <thead>
-                <tr><th>Attendee</th><th>Status</th><th class="text-right">Action</th></tr>
-            </thead>
-            <tbody>
-                <For each={innerProps.list}>
-                    {a => (
-                        <tr><td class="primary-text">
-                            <div class="user-info-cell">
-                                <Avatar user={a} classes="mini" />
-                                <span>{a.first_name} {a.last_name}</span>
-                            </div>
-                        </td>
-                            <td>
-                                <Show when={a.is_attending} fallback={<span class="badge neutral">Left{a.upfront_refunded ? ' - Refunded' : ''}</span>}>
-                                    <span class="badge success">Attending{a.upfront_refunded ? ' - Refunded' : ''}</span>
-                                </Show>
-                            </td>
-                            <td class="text-right">
-                                <div class="button-group mini justify-end">
-                                    <Show when={a.is_attending && !props.costsReleased}>
-                                        <button class="small-btn outline delete" onClick={() => handleRemoveAttendee(a.id)}>Remove</button>
-                                    </Show>
-                                    <Show when={((props.userPerms || []).includes('transaction.manage') || (props.userPerms || []).includes('event.manage.all')) && a.payment_transaction_id && !a.upfront_refunded}>
-                                        <button class="small-btn outline secondary" onClick={() => handleRefundUpfront(a.id)}>Refund</button>
-                                    </Show>
-                                </div>
-                            </td>
-                        </tr>
-                    )}
-                </For>
-                <Show when={innerProps.list.length === 0}>
-                    <tr><td colspan="3" class="empty-cell">No participants found.</td></tr>
-                </Show>
-            </tbody>
-        </table>
-    );
+    const exportFinancePdf = () => {
+        const printWindow = window.open('', '_blank');
+        if (!printWindow) {
+            notify('Error', 'Allow pop-ups to export this report as a PDF.', 'error');
+            return;
+        }
+
+        const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[character] || character);
+        const money = (value: number) => `£${Number(value).toFixed(2)}`;
+        const memberRowsHtml = memberRows().map(row => `
+            <tr>
+                <td>${escapeHtml(row.name)}</td>
+                <td>${money(row.charged)}</td>
+                <td>${money(row.reimbursed)}</td>
+                <td>${money(row.net)}</td>
+            </tr>`).join('');
+        const expenseRowsHtml = (expenses() || []).map(expense => `
+            <tr>
+                <td>${escapeHtml(expense.description)}</td>
+                <td>${escapeHtml(expense.payer_name || resolvePayerName(expense))}</td>
+                <td>${money(expense.amount)}</td>
+            </tr>`).join('');
+
+        printWindow.document.write(`<!doctype html>
+            <html><head><title>Event finance report</title>
+            <style>
+                body { font: 14px Arial, sans-serif; color: #222; margin: 32px; }
+                h1, h2 { margin: 0 0 12px; }
+                h2 { margin-top: 28px; }
+                p { color: #555; }
+                table { border-collapse: collapse; width: 100%; }
+                th, td { border: 1px solid #bbb; padding: 8px; text-align: left; }
+                th { background: #eee; }
+                @media print { body { margin: 12mm; } }
+            </style></head><body>
+            <h1>Event finance report</h1>
+            <p>Generated ${escapeHtml(new Date().toLocaleString())}</p>
+            <p>Club income: ${money(clubTotals().clubIncome)} · Club paid: ${money(clubTotals().clubOutflow)} · Club profit/loss: ${money(clubTotals().profitLoss)}</p>
+            <h2>Member balances</h2>
+            <table><thead><tr><th>Member</th><th>Charged</th><th>Reimbursed</th><th>Net</th></tr></thead>
+            <tbody>${memberRowsHtml || '<tr><td colspan="4">No member balances.</td></tr>'}</tbody></table>
+            <h2>Expenses</h2>
+            <table><thead><tr><th>Description</th><th>Paid by</th><th>Amount</th></tr></thead>
+            <tbody>${expenseRowsHtml || '<tr><td colspan="3">No expenses.</td></tr>'}</tbody></table>
+            </body></html>`);
+        printWindow.document.close();
+        printWindow.focus();
+        printWindow.print();
+        printWindow.close();
+    };
 
     return (
         <div class="finance-management-layout flex-column gap-6">
+            {/* Status Header */}
             <div class="finance-status-header">
                 <Panel>
                     <div class="flex-between align-center p-4">
@@ -251,7 +300,7 @@ export default function FinanceTab(props: { eventId: number, isOffsite: boolean,
                                     <span class="font-bold">{props.costsReleased ? 'Settlement Finalized' : 'Draft / Open for Edits'}</span>
                                 </div>
                             </div>
-                            <Show when={props.costsReleased}>
+                            <Show when={props.costsReleased && summary()?.released_at}>
                                 <div class="divider-vertical"></div>
                                 <div class="flex-column">
                                     <span class="text-muted small-text uppercase font-bold tracking-wider mb-1">Finalized On</span>
@@ -260,255 +309,570 @@ export default function FinanceTab(props: { eventId: number, isOffsite: boolean,
                             </Show>
                         </div>
                         <div class="flex align-center gap-2">
-                            <a href={`/api/admin/event/${props.eventId}/attendees/csv`} target="_blank" class="small-btn secondary outline">
-                                <FaSolidCloudArrowDown /> Export CSV
-                            </a>
+                            <button class="small-btn secondary outline" onClick={exportFinancePdf}>
+                                <FaSolidCloudArrowDown /> Export PDF
+                            </button>
                             <Show when={!props.costsReleased}>
-                                <button class="small-btn primary" onClick={handleReleaseCosts}>
-                                    Release Funds
-                                </button>
+                                <button class="small-btn primary" onClick={handleReleaseCosts}>Release Funds</button>
                             </Show>
                         </div>
                     </div>
                 </Panel>
             </div>
 
+            {/* Club-level profit and loss */}
             <div class="finance-summary-grid">
-                <div class="liquid-container summary-card">
-                    <span class="card-icon"><FaSolidWallet /></span>
-                    <div class="card-info">
-                        <span class="label">Total Contributed</span>
-                        <span class="value">£{totals().contributed.toFixed(2)}</span>
-                    </div>
-                </div>
                 <div class="liquid-container summary-card">
                     <span class="card-icon"><FaSolidPoundSign /></span>
                     <div class="card-info">
-                        <span class="label">Shared Costs</span>
-                        <span class="value">£{totals().shared.toFixed(2)}</span>
+                        <span class="label">Club income</span>
+                        <span class="value">£{clubTotals().clubIncome.toFixed(2)}</span>
+                    </div>
+                </div>
+                <div class="liquid-container summary-card">
+                    <span class="card-icon"><FaSolidWallet /></span>
+                    <div class="card-info">
+                        <span class="label">Paid by club</span>
+                        <span class="value">£{clubTotals().clubOutflow.toFixed(2)}</span>
                     </div>
                 </div>
                 <div class="liquid-container summary-card">
                     <span class="card-icon"><FaSolidUsers /></span>
                     <div class="card-info">
-                        <span class="label">Participants</span>
-                        <span class="value">{totals().participants}</span>
+                        <span class="label">Club Profit / Loss</span>
+                        <span class="value" classList={{ 'text-success': clubTotals().profitLoss >= 0, 'text-error': clubTotals().profitLoss < 0 }}>
+                            {clubTotals().profitLoss < 0 ? '-' : '+'}£{Math.abs(clubTotals().profitLoss).toFixed(2)}
+                        </span>
+                        <button class="small-btn secondary outline mini-btn mt-2" onClick={() => setShowClubBreakdown(true)}>
+                            <FaSolidEye /> View breakdown
+                        </button>
                     </div>
                 </div>
             </div>
 
-            <div class="grid-2-col-resp gap-6">
-                {/* Participant Management */}
-                <Panel title="Participants" icon={FaSolidUsers} action={
-                    <div class="flex align-center gap-2">
-                        <input
-                            type="text"
-                            placeholder="Filter..."
-                            class="modern-input small mb-0 attendee-filter-input"
-                            value={attendeeFilter()}
-                            onInput={(e) => { setAttendeeFilter(e.currentTarget.value); setAttendeePage(1); }}
-                        />
-                        <Show when={!props.costsReleased}>
-                            <button class="small-btn primary mini-btn" onClick={() => setShowAddAttendee(true)}>
-                                <FaSolidPlus /> Add
-                            </button>
-                        </Show>
-                    </div>
-                }>
-                    <div class="glass-table-container">
-                        <PaginationSlider
-                            currentPage={attendeePage()}
-                            oldContent={<AttendeeTable list={oldAttendees() || []} />}
-                        >
-                            <AttendeeTable list={displayAttendees()} />
-                        </PaginationSlider>
-                    </div>
-                    <Pagination currentPage={attendeePage()} totalPages={totalAttendeePages()} onPageChange={setAttendeePage} />
-                </Panel>
-
-                <div class="flex-column gap-6">
-                    <Panel title="Dietary Requirements" icon={FaSolidUsers}>
-                        <div class="flex-column gap-2">
-                            <For each={dietaryAttendees()}>
-                                {a => (
-                                    <div class="liquid-container p-3 secondary-bg dietary-item">
-                                        <div class="font-bold mb-1">{a.first_name} {a.last_name}</div>
-                                        <div class="small-text text-muted">
-                                            {(a.dietary_info_details || '').trim() || 'Dietary requirement noted (no details provided).'}
-                                        </div>
-                                    </div>
-                                )}
-                            </For>
-                            <Show when={dietaryAttendees().length === 0}>
-                                <p class="muted-text text-center py-4">No attendees have listed dietary requirements.</p>
-                            </Show>
-                        </div>
-                    </Panel>
-
-                    {/* Transport Panel */}
-                    <Show when={props.isOffsite}>
-                        <Panel title="Trips & Transport" icon={FaSolidSuitcase} action={
-                            <Show when={!props.costsReleased}>
-                                <button class="small-btn primary mini-btn" onClick={() => setShowAddTrip(true)}>
-                                    <FaSolidPlus /> New Trip
-                                </button>
-                            </Show>
-                        }>
-                            <div class="flex-column gap-3">
-                                <For each={trips()}>
-                                    {trip => {
-                                        const tripDrivers = createMemo(() => drivers()?.filter(d => d.trip_id === trip.id) || []);
-                                        const totalSeats = createMemo(() => tripDrivers().filter(d => d.status === 'accepted').reduce((sum, d) => sum + d.seats, 0));
-                                        const totalBoats = createMemo(() => tripDrivers().filter(d => d.status === 'accepted').reduce((sum, d) => sum + d.boats, 0));
-
-                                        return (
-                                            <div class="liquid-container p-3 flex-between align-center secondary-bg">
-                                                <div class="trip-info">
-                                                    <div class="font-bold">{trip.name}</div>
-                                                    <div class="small-text text-muted">{totalSeats()} Seats / {totalBoats()} Boats</div>
-                                                </div>
-                                                <div class="flex gap-2">
-                                                    <button class="small-btn secondary outline mini-btn" onClick={() => setManageDriversTripId(trip.id)}>{!props.costsReleased ? 'Drivers' : 'View'} ({tripDrivers().length})</button>
-                                                    <Show when={!props.costsReleased}>
-                                                        <button class="small-btn secondary outline mini-btn" onClick={() => setExclusionsData({ type: 'trip', id: trip.id })}>Exclusions</button>
-                                                    </Show>
-                                                </div>
-                                            </div>
-                                        );
-                                    }}
+            {/* Per-Person Ledger Table */}
+            <Panel
+                title="Member Breakdown"
+                icon={FaSolidPoundSign}
+                action={
+                    <button class="small-btn secondary outline mini-btn mobile-member-detail-toggle" onClick={() => setShowMobileMemberDetails(value => !value)}>
+                        {showMobileMemberDetails() ? 'Hide details' : 'Show detailed view'}
+                    </button>
+                }
+            >
+                <div class="glass-table-container member-breakdown-desktop">
+                    <div class="table-responsive">
+                        <table class="glass-table matrix-table">
+                            <thead>
+                                <tr>
+                                    <th>Member</th>
+                                    <th class="text-right">Amount charged</th>
+                                    <th class="text-right">Reimbursement</th>
+                                    <th class="text-right">Balance change</th>
+                                    <th>Details</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <For each={memberRows()}>
+                                    {row => (
+                                        <tr>
+                                            <td class="primary-text">{row.name}</td>
+                                            <td class="amount text-right">-£{row.charged.toFixed(2)}</td>
+                                            <td class="amount text-right">+£{row.reimbursed.toFixed(2)}</td>
+                                            <td class="amount text-right" classList={{ 'text-success': row.net >= 0, 'text-error': row.net < 0 }}>
+                                                {row.net < 0 ? `-£${Math.abs(row.net).toFixed(2)}` : `+£${row.net.toFixed(2)}`}
+                                            </td>
+                                            <td>
+                                                <button class="small-btn secondary outline mini-btn" onClick={() => setSelectedMember(row)}>
+                                                    View breakdown
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    )}
                                 </For>
-                                <Show when={trips()?.length === 0}>
-                                    <p class="muted-text text-center py-4">No trips defined.</p>
+                                <Show when={memberRows().length === 0}>
+                                    <tr>
+                                        <td colspan="5" class="empty-cell">No participants found.</td>
+                                    </tr>
                                 </Show>
-                            </div>
-                        </Panel>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="member-breakdown-mobile">
+                    <For each={memberRows()}>
+                        {row => (
+                            <article class="member-breakdown-card">
+                                <div class="member-breakdown-card-heading">
+                                    <strong>{row.name}</strong>
+                                    <span class="amount" classList={{ 'text-success': row.net >= 0, 'text-error': row.net < 0 }}>
+                                        {row.net < 0 ? `-£${Math.abs(row.net).toFixed(2)}` : `+£${row.net.toFixed(2)}`}
+                                    </span>
+                                </div>
+                                <Show when={showMobileMemberDetails()}>
+                                    <dl>
+                                        <div><dt>Amount charged</dt><dd>£{row.charged.toFixed(2)}</dd></div>
+                                        <div><dt>Reimbursement</dt><dd>£{row.reimbursed.toFixed(2)}</dd></div>
+                                    </dl>
+                                </Show>
+                                <button class="small-btn secondary outline" onClick={() => setSelectedMember(row)}>
+                                    View breakdown
+                                </button>
+                            </article>
+                        )}
+                    </For>
+                    <Show when={memberRows().length === 0}>
+                        <div class="expense-empty-state">No participants found.</div>
                     </Show>
+                </div>
+            </Panel>
 
-                    {/* Expenses Panel */}
-                    <Panel title="Event Expenses" icon={FaSolidWallet} action={
-                        <Show when={!props.costsReleased}>
-                            <button class="small-btn primary mini-btn" onClick={() => setShowAddExpense(true)}>
-                                <FaSolidPlus /> New Expense
-                            </button>
-                        </Show>
-                    }>
-                        <div class="flex-column gap-3">
-                            <For each={expenses()}>
-                                {e => (
-                                    <div class="liquid-container p-3 flex-between align-center secondary-bg">
-                                        <div class="expense-info">
-                                            <div class="font-bold">£{e.amount.toFixed(2)}</div>
-                                            <div class="small-text text-muted">{e.first_name}: {e.description}</div>
-                                        </div>
-                                        <Show when={!props.costsReleased}>
-                                            <button class="small-btn secondary outline mini-btn" onClick={() => setExclusionsData({ type: 'expense', id: e.id })}>Exclusions</button>
+            {/* Recorded Expenses List */}
+            <Panel
+                title="Expenses"
+                icon={FaSolidWallet}
+                action={
+                    <Show when={!props.costsReleased}>
+                        <button class="small-btn primary" onClick={openGlobalAddExpense}>
+                            <FaSolidPlus /> Add Expense
+                        </button>
+                    </Show>
+                }
+            >
+                <div class="flex-column gap-3">
+                    <For each={expenses()}>
+                        {exp => (
+                            <div class="liquid-container p-3 flex-between align-center secondary-bg">
+                                <div>
+                                    <div class="flex align-center gap-2">
+                                        <span class="font-bold">{exp.description}</span>
+                                        <span class="badge success">
+                                            £{Number(exp.amount).toFixed(2)}{exp.share_type === 'per_person' ? ' per person' : ' shared'}
+                                        </span>
+                                    </div>
+                                    <div class="small-text text-muted mt-1">
+                                        Paid by {exp.payer_name || resolvePayerName(exp)}
+                                        <Show when={exp.user_id === null}>
+                                            {' · '}Club outlay £{Number(exp.club_paid_amount ?? exp.amount).toFixed(2)}
+                                        </Show>
+                                        <Show when={exp.receipt_file_id}>
+                                            {' · '}
+                                            <a href={`/api/files/${exp.receipt_file_id}/download?view=true`} target="_blank">View Receipt</a>
                                         </Show>
                                     </div>
-                                )}
-                            </For>
-                            <Show when={expenses()?.length === 0}>
-                                <p class="muted-text text-center py-4">No expenses reported.</p>
-                            </Show>
-                        </div>
-                    </Panel>
+                                </div>
+                                <Show when={!props.costsReleased}>
+                                    <div class="expense-actions">
+                                        <button class="expense-action-btn secondary outline" onClick={() => setEditingExpense(exp)}>
+                                            <FaSolidPenToSquare /> Edit
+                                        </button>
+                                        <button class="expense-action-btn delete" onClick={() => handleDeleteExpense(exp.id)}>
+                                            <FaSolidTrash /> Delete
+                                        </button>
+                                    </div>
+                                </Show>
+                            </div>
+                        )}
+                    </For>
+                    <Show when={(expenses()?.length || 0) === 0}>
+                        <div class="expense-empty-state">No expenses added yet.</div>
+                    </Show>
                 </div>
-            </div>
+            </Panel>
 
-            {/* Summary Matrix */}
-            <Show when={(summary()?.breakdown.length || 0) > 0}>
-                <Panel title="Financial Settlement" icon={FaSolidPoundSign}>
-                    <div class="glass-table-container">
-                        <div class="table-responsive">
-                            <table class="glass-table matrix-table">
-                                <thead>
-                                    <tr>
-                                        <th>Member</th>
-                                        <th class="text-right">Contributed</th>
-                                        <th class="text-right">Share</th>
-                                        <th class="text-right">Net Change</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <For each={summary()?.breakdown}>
-                                        {row => (
-                                            <tr><td class="primary-text">{row.name}</td>
-                                                <td class="amount text-right">£{(row.spent + row.mileage).toFixed(2)}</td>
-                                                <td class="amount text-right">-£{row.shared_cost_share.toFixed(2)}</td>
-                                                <td class="amount text-right" classList={{ 'text-success': row.net >= 0, 'text-error': row.net < 0 }}>
-                                                    {row.net >= 0 ? '+' : ''}£{row.net.toFixed(2)}
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </For>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </Panel>
-            </Show>
-
-            {/* Modals Implementation */}
-            <Modal isOpen={showAddAttendee()} onClose={() => setShowAddAttendee(false)} title="Add Participant">
-                <AttendeeSearch eventId={props.eventId} onAdded={() => { setShowAddAttendee(false); refreshAll(); }} />
+            {/* Add Expense Popup */}
+            <Modal
+                isOpen={!!expenseModalPreset() || !!editingExpense()}
+                onClose={() => { setExpenseModalPreset(null); setEditingExpense(null); }}
+                title={editingExpense() ? 'Edit Expense' : 'Add Expense'}
+            >
+                <Show when={expenseModalPreset() || editingExpense()}>
+                    {preset => (
+                        <AddExpenseForm
+                            eventId={props.eventId}
+                            attendees={attendingList()}
+                            preset={expenseModalPreset() || { paidByUserId: '', chargedUserIds: attendingList().map(a => a.id) }}
+                            expense={editingExpense()}
+                            onSaved={() => { setExpenseModalPreset(null); setEditingExpense(null); refreshAll(); }}
+                        />
+                    )}
+                </Show>
             </Modal>
 
-            <Modal isOpen={showAddTrip()} onClose={() => setShowAddTrip(false)} title="New Trip">
-                <form class="modern-form" onSubmit={async (e) => {
-                    e.preventDefault();
-                    const name = (e.currentTarget.querySelector('input') as HTMLInputElement).value;
-                    try {
-                        await apiRequest('POST', `/api/admin/events/${props.eventId}/trips`, { name });
-                        notify('Success', 'Trip created.', 'success');
-                        setShowAddTrip(false); refreshAll();
-                    } catch (err: any) { notify('Error', err.message, 'error'); }
-                }}>
-                    <label>Trip Name <input type="text" placeholder="e.g. Drive to Lake" required /></label>
-                    <button type="submit" class="primary full-width">Create Trip</button>
-                </form>
+            <Modal isOpen={!!selectedMember()} onClose={() => setSelectedMember(null)} title={`${selectedMember()?.name || ''} · Finance breakdown`}>
+                <Show when={selectedMember()}>
+                    {member => (
+                        <div class="finance-breakdown-content flex-column gap-3">
+                            <p class="small-text text-muted">
+                                Amount charged: £{member().items.reduce((sum, item) => sum + item.charged, 0).toFixed(2)}
+                                {' · '}Reimbursement: £{member().items.reduce((sum, item) => sum + item.reimbursed, 0).toFixed(2)}
+                                {' · '}Balance change: £{member().net.toFixed(2)}
+                            </p>
+                            <div class="table-responsive">
+                                <table class="glass-table">
+                                    <thead>
+                                        <tr><th>Item</th><th>Type</th><th class="text-right">Charged</th><th class="text-right">Reimbursed</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <For each={member().items}>
+                                            {item => (
+                                                <tr>
+                                                    <td>
+                                                        {item.description}
+                                                        <Show when={item.receipt_file_id}>
+                                                            {' · '}<a href={`/api/files/${item.receipt_file_id}/download?view=true`} target="_blank">Receipt</a>
+                                                        </Show>
+                                                    </td>
+                                                    <td>{item.type}</td>
+                                                    <td class="text-right">£{item.charged.toFixed(2)}</td>
+                                                    <td class="text-right">£{item.reimbursed.toFixed(2)}</td>
+                                                </tr>
+                                            )}
+                                        </For>
+                                        <Show when={member().items.length === 0}>
+                                            <tr><td colspan="4" class="empty-cell">No itemised charges or reimbursements.</td></tr>
+                                        </Show>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+                </Show>
+            </Modal>
+
+            <Modal isOpen={showClubBreakdown()} onClose={() => setShowClubBreakdown(false)} title="Club finance breakdown">
+                <div class="finance-breakdown-content flex-column gap-3">
+                    <p class="small-text text-muted">
+                        Club profit/loss counts event fees and charges for club-paid expenses, minus the amount the club actually paid.
+                        Member-paid reimbursements are not club outflow.
+                    </p>
+                    <div class="table-responsive">
+                        <table class="glass-table">
+                            <thead>
+                                <tr><th>Item</th><th class="text-right">Club income</th><th class="text-right">Club paid</th><th class="text-right">Net</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Upfront event fees</td>
+                                    <td class="text-right">£{Number(summary()?.total_income || 0).toFixed(2)}</td>
+                                    <td class="text-right">£0.00</td>
+                                    <td class="text-right">£{Number(summary()?.total_income || 0).toFixed(2)}</td>
+                                </tr>
+                                <For each={clubExpenses()}>
+                                    {expense => (
+                                        <tr>
+                                            <td>{expense.description}</td>
+                                            <td class="text-right">£{Number(expense.charge_total || 0).toFixed(2)}</td>
+                                            <td class="text-right">£{Number(expense.club_paid_amount ?? expense.actual_cost ?? expense.amount).toFixed(2)}</td>
+                                            <td class="text-right">
+                                                £{(Number(expense.charge_total || 0) - Number(expense.club_paid_amount ?? expense.actual_cost ?? expense.amount)).toFixed(2)}
+                                            </td>
+                                        </tr>
+                                    )}
+                                </For>
+                                <tr class="font-bold">
+                                    <td>Total</td>
+                                    <td class="text-right">£{clubTotals().clubIncome.toFixed(2)}</td>
+                                    <td class="text-right">£{clubTotals().clubOutflow.toFixed(2)}</td>
+                                    <td class="text-right">£{clubTotals().profitLoss.toFixed(2)}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <Show when={clubExpenses().length === 0}>
+                        <p class="small-text text-muted">No club-paid expenses have been recorded.</p>
+                    </Show>
+                </div>
             </Modal>
         </div>
     );
 }
 
-function AttendeeSearch(props: { eventId: number, onAdded: () => void }) {
+function AddExpenseForm(props: {
+    eventId: number;
+    attendees: Attendee[];
+    preset: ExpenseModalPreset;
+    expense?: ExpenseItem | null;
+    onSaved: () => void;
+}) {
     const { notify } = useNotifications();
-    const [query, setQuery] = createSignal('');
-    const [results] = createResource(query, async (q) => {
-        if (q.length < 2) return [];
-        const res = await apiRequest('GET', `/api/admin/users?search=${encodeURIComponent(q)}&limit=5`);
-        return res.users || [];
+    const [description, setDescription] = createSignal(props.expense?.description || props.preset.description || '');
+    const [entryMode, setEntryMode] = createSignal<'price' | 'miles'>('price');
+    const [shareType, setShareType] = createSignal<'shared' | 'per_person'>(props.expense?.share_type || 'shared');
+    const [priceValue, setPriceValue] = createSignal(props.expense ? String(props.expense.amount) : '');
+    const [milesValue, setMilesValue] = createSignal('');
+    const [ratePerMile, setRatePerMile] = createSignal('0.45');
+    const [clubPaidValue, setClubPaidValue] = createSignal(
+        props.expense?.user_id === null ? String(props.expense.club_paid_amount ?? props.expense.amount) : ''
+    );
+    const [paidByUserId, setPaidByUserId] = createSignal<string>(
+        props.expense ? (props.expense.user_id === null ? '' : String(props.expense.user_id)) : props.preset.paidByUserId ?? ''
+    );
+    const [payerType, setPayerType] = createSignal<'club' | 'member'>(props.expense && props.expense.user_id !== null ? 'member' : 'club');
+    const [chargedIds, setChargedIds] = createSignal<number[]>(
+        props.expense ? props.attendees.map(a => a.id) : props.preset.chargedUserIds ?? props.attendees.map(a => a.id)
+    );
+
+    const [exclusions] = createResource(
+        () => props.expense?.id,
+        async (expenseId) => {
+            if (!expenseId) return [] as number[];
+            const result = await apiRequest('GET', `/api/admin/expenses/${expenseId}/exclusions`);
+            return (result.data || []) as number[];
+        }
+    );
+
+    createEffect(() => {
+        const excludedIds = exclusions();
+        if (props.expense && excludedIds) {
+            setChargedIds(props.attendees.filter(attendee => !excludedIds.includes(attendee.id)).map(attendee => attendee.id));
+        }
     });
 
-    const handleAdd = async (u: any) => {
-        const ok = await showConfirmModal('Add Participant', `Add <strong>${u.first_name} ${u.last_name}</strong> to the event?`);
-        if (!ok) return;
+    const toggleCharged = (id: number) => {
+        setChargedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+    };
+
+    const computedAmount = createMemo(() => {
+        if (entryMode() === 'price') {
+            return parseFloat(priceValue()) || 0;
+        }
+        const miles = parseFloat(milesValue()) || 0;
+        const rate = parseFloat(ratePerMile()) || 0;
+        return Number((miles * rate).toFixed(2));
+    });
+
+    const perPersonCharge = createMemo(() => {
+        const count = chargedIds().length;
+        if (count === 0) return 0;
+        return shareType() === 'per_person' ? computedAmount() : computedAmount() / count;
+    });
+
+    const totalMemberCharge = createMemo(() => {
+        return shareType() === 'per_person'
+            ? computedAmount() * chargedIds().length
+            : computedAmount();
+    });
+
+    const handleSubmit = async (e: Event) => {
+        e.preventDefault();
+        const desc = description().trim();
+        if (!desc) {
+            notify('Error', 'Description is required.', 'error');
+            return;
+        }
+        const amount = computedAmount();
+        if (amount <= 0) {
+            notify('Error', 'Enter a valid price or number of miles.', 'error');
+            return;
+        }
+        const isClubPayer = payerType() === 'club';
+        if (!isClubPayer && !paidByUserId()) {
+            notify('Error', 'Choose the member who paid this expense.', 'error');
+            return;
+        }
+        const clubPaidAmount = isClubPayer ? Number(clubPaidValue()) : null;
+        if (isClubPayer && (!Number.isFinite(clubPaidAmount) || clubPaidAmount! < 0)) {
+            notify('Error', 'Enter the amount actually paid by the club.', 'error');
+            return;
+        }
+        const chargedSet = new Set(chargedIds());
+        const excludedUserIds = props.attendees
+            .filter(a => !chargedSet.has(a.id))
+            .map(a => a.id);
+
+        const finalDescription = entryMode() === 'miles'
+            ? `${desc} (${parseFloat(milesValue())} mi @ £${(parseFloat(ratePerMile()) || 0).toFixed(2)}/mi)`
+            : desc;
+
         try {
-            await apiRequest('POST', `/api/admin/events/${props.eventId}/attendees`, { userId: u.id });
-            props.onAdded();
-        } catch (e: any) { notify('Error', e.message, 'error'); }
+            const payload = {
+                description: finalDescription,
+                amount,
+                shareType: entryMode() === 'miles' ? 'shared' : shareType(),
+                clubPaidAmount,
+                userId: isClubPayer ? null : Number(paidByUserId()),
+                excludedUserIds,
+                receiptFileId: props.expense?.receipt_file_id ?? null
+            };
+            if (props.expense) {
+                await apiRequest('PUT', `/api/admin/expenses/${props.expense.id}`, payload);
+            } else {
+                await apiRequest('POST', `/api/admin/events/${props.eventId}/expenses`, payload);
+            }
+            notify('Success', `Expense ${props.expense ? 'updated' : 'added'}.`, 'success');
+            props.onSaved();
+        } catch (err: any) {
+            notify('Error', err.message, 'error');
+        }
     };
 
     return (
-        <div class="modern-form">
-            <div class="form-group">
-                <label>Search Member</label>
-                <input type="text" placeholder="Type name or email..." class="modern-input" onInput={e => setQuery(e.currentTarget.value)} />
-                <Show when={results().length > 0}>
-                    <div class="liquid-container item-list-scroll-small">
-                        <For each={results()}>
-                            {u => (
-                                <div class="search-result-item" onClick={() => handleAdd(u)}>
-                                    <Avatar user={u} classes="mini" />
-                                    <div>
-                                        <strong>{u.first_name} {u.last_name}</strong><br />
-                                        <small class="muted-text">{u.email}</small>
-                                    </div>
-                                </div>
-                            )}
-                        </For>
+        <form class="expense-form" onSubmit={handleSubmit}>
+            <section class="expense-form-section">
+                <label>Description
+                    <input
+                        type="text"
+                        placeholder="e.g. Pool hire, fuel, equipment"
+                        value={description()}
+                        onInput={e => setDescription(e.currentTarget.value)}
+                        required
+                    />
+                </label>
+
+                <div class="grid-2-col expense-form-grid">
+                    <label>Amount entry
+                        <select
+                            value={entryMode()}
+                            onChange={e => {
+                                const nextMode = e.currentTarget.value as 'price' | 'miles';
+                                setEntryMode(nextMode);
+                                if (nextMode === 'miles') setShareType('shared');
+                            }}
+                        >
+                            <option value="price">Price</option>
+                            <option value="miles">Mileage</option>
+                        </select>
+                    </label>
+
+                    <Show when={entryMode() === 'price'}>
+                        <label>How to charge
+                            <select value={shareType()} onChange={e => setShareType(e.currentTarget.value as 'shared' | 'per_person')}>
+                                <option value="shared">Split a total across selected attendees</option>
+                                <option value="per_person">Charge this amount per attendee</option>
+                            </select>
+                        </label>
+                    </Show>
+
+                    <Show when={entryMode() === 'price'} fallback={
+                        <label>Miles driven
+                            <input
+                                type="number"
+                                step="0.1"
+                                min="0.1"
+                                value={milesValue()}
+                                onInput={e => setMilesValue(e.currentTarget.value)}
+                                required
+                            />
+                        </label>
+                    }>
+                        <label>{shareType() === 'per_person' ? 'Price per person (£)' : 'Total to share (£)'}
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0.01"
+                                value={priceValue()}
+                                onInput={e => setPriceValue(e.currentTarget.value)}
+                                required
+                            />
+                        </label>
+                    </Show>
+                </div>
+
+                <Show when={entryMode() === 'miles'}>
+                    <div class="grid-2-col">
+                        <label>Rate per mile (£)
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0.01"
+                                value={ratePerMile()}
+                                onInput={e => setRatePerMile(e.currentTarget.value)}
+                                required
+                            />
+                        </label>
+                        <div class="expense-calculation">
+                            Mileage total: £{computedAmount().toFixed(2)}
+                        </div>
                     </div>
                 </Show>
+            </section>
+
+            <section class="expense-form-section">
+                <label>Who paid?
+                    <select
+                        value={payerType()}
+                        onChange={e => {
+                            const nextType = e.currentTarget.value as 'club' | 'member';
+                            setPayerType(nextType);
+                            if (nextType === 'club') setPaidByUserId('');
+                        }}
+                    >
+                        <option value="club">The club</option>
+                        <option value="member">A member (reimbursement)</option>
+                    </select>
+                </label>
+                <Show when={payerType() === 'member'}>
+                    <div>
+                        <span class="expense-field-label">Select the member who paid</span>
+                        <FuzzyPicker
+                            items={props.attendees}
+                            selectedId={paidByUserId()}
+                            onSelect={attendee => setPaidByUserId(String(attendee.id))}
+                            getLabel={attendee => `${attendee.first_name} ${attendee.last_name}`}
+                            placeholder="Search for a member"
+                            emptyText="No matching attendees."
+                            class="expense-member-picker"
+                        />
+                    </div>
+                </Show>
+
+                <Show when={payerType() === 'club'}>
+                    <label>Amount actually paid by the club (£)
+                        <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={clubPaidValue()}
+                            onInput={e => setClubPaidValue(e.currentTarget.value)}
+                            required
+                        />
+                    </label>
+                </Show>
+            </section>
+
+            <section class="expense-form-section">
+                <div class="flex-between align-center">
+                    <div>
+                        <strong>Who shares this charge?</strong>
+                        <div class="small-text text-muted">{chargedIds().length} of {props.attendees.length} attendees selected</div>
+                    </div>
+                </div>
+                <label class="expense-checkbox-row">
+                    <input
+                        type="checkbox"
+                        checked={chargedIds().length === props.attendees.length && props.attendees.length > 0}
+                        onChange={e => setChargedIds(e.currentTarget.checked ? props.attendees.map(attendee => attendee.id) : [])}
+                    />
+                    Charge all attendees
+                </label>
+                <Show when={chargedIds().length !== props.attendees.length}>
+                    <p class="small-text text-muted">Search for attendees to include. Everyone else is excluded.</p>
+                    <FuzzyPicker
+                        items={props.attendees}
+                        selectedIds={chargedIds()}
+                        onSelect={attendee => toggleCharged(attendee.id)}
+                        getLabel={attendee => `${attendee.first_name} ${attendee.last_name}`}
+                        placeholder="Search attendees"
+                        emptyText="No matching attendees."
+                        class="expense-member-picker"
+                    />
+                </Show>
+            </section>
+
+            <div class="expense-calculation">
+                <div>Member charges: <strong>£{totalMemberCharge().toFixed(2)}</strong></div>
+                <div>{chargedIds().length > 0 ? `£${perPersonCharge().toFixed(2)} per selected person` : 'No members selected'}</div>
+                <Show when={!paidByUserId()}>
+                    <div>Club outlay: <strong>£{(Number(clubPaidValue()) || 0).toFixed(2)}</strong></div>
+                    <div>Projected club profit/loss: <strong>£{(totalMemberCharge() - (Number(clubPaidValue()) || 0)).toFixed(2)}</strong></div>
+                </Show>
+                <Show when={paidByUserId()}>
+                    <div>The member payer will be reimbursed for this expense when funds are released.</div>
+                </Show>
             </div>
-        </div>
+
+            <button type="submit" class="primary full-width">{props.expense ? 'Save Expense' : 'Add Expense'}</button>
+        </form>
     );
 }

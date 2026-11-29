@@ -1,10 +1,9 @@
 import {
-    FaSolidUsers, FaSolidCalendarDay, FaSolidTicket,
+    FaSolidUsers, FaSolidCalendarDay,
     FaSolidIdCard, FaSolidGear, FaSolidFolder, FaSolidImage,
-    FaSolidArrowTrendUp, FaSolidList, FaSolidQuoteLeft,
+    FaSolidArrowTrendUp, FaSolidList, FaSolidQuoteLeft, FaSolidWallet,
     FaSolidEnvelope, FaSolidFileLines, FaSolidGavel, FaSolidKey
 } from 'solid-icons/fa';
-import { MdFillKayaking } from "solid-icons/md";
 
 export interface AdminModule {
     id: string;
@@ -12,6 +11,7 @@ export interface AdminModule {
     desc: string;
     icon: any;
     href: string;
+    advanced?: boolean;
     isVisible: (perms: string[], isPresident: boolean) => boolean;
 }
 
@@ -30,6 +30,7 @@ export const ADMIN_MODULES: AdminModule[] = [
         desc: 'Invite non-Durham members',
         icon: FaSolidEnvelope,
         href: '/admin/invitations',
+        advanced: true,
         isVisible: (perms) => perms.includes('user.manage')
     },
     {
@@ -86,6 +87,7 @@ export const ADMIN_MODULES: AdminModule[] = [
         desc: 'User roles & access',
         icon: FaSolidIdCard,
         href: '/admin/roles',
+        advanced: true,
         isVisible: (perms) => perms.includes('role.manage')
     },
     {
@@ -95,6 +97,14 @@ export const ADMIN_MODULES: AdminModule[] = [
         icon: FaSolidArrowTrendUp,
         href: '/admin/stats',
         isVisible: (perms) => perms.includes('transaction.manage') || perms.includes('event.manage.all') || perms.includes('site.admin')
+    },
+    {
+        id: 'finance',
+        title: 'Shared Finance',
+        desc: 'Apply shared costs without an event',
+        icon: FaSolidWallet,
+        href: '/admin/finance',
+        isVisible: (perms) => perms.includes('transaction.manage')
     },
     {
         id: 'forms',
@@ -118,15 +128,8 @@ export const ADMIN_MODULES: AdminModule[] = [
         desc: 'Homepage slideshow',
         icon: FaSolidImage,
         href: '/admin/slides',
+        advanced: true,
         isVisible: (perms) => perms.includes('exec.publish') || perms.includes('site.admin') || perms.length > 0
-    },
-    {
-        id: 'kit',
-        title: 'Inventory',
-        desc: 'Club equipment inventory',
-        icon: MdFillKayaking,
-        href: '/admin/kit',
-        isVisible: (perms) => perms.includes('kit.manage')
     },
     {
         id: 'globals',
@@ -134,6 +137,7 @@ export const ADMIN_MODULES: AdminModule[] = [
         desc: 'System configuration',
         icon: FaSolidGear,
         href: '/admin/globals',
+        advanced: true,
         isVisible: (perms, isPresident) => isPresident || perms.includes('globals.manage') || perms.includes('site.admin')
     }
 ];

@@ -19,7 +19,7 @@ interface Transaction {
     created_at: string;
 }
 
-export default function TransactionsTab(props: { userId: number }) {
+export default function TransactionsTab(props: { userId: number; canWrite: boolean }) {
     const { notify } = useNotifications();
     const [editingId, setEditingId] = createSignal<number | null>(null);
 
@@ -68,11 +68,15 @@ export default function TransactionsTab(props: { userId: number }) {
         e.preventDefault();
         if (!props.userId) return;
         const form = e.target as HTMLFormElement;
-        const amount = (form.querySelector('[name="amount"]') as HTMLInputElement).value;
-        const description = (form.querySelector('[name="description"]') as HTMLInputElement).value;
+        const amount = Number((form.querySelector('[name="amount"]') as HTMLInputElement).value);
+        const description = (form.querySelector('[name="description"]') as HTMLInputElement).value.trim();
+        if (!Number.isFinite(amount) || amount === 0 || !description) {
+            notify('Error', 'Enter a non-zero amount and a description.', 'error');
+            return;
+        }
         try {
             await apiRequest('POST', `/api/admin/user/${props.userId}/transaction`, { amount, description });
-            notify('Success', 'Transaction added', 'success');
+            notify('Success', 'Event-free payment applied to the account.', 'success');
             refetch();
             form.reset();
         } catch (e) { notify('Error', 'Failed to add', 'error'); }
@@ -184,13 +188,16 @@ export default function TransactionsTab(props: { userId: number }) {
             </Panel>
 
             <Panel title="Transaction History" icon={FaSolidWallet}>
-                <div class="liquid-container transaction-item new-entry-row">
-                    <form class="tx-edit-grid" onSubmit={handleAdd}>
-                        <input name="description" type="text" placeholder="Description (e.g. Top Up)" class="compact-input" required />
-                        <input name="amount" type="number" step="0.01" placeholder="Amount" class="compact-input" required />
-                        <button type="submit" class="small-btn icon-text-btn min-w-100"><FaSolidPlus /> Add</button>
-                    </form>
-                </div>
+                <Show when={props.canWrite}>
+                    <p class="small-text text-muted">Apply a payment or balance adjustment without creating or linking an event. Positive amounts add funds; negative amounts apply a charge.</p>
+                    <div class="liquid-container transaction-item new-entry-row">
+                        <form class="tx-edit-grid" onSubmit={handleAdd}>
+                            <input name="description" type="text" placeholder="Description (e.g. Club payment)" class="compact-input" required />
+                            <input name="amount" type="number" step="0.01" placeholder="Amount (+ / -)" class="compact-input" required />
+                            <button type="submit" class="small-btn icon-text-btn min-w-100"><FaSolidPlus /> Apply payment</button>
+                        </form>
+                    </div>
+                </Show>
 
                 <div id="admin-tx-list" class="mt-4">
                     <For each={data()?.transactions}>

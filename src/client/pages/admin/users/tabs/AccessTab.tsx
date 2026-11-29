@@ -149,7 +149,7 @@ export default function AccessTab(props: { user: any, refetchUser: () => void })
                 isOpen={isPresidentModalOpen()}
                 onClose={closePresidentModal}
                 title="Transfer Presidency"
-                maxWidth="600px"
+                maxWidth="900px"
                 footer={
                     <>
                         <LiquidButton class="secondary outline" onClick={closePresidentModal} borderRadius={12}>Cancel</LiquidButton>

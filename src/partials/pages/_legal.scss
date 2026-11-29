@@ -29,6 +29,30 @@
     }
   }
 
+  .legal-form-intro {
+    max-width: 760px;
+    margin: -1rem auto 0;
+    color: var(--pico-muted-color);
+    text-align: center;
+  }
+
+  .field-invalid {
+    color: var(--color-bad);
+
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      border-color: var(--color-bad) !important;
+      box-shadow: 0 0 0 1px var(--color-bad);
+    }
+
+    input[type="checkbox"],
+    input[type="radio"] {
+      outline: 2px solid var(--color-bad);
+      outline-offset: 2px;
+    }
+  }
+
   .legal-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -43,7 +67,7 @@
     }
   }
 
-  .glass-panel {
+  .liquid-container {
     @include liquid-glass(1.5rem, var(--border-radius-lg));
     fieldset {
       margin-bottom: 1rem;
@@ -90,13 +114,6 @@
       font-size: 1.1rem;
     }
 
-    .validation-message {
-      color: var(--color-bad);
-      font-size: 0.85rem;
-      margin-top: 0.25rem;
-      display: block;
-    }
-
     .expandable-section {
       display: grid;
       grid-template-rows: 0fr;
@@ -114,6 +131,13 @@
       .expandable-content {
         min-height: 0;
       }
+    }
+
+    .validation-message {
+      display: block;
+      margin-top: 0.25rem;
+      color: var(--color-bad);
+      font-size: 0.85rem;
     }
   }
 }

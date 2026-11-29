@@ -53,44 +53,7 @@ import Logger from '../../misc/Logger.js';
             }
         }
 
-        // 3. Create kit_items table
-        try {
-            await db.run(`
-                CREATE TABLE IF NOT EXISTS kit_items (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    name VARCHAR(255) NOT NULL,
-                    type ENUM('paddle', 'ba', 'boat', 'wetsuit', 'cag', 'helmet', 'other') NOT NULL,
-                    size ENUM('XS', 'S', 'M', 'L', 'XL', 'XXL', 'None') DEFAULT 'None',
-                    total_quantity INT NOT NULL DEFAULT 0,
-                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-                )
-            `);
-            Logger.info('Created kit_items table.');
-        } catch (e) {
-            Logger.error('Error creating kit_items table:', e);
-        }
-
-        // 4. Create event_kit_requests table
-        try {
-            await db.run(`
-                CREATE TABLE IF NOT EXISTS event_kit_requests (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    event_id INT NOT NULL,
-                    user_id INT NOT NULL,
-                    kit_item_id INT NOT NULL,
-                    is_fulfilled TINYINT(1) DEFAULT 0,
-                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                    FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
-                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-                    FOREIGN KEY (kit_item_id) REFERENCES kit_items(id) ON DELETE CASCADE
-                )
-            `);
-            Logger.info('Created event_kit_requests table.');
-        } catch (e) {
-            Logger.error('Error creating event_kit_requests table:', e);
-        }
-
-        // 5. Update user_roles to allow multiple roles (composite primary key)
+        // 3. Update user_roles to allow multiple roles (composite primary key)
         try {
             // Check current primary key status
             const columns: any[] = await db.all("SHOW COLUMNS FROM user_roles");

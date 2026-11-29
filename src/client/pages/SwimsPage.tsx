@@ -244,7 +244,7 @@ export default function SwimsPage() {
                     isOpen={!!selectedUser()}
                     onClose={() => setSelectedUser(null)}
                     title={canManage() ? `Manage Swims: ${selectedUser()?.first_name} ${selectedUser()?.last_name}` : `${selectedUser()?.first_name}'s Swim History`}
-                    maxWidth="800px"
+                    maxWidth="900px"
                 >
                     <Show when={selectedUser()}>
                         <div classList={{ 'read-only-history': !canManage() }}>

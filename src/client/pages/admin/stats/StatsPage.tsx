@@ -3,8 +3,7 @@ import { createResource, For, Show, createMemo, onMount, onCleanup } from "solid
 import { apiRequest } from "@/utils/api";
 import Panel from "@/components/Panel";
 import { 
-    FaSolidPoundSign, FaSolidUsers, FaSolidCalendarDay, 
-    FaSolidArrowTrendUp 
+    FaSolidPoundSign, FaSolidUsers, FaSolidCalendarDay
 } from 'solid-icons/fa';
 import { onUpdate } from "@/utils/updates";
 import MonitoringDashboard from "./MonitoringDashboard";
@@ -73,7 +72,7 @@ export default function StatsPage() {
     const maxFinance = createMemo(() => {
         const monthly = financeData()?.monthly || [];
         if (monthly.length === 0) return 1;
-        return Math.max(...monthly.map((m: any) => Math.max(m.income || 0, m.expense || 0)), 1);
+        return Math.max(...monthly.map((m: any) => m.expense || 0), 1);
     });
 
     const maxCategory = createMemo(() => {
@@ -95,19 +94,17 @@ export default function StatsPage() {
                 <Panel title="Financial Overview" icon={FaSolidPoundSign} class="full-width">
                     <div class="charts-row">
                         <div class="chart-box">
-                            <h4>Monthly Income vs Expenses</h4>
+                            <h4>Monthly Club Cash Outflow</h4>
                             <Show when={financeData() || !financeData.loading} fallback={<p>Loading...</p>}>
                                 <div class="multi-chart">
                                     <div class="legend">
-                                        <span class="dot income"></span> Income
-                                        <span class="dot expense"></span> Expense
+                                        <span class="dot expense"></span> Club-paid event expenses
                                     </div>
                                     <div class="bars-wrapper">
                                         <For each={financeData()?.monthly || []} fallback={<div class="no-data-msg">No data available</div>}>
                                             {m => (
                                                 <div class="month-col">
-                                                    <div class="bar income bar-height-style" style={{ "--bar-height": `${((m.income || 0) / maxFinance()) * 130}px` }} title={`Income: £${m.income}`}></div>
-                                                    <div class="bar expense bar-height-style" style={{ "--bar-height": `${((m.expense || 0) / maxFinance()) * 130}px` }} title={`Expense: £${m.expense}`}></div>
+                                                    <div class="bar expense bar-height-style" style={{ "--bar-height": `${((m.expense || 0) / maxFinance()) * 130}px` }} title={`Club outflow: £${m.expense}`}></div>
                                                     <span class="label">{m.month?.split('-')[1] || '?'}</span>
                                                 </div>
                                             )}
@@ -175,27 +172,7 @@ export default function StatsPage() {
                 </Panel>
 
                 {/* Leaderboards Section */}
-                <div class="dual-grid">
-                    <Panel title="Top Spenders (All Time)" icon={FaSolidArrowTrendUp}>
-                        <div class="item-list">
-                            <Show when={leaderboardData() || !leaderboardData.loading} fallback={<p>Loading...</p>}>
-                                <For each={leaderboardData()?.top_spenders || []} fallback={<div class="no-data-msg">No spenders yet</div>}>
-                                    {u => (
-                                        <div class="list-item">
-                                            <div class="item-details">
-                                                <span class="item-title">{u.first_name} {u.last_name}</span>
-                                            </div>
-                                            <div class="item-value-group">
-                                                <span class="item-value">£{(u.total_spent || 0).toFixed(2)}</span>
-                                            </div>
-                                        </div>
-                                    )}
-                                </For>
-                            </Show>
-                        </div>
-                    </Panel>
-
-                    <Panel title="Most Active Members" icon={FaSolidCalendarDay}>
+                <Panel title="Most Active Members" icon={FaSolidCalendarDay}>
                         <div class="item-list">
                             <Show when={leaderboardData() || !leaderboardData.loading} fallback={<p>Loading...</p>}>
                                 <For each={leaderboardData()?.most_active || []} fallback={<div class="no-data-msg">No active members yet</div>}>
@@ -212,8 +189,7 @@ export default function StatsPage() {
                                 </For>
                             </Show>
                         </div>
-                    </Panel>
-                </div>
+                </Panel>
                 
                 <MonitoringDashboard />
             </div>

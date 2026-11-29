@@ -64,6 +64,15 @@ export default class Globals {
                     error: "Value must be an integer.",
                     permission: "Authenticated",
                 },
+                DebtTimeoutDays: {
+                    data: 10,
+                    name: "Debt Grace Period (Days)",
+                    description: "Days members have to clear their debt after first exceeding the debt limit.",
+                    type: "number",
+                    regexp: "^(0|[1-9]\\d*)$",
+                    error: "Value must be a non-negative whole number.",
+                    permission: "President",
+                },
                 MembershipCost: {
                     data: 50,
                     name: "Membership Cost",
@@ -111,24 +120,6 @@ export default class Globals {
                     permission: "President",
                     hidden: true,
                 },
-                MileageCost: {
-                    data: 0.45,
-                    name: "Mileage Cost",
-                    description: "Price per mile for driver reimbursements.",
-                    type: "number",
-                    regexp: "^\\d+(\\.\\d{1,2})?$",
-                    error: "Value must be a valid currency amount.",
-                    permission: "President",
-                },
-                ExpenseReportStartLimit: {
-                    data: 1,
-                    name: "Expense Reporting Lead Time",
-                    description: "Hours before an event starts that expenses and mileage can be reported.",
-                    type: "number",
-                    regexp: "^\\d+$",
-                    error: "Value must be a non-negative integer.",
-                    permission: "Authenticated",
-                },
                 AllowFreeSignupsInDebt: {
                     data: 1,
                     name: "Allow Free Signups in Debt",
@@ -161,7 +152,20 @@ export default class Globals {
             Globals.cache = defaults;
         } else if (!Globals.cache) {
             try {
-                Globals.cache = JSON.parse(fs.readFileSync(this.path, 'utf-8'));
+                const cache: GlobalCache = JSON.parse(fs.readFileSync(this.path, 'utf-8'));
+                if (!cache.DebtTimeoutDays) {
+                    cache.DebtTimeoutDays = {
+                        data: 10,
+                        name: "Debt Grace Period (Days)",
+                        description: "Days members have to clear their debt after first exceeding the debt limit.",
+                        type: "number",
+                        regexp: "^(0|[1-9]\\d*)$",
+                        error: "Value must be a non-negative whole number.",
+                        permission: "President",
+                    };
+                    fs.writeFileSync(this.path, JSON.stringify(cache, null, 4));
+                }
+                Globals.cache = cache;
             } catch (error) {
                 Logger.error('Failed to load globals.json:', error);
                 Globals.cache = {};

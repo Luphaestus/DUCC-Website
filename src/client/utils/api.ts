@@ -6,13 +6,36 @@
 
 import { updateConnectionStatus } from '../connection.js';
 import { getCookie } from './utils.js';
-import { NoInternetEvent } from './events/events.js';
 import { useNotifications, NotificationTypes } from '../stores/notifications';
+import { getDebugPreviewToken } from './debugPreview';
 
 /**
  * Cache for GET requests to reduce redundant network traffic.
  */
 const cache = new Map<string, Promise<any>>();
+let cacheClearPromise: Promise<void> | null = null;
+
+/**
+ * Clear in-memory API responses and files stored by service workers.
+ */
+async function clearAllClientCaches(): Promise<void> {
+    cache.clear();
+    if (typeof window === 'undefined' || !('caches' in window)) return;
+    if (cacheClearPromise) return cacheClearPromise;
+
+    cacheClearPromise = (async () => {
+        try {
+            const cacheNames = await window.caches.keys();
+            await Promise.all(cacheNames.map(cacheName => window.caches.delete(cacheName)));
+        } catch (error) {
+            console.error('Failed to clear browser caches:', error);
+        } finally {
+            cacheClearPromise = null;
+        }
+    })();
+
+    return cacheClearPromise;
+}
 
 /**
  * Manually clear the API GET cache.
@@ -22,18 +45,21 @@ function clearApiCache(url?: string | boolean): void {
     else cache.clear();
 }
 
-NoInternetEvent.subscribe(() => {
-    clearApiCache();
-});
-
 /**
  * @param {string} method - HTTP method (GET, POST, PUT, DELETE).
  * @param {string} url - Target URL.
  * @param {any} [data=null] - Json Payload, or cache controls for GET requests.
  * @param {boolean} [silent=false] - If true, skip automatic redirects and notifications on error.
+ * @param {AbortSignal} [signal] - Optional request cancellation signal.
  * @returns {Promise<any>}
  */
-async function apiRequest(method: string, url: string, data: any = null, silent: boolean = false): Promise<any> {
+async function apiRequest(
+    method: string,
+    url: string,
+    data: any = null,
+    silent: boolean = false,
+    signal?: AbortSignal
+): Promise<any> {
     if (method === 'GET') {
         if (data === true) {
             if (cache.has(url)) return cache.get(url)!;
@@ -48,6 +74,11 @@ async function apiRequest(method: string, url: string, data: any = null, silent:
         method,
         headers: {}
     };
+    if (signal) options.signal = signal;
+    const debugPreviewToken = getDebugPreviewToken();
+    if (debugPreviewToken) {
+        (options.headers as Record<string, string>)['X-Ducc-Debug-Preview'] = debugPreviewToken;
+    }
 
     if (method !== 'GET') {
         const csrfToken = getCookie('XSRF-TOKEN');
@@ -64,10 +95,10 @@ async function apiRequest(method: string, url: string, data: any = null, silent:
     const requestPromise = (async () => {
         try {
             const response = await fetch(url, options);
-            gotResponse = true;
             updateConnectionStatus(true);
 
             const text = await response.text();
+            gotResponse = true;
             if (!text && response.status >= 200 && response.status < 300) {
                 return {};
             }
@@ -121,8 +152,9 @@ async function apiRequest(method: string, url: string, data: any = null, silent:
             if (isAbort) throw error;
 
             // Only update connection status to false if it's a network error (no response)
-            if (!gotResponse && !silent) {
-                updateConnectionStatus(false);
+            if (!gotResponse) {
+                void clearAllClientCaches();
+                if (!silent) updateConnectionStatus(false);
             }
 
             const finalError = error instanceof Error ? error : new Error(error.message || 'Network error');
@@ -209,6 +241,7 @@ async function uploadFile(file: File, options: UploadOptions = {}): Promise<numb
         };
 
         xhr.onerror = () => {
+            void clearAllClientCaches();
             updateConnectionStatus(false);
             reject(new Error('Network error during upload'));
         };
@@ -218,4 +251,4 @@ async function uploadFile(file: File, options: UploadOptions = {}): Promise<numb
 }
 
 
-export { apiRequest, clearApiCache, uploadFile };
+export { apiRequest, clearApiCache, clearAllClientCaches, uploadFile };

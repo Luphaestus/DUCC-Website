@@ -82,7 +82,7 @@ const CategoriesModal = (props: {
     };
 
     return (
-        <Modal isOpen={props.isOpen} onClose={props.onClose} title="Manage Categories" maxWidth="800px">
+        <Modal isOpen={props.isOpen} onClose={props.onClose} title="Manage Categories" maxWidth="900px">
             <div class="categories-list">
                 <For each={props.categories}>
                     {(cat) => (
@@ -166,7 +166,7 @@ const EditFileModal = (props: {
     };
 
     return (
-        <Modal isOpen={props.isOpen} onClose={props.onClose} title="Edit File" maxWidth="800px">
+        <Modal isOpen={props.isOpen} onClose={props.onClose} title="Edit File" maxWidth="900px">
             <Show when={props.file}>
                 <form class="modern-form" onSubmit={handleSubmit}>
                     <label>Title
@@ -266,7 +266,8 @@ export default function FilesPage() {
                 search: params.search,
                 categoryId: params.categoryId,
                 sort: params.sort,
-                order: params.order
+                order: params.order,
+                includeUsed: 'false'
             });
             const res = await apiRequest('GET', `/api/files?${query.toString()}`);
             return { files: res.data.files as FileRecord[], totalPages: res.data.totalPages, categoryId: params.categoryId };
@@ -456,7 +457,7 @@ export default function FilesPage() {
                 onSave={refetchFiles}
             />
 
-            <Modal isOpen={showUpload()} onClose={() => setShowUpload(false)} title="Upload Files" maxWidth="800px">
+            <Modal isOpen={showUpload()} onClose={() => setShowUpload(false)} title="Upload Files" maxWidth="900px">
                 <form class="modern-form" onSubmit={handleUploadSubmit}>
                     <UploadWidget 
                         selectMode="multiple" 

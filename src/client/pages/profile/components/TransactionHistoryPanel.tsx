@@ -5,6 +5,7 @@ import type { Transaction } from "../types";
 
 interface TransactionHistoryPanelProps {
     transactions: Transaction[];
+    onViewEventBreakdown: (eventId: number) => void;
 }
 
 export default function TransactionHistoryPanel(props: TransactionHistoryPanelProps) {
@@ -26,7 +27,15 @@ export default function TransactionHistoryPanel(props: TransactionHistoryPanelPr
                                         <span class="badge warning mini-badge ml-2">Pending Verification</span>
                                     </Show>
                                 </span>
-                                <span class="item-subtitle">{new Date(tx.created_at).toLocaleDateString('en-GB')}</span>
+                                <span class="item-subtitle">
+                                    {new Date(tx.created_at).toLocaleDateString('en-GB')}
+                                    <Show when={tx.event_id && tx.status === 'completed'}>
+                                        {' · '}
+                                        <button class="small-btn secondary outline mini-btn" onClick={() => props.onViewEventBreakdown(Number(tx.event_id))}>
+                                            View event breakdown
+                                        </button>
+                                    </Show>
+                                </span>
                             </div>
                             <div class="item-value-group">
                                 <span class="item-value" classList={{ positive: tx.amount > 0, negative: tx.amount < 0, muted: tx.status === 'pending' }}>

@@ -1,4 +1,4 @@
-import { ParentProps, onMount, onCleanup, createSignal, Show, ErrorBoundary, createEffect } from "solid-js";
+import { ParentProps, onMount, onCleanup, createSignal, Show, ErrorBoundary, createEffect, createResource, For } from "solid-js";
 import { useNavigate, useSearchParams } from "@solidjs/router";
 import Navbar from "./components/Navbar";
 import Background from "./components/Background";
@@ -33,13 +33,88 @@ import { showGoodbye } from "./stores/presidentGoodbye";
 import { triggerExecGoodbye } from "./stores/presidentGoodbye";
 import { useAuth } from "./stores/auth";
 import { useNotifications } from "./stores/notifications";
+import { clearAllClientCaches, clearApiCache } from "./utils/api";
+import {
+  DEBUG_PREVIEW_CHANGED_EVENT,
+  DEBUG_PREVIEW_EVENT_PATH_KEY,
+  DEBUG_PREVIEW_PERSONA_KEY,
+  DEBUG_PREVIEW_TITLE_KEY,
+  DEBUG_PREVIEW_TOKEN_KEY,
+  notifyDebugPreviewChanged
+} from "./utils/debugPreview";
+import {
+  dismissImportantIssue,
+  ACCOUNT_BALANCE_CHANGED_EVENT,
+  getImportantIssues,
+  IMPORTANT_ISSUES_CHANGED_EVENT,
+  isImportantIssueDismissed,
+  removeImportantIssue,
+  saveImportantIssue,
+  type ImportantIssue
+} from "./utils/importantIssues";
 
 export default function App(props: ParentProps) {
   const navigate = useNavigate();
   window.solidNavigate = navigate;
   const { notify } = useNotifications();
-  const { user } = useAuth();
+  const { user, refetchUser } = useAuth();
   const [isOffline, setIsOffline] = createSignal(!isServerConnected);
+  const [debugPreviewTitle, setDebugPreviewTitle] = createSignal("");
+  const [debugPreviewPersona, setDebugPreviewPersona] = createSignal("");
+  const [debugPreviewEventPath, setDebugPreviewEventPath] = createSignal("");
+  const [importantIssues, setImportantIssues] = createSignal<ImportantIssue[]>([]);
+  const [debtStatus, { refetch: refetchDebtStatus }] = createResource(
+    () => user()?.id ?? null,
+    async userId => {
+      if (!userId) return null;
+      try {
+        return await apiRequest("GET", "/api/user/debt-status", null, true);
+      } catch (error) {
+        console.error("Could not check the member debt status:", error);
+        return null;
+      }
+    }
+  );
+
+  const syncDebugPreview = () => {
+    try {
+      setDebugPreviewTitle(window.sessionStorage.getItem(DEBUG_PREVIEW_TITLE_KEY) || "");
+      setDebugPreviewPersona(window.sessionStorage.getItem(DEBUG_PREVIEW_PERSONA_KEY) || "");
+      setDebugPreviewEventPath(window.sessionStorage.getItem(DEBUG_PREVIEW_EVENT_PATH_KEY) || "");
+    } catch (error) {
+      console.error("Could not read the debug preview state:", error);
+      setDebugPreviewTitle("");
+      setDebugPreviewPersona("");
+      setDebugPreviewEventPath("");
+    }
+  };
+
+  const syncImportantIssues = () => {
+    const userId = Number(user()?.id || 0);
+    setImportantIssues(userId > 0 ? getImportantIssues(userId) : []);
+  };
+
+  const dismissIssue = (id: string) => {
+    const userId = Number(user()?.id || 0);
+    dismissImportantIssue(userId, id);
+    syncImportantIssues();
+  };
+
+  const exitDebugPreview = async () => {
+    try {
+      window.sessionStorage.removeItem(DEBUG_PREVIEW_TOKEN_KEY);
+      window.sessionStorage.removeItem(DEBUG_PREVIEW_TITLE_KEY);
+      window.sessionStorage.removeItem(DEBUG_PREVIEW_PERSONA_KEY);
+      window.sessionStorage.removeItem(DEBUG_PREVIEW_EVENT_PATH_KEY);
+    } catch (error) {
+      console.error("Could not clear the debug preview state:", error);
+      return;
+    }
+    clearApiCache();
+    notifyDebugPreviewChanged();
+    await refetchUser();
+    navigate("/debug");
+  };
 
   /* ==========================================================================
    * START TEMPORARY URL THEME OVERRIDE - REMOVE THIS BLOCK LATER
@@ -67,17 +142,112 @@ export default function App(props: ParentProps) {
    * END TEMPORARY URL THEME OVERRIDE
    * ========================================================================== */
 
-  // Handle dynamic import errors (common after redeploy)
-  window.addEventListener('error', (e) => {
-    if (e.message?.includes('error loading dynamically imported module')) {
-        console.warn('Hashed module not found, refreshing page...');
-        window.location.reload();
+  const isDynamicImportError = (error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error || '');
+    return /(?:failed to fetch|error loading) dynamically imported module|chunkloaderror/i.test(message);
+  };
+
+  const isNetworkError = (error: unknown) => {
+    const message = error instanceof Error ? `${error.name} ${error.message}` : String(error || '');
+    return /networkerror|failed to fetch|load failed|network request failed/i.test(message);
+  };
+
+  const recoverFromStaleAssets = () => {
+    const recoveryKey = 'ducc:asset-recovery-at';
+    const now = Date.now();
+    try {
+      const lastRecovery = Number(sessionStorage.getItem(recoveryKey) || 0);
+      if (lastRecovery && now - lastRecovery < 30_000) return;
+      sessionStorage.setItem(recoveryKey, String(now));
+    } catch (error) {
+      console.warn('Could not record asset recovery attempt:', error);
     }
-  }, true);
+
+    console.warn('An application module failed to load; clearing cached files and reloading.');
+    void clearAllClientCaches().finally(() => window.location.reload());
+  };
+
+  createEffect(() => {
+    const currentUser = user();
+    const status = debtStatus();
+    if (!currentUser) {
+      setImportantIssues([]);
+      return;
+    }
+    const userId = Number(currentUser.id);
+    syncImportantIssues();
+    if (debtStatus.loading || !status) return;
+
+    const existingDebtIssues = getImportantIssues(userId)
+      .filter(issue => issue.id.startsWith(`debt:${userId}:`));
+    if (!status.overLimit) {
+      if (existingDebtIssues.length > 0) {
+        const [issue, ...duplicates] = existingDebtIssues;
+        saveImportantIssue(userId, {
+          ...issue,
+          tone: "success",
+          title: "Debt cleared — event sign-ups are available",
+          message: "Your balance is back within the club limit. You can sign up for events again.",
+          actions: [{ label: "Browse events", path: "/events" }]
+        });
+        duplicates.forEach(duplicate => dismissImportantIssue(userId, duplicate.id));
+      }
+      syncImportantIssues();
+      return;
+    }
+    if (!status.startedAt) return;
+
+    const id = `debt:${userId}:${status.startedAt}:${status.restricted ? "restricted" : "warning"}`;
+    const previousStateId = `debt:${userId}:${status.startedAt}:${status.restricted ? "warning" : "restricted"}`;
+    removeImportantIssue(userId, previousStateId);
+    if (isImportantIssueDismissed(userId, id)) return;
+    saveImportantIssue(userId, {
+      id,
+      tone: status.restricted ? "warning" : "info",
+      title: status.restricted ? "Event sign-ups paused due to debt" : "Debt payment deadline approaching",
+      message: status.restricted
+        ? "Your debt deadline has passed, so you cannot sign up for events until you arrange repayment."
+        : `Your balance is below the club limit. You have ${status.daysRemaining ?? 0} day(s) to agree a repayment plan before event sign-ups are paused.`,
+      actions: [{ label: "View balance", path: "/profile/balance" }]
+    });
+    syncImportantIssues();
+  });
 
   onMount(() => {
     initPWA();
     initUpdates();
+    syncDebugPreview();
+    syncImportantIssues();
+    window.addEventListener(DEBUG_PREVIEW_CHANGED_EVENT, syncDebugPreview);
+    window.addEventListener(IMPORTANT_ISSUES_CHANGED_EVENT, syncImportantIssues);
+    window.addEventListener("storage", syncImportantIssues);
+    const handleBalanceChange = () => refetchDebtStatus();
+    window.addEventListener(ACCOUNT_BALANCE_CHANGED_EVENT, handleBalanceChange);
+    const debtRefreshInterval = window.setInterval(() => {
+      if (user()?.id && debtStatus()?.overLimit) refetchDebtStatus();
+    }, 60_000);
+    const updateCleanup = onUpdate(event => {
+      const currentUserId = Number(user()?.id || 0);
+      if (event.type === "balance_update" && Number(event.data?.userId) === currentUserId) {
+        refetchDebtStatus();
+      }
+    });
+
+    const handleNetworkOrAssetError = (error: unknown) => {
+      if (isDynamicImportError(error)) {
+        recoverFromStaleAssets();
+      } else if (isNetworkError(error)) {
+        void clearAllClientCaches();
+      }
+    };
+    const handleWindowError = (event: ErrorEvent) => {
+      handleNetworkOrAssetError(event.error || event.message);
+    };
+    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+      handleNetworkOrAssetError(event.reason);
+    };
+    window.addEventListener('error', handleWindowError);
+    window.addEventListener('unhandledrejection', handleUnhandledRejection);
 
     // Check for goodbye role
     const u = user();
@@ -88,7 +258,7 @@ export default function App(props: ParentProps) {
         setIsOffline(!isServerConnected);
     });
 
-    const updateCleanup = onUpdate((event) => {
+    const generalUpdateCleanup = onUpdate((event) => {
         if (event.type === 'upcoming_event') {
             notify(
                 'Event Starting Soon',
@@ -114,6 +284,14 @@ export default function App(props: ParentProps) {
     onCleanup(() => {
         cleanup();
         updateCleanup();
+        generalUpdateCleanup();
+        window.removeEventListener('error', handleWindowError);
+        window.removeEventListener('unhandledrejection', handleUnhandledRejection);
+        window.removeEventListener(DEBUG_PREVIEW_CHANGED_EVENT, syncDebugPreview);
+        window.removeEventListener(IMPORTANT_ISSUES_CHANGED_EVENT, syncImportantIssues);
+        window.removeEventListener("storage", syncImportantIssues);
+        window.removeEventListener(ACCOUNT_BALANCE_CHANGED_EVENT, handleBalanceChange);
+        window.clearInterval(debtRefreshInterval);
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.removeEventListener('message', handleSWMessage);
         }
@@ -127,12 +305,44 @@ export default function App(props: ParentProps) {
       </Show>
       <Navbar />
       <main class="container">
+        <Show when={debugPreviewTitle() || importantIssues().length > 0}>
+          <div class="app-status-banners">
+            <Show when={debugPreviewTitle()}>
+              <aside class="debug-preview-ribbon" role="status">
+                <div><strong>{debugPreviewPersona() || "Synthetic member view"}</strong><span>{debugPreviewTitle()} · limited to this synthetic account</span></div>
+                <div class="debug-preview-actions">
+                  <Show when={debugPreviewEventPath()}>
+                    <button class="secondary outline" onClick={() => navigate(debugPreviewEventPath())}>Return to scenario event</button>
+                  </Show>
+                  <button class="secondary" onClick={exitDebugPreview}>Exit preview</button>
+                </div>
+              </aside>
+            </Show>
+            <For each={importantIssues()}>
+              {issue => (
+                <aside class={`important-issue-banner tone-${issue.tone}`} role="status">
+                  <div class="important-issue-content">
+                    <strong>{issue.title}</strong>
+                    <p>{issue.message}</p>
+                  </div>
+                  <div class="important-issue-actions">
+                    <For each={issue.actions}>
+                      {action => <button class="secondary" onClick={() => navigate(action.path)}>{action.label}</button>}
+                    </For>
+                    <button class="important-issue-dismiss" aria-label={`Dismiss: ${issue.title}`} onClick={() => dismissIssue(issue.id)}>Dismiss</button>
+                  </div>
+                </aside>
+              )}
+            </For>
+          </div>
+        </Show>
         <Show when={isOffline()}>
             <NoInternetPage />
         </Show>
         <div id="solid-root">
           <ErrorBoundary fallback={(err) => {
             console.error("Global App Error:", err);
+            if (isDynamicImportError(err)) recoverFromStaleAssets();
             return (
               <ErrorView
                 id="global-error"

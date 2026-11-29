@@ -9,9 +9,9 @@ import Globals from '../misc/globals.js';
 import AttendanceDB from '../db/attendanceDB.js';
 import TagsDB from '../db/tagsDB.js';
 import RolesDB from '../db/rolesDB.js';
-import TransactionsDB from '../db/transactionDB.js';
 import UserDB from '../db/userDB.js';
 import { DatabaseWrapper } from '../db/db.js';
+import DebtRules from './DebtRules.js';
 
 export default class EventRules {
     /**
@@ -81,20 +81,11 @@ export default class EventRules {
 
         if (!user.filled_legal_info) return new statusObject(403, 'Legal info incomplete');
 
-        const balanceRes = await TransactionsDB.get_balance(db, user.id);
-        const balance = balanceRes.getData();
-        const minMoney = new Globals().getFloat('MinMoney');
-        
-        // Account for payment plans (debt limits)
-        let effectiveBalance = balance;
-        if (user.debt_limit && (!user.debt_limit_expires_at || new Date(user.debt_limit_expires_at) > new Date())) {
-            effectiveBalance += Number(user.debt_limit);
-        }
-
-        if (effectiveBalance < minMoney) {
+        const debtStatus = await DebtRules.syncTimeout(db, user.id, -Number(event.upfront_cost || 0));
+        if (debtStatus.restricted) {
             const allowFree = new Globals().getInt('AllowFreeSignupsInDebt') === 1;
             if (!(allowFree && Number(event.upfront_cost) === 0)) {
-                return new statusObject(403, 'Outstanding debts');
+                return new statusObject(403, 'Your account is restricted because the debt grace period has expired.');
             }
         }
 

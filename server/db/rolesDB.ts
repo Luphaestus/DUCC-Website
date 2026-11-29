@@ -277,28 +277,29 @@ export default class RolesDB {
         }
     }
 
-    /**
-     * Create a new role definition.
-     */
-    static async createRole(db: DatabaseWrapper, name: string, description: string, permissions: string[], exec_ranking: number = 4): Promise<statusObject> {
+   static async createRole(db: DatabaseWrapper, name: string, description: string, permissions: string[], exec_ranking: number = 4): Promise<statusObject> {
         try {
             const existingRole = await db.get('SELECT id FROM roles WHERE name = ?', [name]);
             if (existingRole) {
                 return new statusObject(409, 'A role with this name already exists.');
             }
 
-            const result = await db.run('INSERT INTO roles (name, description, exec_ranking) VALUES (?, ?, ?)', [name, description, exec_ranking]);
-            const roleId = result.lastID;
+            const roleId = await db.transaction(async (tx) => {
+                const result = await tx.run('INSERT INTO roles (name, description, exec_ranking) VALUES (?, ?, ?)', [name, description, exec_ranking]);
+                const newRoleId = result.lastID;
 
-            if (permissions && Array.isArray(permissions)) {
-                permissions = Permissions.filterScopedPerms(permissions);
-                for (const slug of permissions) {
-                    const perm = await db.get('SELECT id FROM permissions WHERE slug = ?', [slug]);
-                    if (perm) {
-                        await db.run('INSERT INTO role_permissions (role_id, permission_id) VALUES (?, ?)', [roleId, perm.id]);
+                if (permissions && Array.isArray(permissions)) {
+                    const uniquePerms = [...new Set(Permissions.filterScopedPerms(permissions))];
+                    for (const slug of uniquePerms) {
+                        const perm = await tx.get('SELECT id FROM permissions WHERE slug = ?', [slug]);
+                        if (perm) {
+                            await tx.run('INSERT IGNORE INTO role_permissions (role_id, permission_id) VALUES (?, ?)', [newRoleId, perm.id]);
+                        }
                     }
                 }
-            }
+                return newRoleId;
+            });
+
             return new statusObject(201, 'Role created', { id: roleId });
         } catch (e) {
             Logger.error('Database error creating role:', e);
@@ -307,7 +308,7 @@ export default class RolesDB {
     }
 
     /**
-     * Update an existing role definition and its permission mappings.
+- Update an existing role definition and its permission mappings.
      */
     static async updateRole(db: DatabaseWrapper, id: number | string, name: string, description: string, permissions: string[], exec_ranking: number = 4): Promise<statusObject> {
         try {
@@ -316,18 +317,21 @@ export default class RolesDB {
                 return new statusObject(403, 'The President role name cannot be changed.');
             }
 
-            await db.run('UPDATE roles SET name = ?, description = ?, exec_ranking = ? WHERE id = ?', [name, description, exec_ranking, id]);
+            await db.transaction(async (tx) => {
+                await tx.run('UPDATE roles SET name = ?, description = ?, exec_ranking = ? WHERE id = ?', [name, description, exec_ranking, id]);
 
-            if (permissions && Array.isArray(permissions)) {
-                await db.run('DELETE FROM role_permissions WHERE role_id = ?', [id]);
-                permissions = Permissions.filterScopedPerms(permissions);
-                for (const slug of permissions) {
-                    const perm = await db.get('SELECT id FROM permissions WHERE slug = ?', [slug]);
-                    if (perm) {
-                        await db.run('INSERT INTO role_permissions (role_id, permission_id) VALUES (?, ?)', [id, perm.id]);
+                if (permissions && Array.isArray(permissions)) {
+                    await tx.run('DELETE FROM role_permissions WHERE role_id = ?', [id]);
+                    const uniquePerms = [...new Set(Permissions.filterScopedPerms(permissions))];
+                    for (const slug of uniquePerms) {
+                        const perm = await tx.get('SELECT id FROM permissions WHERE slug = ?', [slug]);
+                        if (perm) {
+                            await tx.run('INSERT IGNORE INTO role_permissions (role_id, permission_id) VALUES (?, ?)', [id, perm.id]);
+                        }
                     }
                 }
-            }
+            });
+
             return new statusObject(200, 'Role updated');
         } catch (e) {
             Logger.error('Database error updating role:', e);

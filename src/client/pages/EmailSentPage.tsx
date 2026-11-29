@@ -45,7 +45,7 @@ export default function EmailSentPage() {
                 <div class="modern-form-group" style="text-align: center; color: var(--text-secondary); line-height: 1.6;">
                     <p>{message}</p>
                     <p style="margin-top: 1rem; font-size: 0.9em;">
-                        If you don't see it, check your spam folder or <a style="cursor: pointer; color: var(--primary); font-weight: 600;" onClick={handleTryAgain}>try again</a>.
+                        The email may take a few minutes to arrive. If you don't see it, check your spam folder or <a style="cursor: pointer; color: var(--primary); font-weight: 600;" onClick={handleTryAgain}>try again</a>.
                     </p>
                 </div>
 

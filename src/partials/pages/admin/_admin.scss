@@ -26,6 +26,1475 @@
     }
 }
 
+.dashboard-advanced-section {
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid rgba(var(--pico-color-rgb), 0.12);
+
+    > h2 {
+        margin: 0;
+        font-size: 1.5rem;
+    }
+
+    > p {
+        margin: 0.35rem 0 0;
+        color: var(--pico-muted-color);
+    }
+
+    .dashboard-grid {
+        margin-top: 0.75rem;
+    }
+}
+
+.debug-lab-view {
+    width: min(1500px, calc(100% - 3rem));
+    margin: 0 auto;
+    padding: 2rem 0 4rem;
+
+    .debug-lab-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+
+        h1 {
+            margin: 0.35rem 0;
+        }
+
+        p {
+            max-width: 760px;
+            margin: 0;
+            color: var(--pico-muted-color);
+        }
+
+        > button {
+            flex-shrink: 0;
+            margin: 0.5rem 0 0;
+        }
+    }
+
+    .debug-lab-eyebrow {
+        color: var(--pico-primary);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+    }
+
+    .debug-scenario-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.8rem;
+        margin-bottom: 1rem;
+    }
+
+    .debug-scenario-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        min-height: 120px;
+        margin: 0;
+        padding: 1rem;
+        border: 1px solid rgba(var(--pico-color-rgb), 0.14);
+        border-radius: var(--border-radius-md);
+        background: var(--glass-bg);
+        color: var(--pico-color);
+        text-align: left;
+        cursor: pointer;
+
+        span {
+            color: var(--pico-muted-color);
+            font-size: 0.85rem;
+            font-weight: 400;
+            line-height: 1.4;
+        }
+
+        &.active {
+            border-color: var(--pico-primary);
+            box-shadow: 0 0 0 1px var(--pico-primary);
+        }
+    }
+
+    .debug-simulator {
+        display: grid;
+        grid-template-columns: minmax(230px, 0.7fr) minmax(0, 1.8fr);
+        align-items: start;
+        gap: 1rem;
+    }
+
+    .debug-simulator-settings,
+    .debug-step-panel {
+        min-width: 0;
+        padding: 1.25rem;
+        border: var(--glass-border);
+        border-radius: var(--border-radius-lg);
+        background: var(--glass-bg);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .debug-simulator-settings {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+
+        h2 {
+            margin: 0;
+            font-size: 1.1rem;
+        }
+
+        > label {
+            margin: 0;
+        }
+
+        input:not([type="checkbox"]),
+        select {
+            margin: 0.35rem 0 0;
+        }
+
+        .debug-checkbox {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.6rem;
+            margin: 0;
+            font-weight: 500;
+
+            input {
+                flex: 0 0 auto;
+                margin: 0.22rem 0 0;
+            }
+        }
+    }
+
+    .debug-exclusions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        margin: 0;
+        padding: 0.8rem;
+        border: 1px solid rgba(var(--pico-color-rgb), 0.14);
+        border-radius: var(--border-radius-md);
+
+        legend {
+            padding: 0 0.25rem;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+    }
+
+    .debug-helper,
+    .debug-muted {
+        margin: 0;
+        color: var(--pico-muted-color);
+    }
+
+    .debug-step-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+
+        button {
+            margin: 0;
+        }
+
+        span {
+            color: var(--pico-muted-color);
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+    }
+
+    .debug-step-progress {
+        display: flex;
+        gap: 0.4rem;
+        margin: 1rem 0 1.25rem;
+
+        button {
+            height: 0.35rem;
+            flex: 1;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            border-radius: var(--border-radius-pill);
+            background: rgba(var(--pico-color-rgb), 0.16);
+
+            &.complete,
+            &.active {
+                background: var(--pico-primary);
+            }
+        }
+    }
+
+    .debug-step-content {
+        h2 {
+            margin: 0.3rem 0 0.5rem;
+        }
+
+        > p {
+            color: var(--pico-muted-color);
+            line-height: 1.5;
+        }
+    }
+
+    .debug-state-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        margin: 1rem 0;
+
+        section {
+            min-width: 0;
+            padding: 0.8rem;
+            border-radius: var(--border-radius-md);
+            background: rgba(var(--pico-color-rgb), 0.04);
+        }
+
+        h3 {
+            margin: 0;
+            font-size: 0.9rem;
+        }
+
+        ul,
+        ol {
+            margin: 0.45rem 0 0;
+            padding-left: 1.25rem;
+        }
+    }
+
+    .debug-ledger,
+    .debug-system-trace {
+        margin-top: 1rem;
+        padding: 0.9rem;
+        border: 1px solid rgba(var(--pico-color-rgb), 0.12);
+        border-radius: var(--border-radius-md);
+
+        h3 {
+            margin: 0 0 0.6rem;
+            font-size: 0.95rem;
+        }
+    }
+
+    .debug-ledger-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.55rem 0;
+        border-top: 1px solid rgba(var(--pico-color-rgb), 0.08);
+
+        > div {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+            min-width: 0;
+        }
+
+        small {
+            color: var(--pico-muted-color);
+        }
+
+        .negative {
+            color: var(--color-bad);
+        }
+
+        .positive {
+            color: var(--color-good-strong);
+        }
+    }
+
+    .debug-system-trace ol {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        margin: 0;
+        padding-left: 1.5rem;
+
+        code {
+            overflow-wrap: anywhere;
+            color: var(--pico-color);
+        }
+    }
+
+    .debug-result {
+        margin-top: 1rem;
+        padding: 0.9rem 1rem;
+        border-left: 4px solid var(--pico-primary);
+        border-radius: 0 var(--border-radius-sm) var(--border-radius-sm) 0;
+        background: rgba(var(--pico-primary-rgb), 0.08);
+    }
+
+    @media (max-width: 980px) {
+        .debug-scenario-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .debug-simulator {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 600px) {
+        width: calc(100% - 2rem);
+        padding-top: 5rem;
+
+        .debug-lab-header {
+            flex-direction: column;
+        }
+
+        .debug-scenario-grid,
+        .debug-state-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .debug-step-toolbar {
+            flex-wrap: wrap;
+        }
+    }
+}
+
+.debug-lab-overlay {
+    position: fixed;
+    z-index: 3000;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    background: rgba(8, 12, 20, 0.72);
+    backdrop-filter: blur(10px);
+
+    .debug-lab-window {
+        display: flex;
+        flex-direction: column;
+        width: min(1500px, 100%);
+        height: min(940px, 94vh);
+        overflow: hidden;
+        border: var(--glass-border);
+        border-radius: var(--border-radius-lg);
+        background: var(--glass-bg);
+        color: var(--glass-text-colour);
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
+    }
+
+    .debug-lab-header {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1.25rem;
+        padding: 1.5rem 1.75rem;
+        border-bottom: 1px solid rgba(var(--pico-color-rgb), 0.12);
+
+        h1 {
+            margin: 0.3rem 0;
+            font-size: clamp(1.35rem, 3vw, 1.8rem);
+        }
+
+        p {
+            max-width: 760px;
+            margin: 0;
+            color: var(--pico-muted-color);
+        }
+    }
+
+    .debug-lab-eyebrow {
+        color: var(--pico-primary);
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+    }
+
+    .debug-close-button {
+        display: grid;
+        flex: 0 0 auto;
+        place-items: center;
+        width: 2.7rem;
+        height: 2.7rem;
+        margin: 0;
+        padding: 0;
+        border-radius: 50%;
+        background: rgba(var(--pico-color-rgb), 0.08);
+
+        svg {
+            width: 1.1rem;
+            height: 1.1rem;
+        }
+    }
+
+    .debug-lab-layout {
+        display: grid;
+        grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
+        flex: 1;
+        min-height: 0;
+    }
+
+    .debug-lab-sidebar,
+    .debug-lab-preview {
+        min-width: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+
+    .debug-lab-sidebar {
+        padding: 1rem;
+        border-right: 1px solid rgba(var(--pico-color-rgb), 0.12);
+        background: rgba(var(--pico-background-color-rgb), 0.18);
+    }
+
+    .debug-sidebar-heading {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin-bottom: 1rem;
+
+        > span {
+            display: grid;
+            flex: 0 0 auto;
+            place-items: center;
+            width: 1.8rem;
+            height: 1.8rem;
+            border-radius: 50%;
+            background: rgba(var(--pico-primary-rgb), 0.14);
+            color: var(--pico-primary);
+            font-size: 0.8rem;
+            font-weight: 800;
+        }
+
+        > div {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        small {
+            color: var(--pico-muted-color);
+        }
+    }
+
+    .debug-scenario-group {
+        margin: 1.25rem 0;
+
+        h2 {
+            margin: 0 0 0.45rem;
+            color: var(--pico-muted-color);
+            font-size: 0.72rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+    }
+
+    .debug-scenario-choice {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        width: 100%;
+        margin: 0.35rem 0;
+        padding: 0.65rem 0.75rem;
+        border: 1px solid transparent;
+        border-radius: var(--border-radius-md);
+        background: transparent;
+        color: var(--glass-text-colour);
+        text-align: left;
+
+        &:hover {
+            background: rgba(var(--pico-color-rgb), 0.06);
+        }
+
+        &.selected {
+            border-color: rgba(var(--pico-primary-rgb), 0.5);
+            background: rgba(var(--pico-primary-rgb), 0.1);
+        }
+
+        small {
+            color: var(--pico-muted-color);
+            font-size: 0.75rem;
+            font-weight: 400;
+            line-height: 1.35;
+        }
+    }
+
+    .debug-spawn-action {
+        position: sticky;
+        bottom: -1rem;
+        margin: 1rem -1rem -1rem;
+        padding: 1rem;
+        border-top: 1px solid rgba(var(--pico-color-rgb), 0.12);
+        background: var(--glass-bg);
+
+        p {
+            margin: 0 0 0.65rem;
+            color: var(--pico-muted-color);
+            font-size: 0.8rem;
+        }
+
+        button {
+            width: 100%;
+            margin: 0;
+        }
+    }
+
+    .debug-spawned-list {
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(var(--pico-color-rgb), 0.12);
+    }
+
+    .debug-spawned-row {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        margin: 0.35rem 0;
+
+        > button:first-child {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            min-width: 0;
+            margin: 0;
+            padding: 0.55rem;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--glass-text-colour);
+            text-align: left;
+
+            &.selected {
+                border-color: rgba(var(--pico-primary-rgb), 0.45);
+                background: rgba(var(--pico-primary-rgb), 0.08);
+            }
+
+            small {
+                color: var(--pico-muted-color);
+            }
+        }
+
+        .debug-remove-scenario {
+            width: 2rem;
+            height: 2rem;
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            color: var(--pico-muted-color);
+        }
+    }
+
+    .debug-lab-preview {
+        padding: 1.5rem;
+    }
+
+    .debug-empty-state,
+    .debug-lab-access {
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        min-height: 100%;
+        padding: 2rem;
+        text-align: center;
+
+        h2 {
+            margin: 0.8rem 0 0.4rem;
+        }
+
+        p {
+            max-width: 540px;
+            color: var(--pico-muted-color);
+        }
+    }
+
+    .debug-empty-icon {
+        display: grid;
+        place-items: center;
+        width: 3.5rem;
+        height: 3.5rem;
+        border: 1px dashed var(--pico-primary);
+        border-radius: 50%;
+        color: var(--pico-primary);
+        font-size: 2rem;
+    }
+
+    .debug-event-preview {
+        width: min(900px, 100%);
+        margin: 0 auto;
+    }
+
+    .debug-preview-heading,
+    .debug-section-heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+
+        h2 {
+            margin: 0.25rem 0;
+        }
+
+        p {
+            margin: 0;
+            color: var(--pico-muted-color);
+        }
+
+        > button {
+            flex: 0 0 auto;
+            margin: 0;
+        }
+    }
+
+    .debug-preview-banner {
+        margin-top: 1rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid rgba(var(--pico-primary-rgb), 0.3);
+        border-left: 4px solid var(--pico-primary);
+        border-radius: var(--border-radius-md);
+        background: rgba(var(--pico-primary-rgb), 0.08);
+
+        strong {
+            display: block;
+        }
+
+        p {
+            margin: 0.3rem 0 0;
+        }
+
+        small {
+            display: block;
+            margin-top: 0.35rem;
+            color: var(--pico-muted-color);
+        }
+
+        &.offer {
+            border-color: rgba(var(--color-warning-rgb), 0.45);
+            border-left-color: var(--color-warning);
+            background: rgba(var(--color-warning-rgb), 0.1);
+        }
+
+        &.debt {
+            border-color: rgba(var(--color-warning-rgb), 0.45);
+            border-left-color: var(--color-warning);
+            background: rgba(var(--color-warning-rgb), 0.08);
+        }
+
+        &.blocked {
+            border-color: rgba(var(--color-bad-rgb), 0.35);
+            border-left-color: var(--color-bad);
+            background: rgba(var(--color-bad-rgb), 0.08);
+        }
+
+        &.waitlist {
+            border-color: rgba(var(--pico-primary-rgb), 0.35);
+        }
+    }
+
+    .debug-event-facts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 0.65rem;
+        margin-top: 1rem;
+
+        > div {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+            min-width: 0;
+            padding: 0.75rem;
+            border: 1px solid rgba(var(--pico-color-rgb), 0.1);
+            border-radius: var(--border-radius-md);
+            background: rgba(var(--pico-background-color-rgb), 0.25);
+        }
+
+        small {
+            color: var(--pico-muted-color);
+        }
+
+        strong {
+            overflow-wrap: anywhere;
+        }
+
+        .phase-finished,
+        .phase-cancelled {
+            color: var(--color-bad);
+        }
+
+        .phase-ongoing {
+            color: var(--color-warning);
+        }
+    }
+
+    .debug-preview-section {
+        margin-top: 1rem;
+        padding: 1rem;
+        border: 1px solid rgba(var(--pico-color-rgb), 0.12);
+        border-radius: var(--border-radius-md);
+
+        h3 {
+            margin: 0;
+            font-size: 1rem;
+        }
+    }
+
+    .debug-member-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.7rem;
+
+        span {
+            padding: 0.35rem 0.65rem;
+            border-radius: var(--border-radius-pill);
+            background: rgba(var(--pico-primary-rgb), 0.1);
+            font-size: 0.85rem;
+        }
+    }
+
+    .debug-finance-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.6rem;
+
+        p {
+            margin: 0;
+            color: var(--pico-muted-color);
+        }
+
+        button {
+            width: auto;
+            margin: 0;
+        }
+
+        .debug-finance-result {
+            color: var(--color-good);
+            line-height: 1.5;
+        }
+    }
+
+    .debug-section-heading {
+        align-items: center;
+
+        p {
+            margin-top: 0.25rem;
+            font-size: 0.85rem;
+        }
+    }
+
+    .debug-count,
+    .debug-queue-number,
+    .debug-history li > span {
+        display: grid;
+        flex: 0 0 auto;
+        place-items: center;
+        width: 1.8rem;
+        height: 1.8rem;
+        border-radius: 50%;
+        background: rgba(var(--pico-primary-rgb), 0.12);
+        color: var(--pico-primary);
+        font-size: 0.8rem;
+        font-weight: 800;
+    }
+
+    .debug-waitlist,
+    .debug-history {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        margin: 0.75rem 0 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            min-width: 0;
+            padding: 0.55rem;
+            border-radius: var(--border-radius-sm);
+            background: rgba(var(--pico-background-color-rgb), 0.22);
+        }
+    }
+
+    .debug-wait-status {
+        margin-left: auto;
+        color: var(--pico-muted-color);
+        font-size: 0.8rem;
+        text-align: right;
+
+        &.offered {
+            color: var(--color-warning);
+            font-weight: 700;
+        }
+
+        &.expired {
+            color: var(--color-good);
+        }
+    }
+
+    .debug-action-panel {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-top: 1rem;
+        padding: 1rem;
+        border-radius: var(--border-radius-md);
+        background: rgba(var(--pico-primary-rgb), 0.06);
+
+        h3 {
+            margin: 0;
+            font-size: 1rem;
+        }
+
+        p {
+            margin: 0.25rem 0 0;
+            color: var(--pico-muted-color);
+            font-size: 0.85rem;
+        }
+    }
+
+    .debug-action-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.5rem;
+
+        button {
+            width: auto;
+            margin: 0;
+        }
+    }
+
+    .debug-joined-state {
+        align-self: center;
+        color: var(--color-good);
+        font-weight: 700;
+    }
+
+    .debug-block-reason {
+        align-self: center;
+        color: var(--color-bad);
+        font-size: 0.85rem;
+    }
+
+    .debug-muted {
+        margin: 0.6rem 0 0;
+        color: var(--pico-muted-color);
+    }
+
+    .debug-transaction-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-top: 0.65rem;
+        padding-top: 0.65rem;
+        border-top: 1px solid rgba(var(--pico-color-rgb), 0.1);
+
+        strong {
+            flex: 0 0 auto;
+            color: var(--pico-muted-color);
+            font-size: 0.75rem;
+        }
+    }
+
+    .debug-history {
+        li {
+            align-items: flex-start;
+        }
+
+        li > span {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+
+        p {
+            margin: 0.1rem 0 0;
+            line-height: 1.45;
+        }
+    }
+
+    .debug-real-window {
+        .debug-real-warning {
+            display: flex;
+            flex: 0 0 auto;
+            flex-direction: column;
+            gap: 0.2rem;
+            padding: 0.8rem 1.5rem;
+            border-bottom: 1px solid rgba(var(--pico-color-rgb), 0.12);
+            background: rgba(var(--pico-primary-rgb), 0.08);
+
+            span {
+                color: var(--pico-muted-color);
+                font-size: 0.85rem;
+            }
+        }
+
+        .debug-real-layout {
+            display: grid;
+            grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+            flex: 1;
+            min-height: 0;
+        }
+
+        .debug-real-sidebar,
+        .debug-real-detail {
+            min-width: 0;
+            overflow: auto;
+            overscroll-behavior: contain;
+        }
+
+        .debug-real-sidebar {
+            padding: 1rem;
+            border-right: 1px solid rgba(var(--pico-color-rgb), 0.12);
+            background: rgba(var(--pico-background-color-rgb), 0.18);
+        }
+
+        .debug-real-sidebar > h2,
+        .debug-spawned-list > h2 {
+            margin: 0.3rem 0 0.7rem;
+            font-size: 1rem;
+        }
+
+        .debug-scenario-group h3 {
+            margin: 1rem 0 0.4rem;
+            color: var(--pico-muted-color);
+            font-size: 0.72rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .debug-created-choice {
+            min-height: 0;
+        }
+
+        .debug-real-detail {
+            padding: 1.25rem;
+        }
+
+        .debug-real-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .debug-real-users {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+
+        .debug-real-user {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.7rem;
+            border: 1px solid rgba(var(--pico-color-rgb), 0.12);
+            border-radius: var(--border-radius-md);
+            background: rgba(var(--pico-background-color-rgb), 0.3);
+
+            > div {
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+            }
+
+            small {
+                color: var(--pico-muted-color);
+            }
+
+            button {
+                flex: 0 0 auto;
+                margin: 0;
+            }
+        }
+
+        .debug-user-identity {
+            flex: 1 1 18rem;
+        }
+
+        .debug-preview-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin-top: 0.65rem;
+
+            button {
+                margin: 0;
+            }
+        }
+
+        .debug-access-config {
+            flex: 1 1 100%;
+            margin-top: 0.4rem;
+            padding-top: 0.65rem;
+            border-top: 1px solid rgba(var(--pico-color-rgb), 0.1);
+
+            > summary,
+            .debug-direct-permissions > summary {
+                cursor: pointer;
+                color: var(--pico-primary);
+                font-weight: 600;
+            }
+
+            > button {
+                margin-top: 0.75rem;
+            }
+        }
+
+        .debug-access-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+
+            fieldset,
+            .debug-direct-permissions {
+                max-height: 18rem;
+                overflow: auto;
+                margin: 0;
+                padding: 0.75rem;
+                border: 1px solid rgba(var(--pico-color-rgb), 0.12);
+                border-radius: var(--border-radius-md);
+            }
+
+            legend {
+                padding: 0 0.3rem;
+                font-size: 0.85rem;
+                font-weight: 600;
+            }
+        }
+
+        .debug-access-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            margin: 0;
+            padding: 0.28rem 0;
+            font-size: 0.82rem;
+
+            input {
+                flex: 0 0 auto;
+                margin: 0.1rem 0 0;
+            }
+        }
+
+        .debug-real-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+
+            button {
+                margin: 0;
+            }
+        }
+
+        .debug-real-message {
+            margin-bottom: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-radius: var(--border-radius-md);
+            background: rgba(var(--pico-primary-rgb), 0.1);
+        }
+
+        .debug-error {
+            color: var(--pico-del-color);
+        }
+    }
+
+    .debug-lab-access {
+        padding: 2rem;
+    }
+
+    @media (max-width: 900px) {
+        padding: 0.5rem;
+
+        .debug-lab-window {
+            width: 100%;
+            height: 100%;
+            border-radius: var(--border-radius-md);
+        }
+
+        .debug-lab-layout {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: minmax(210px, 36vh) minmax(0, 1fr);
+        }
+
+        .debug-real-window .debug-real-layout {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: minmax(210px, 36vh) minmax(0, 1fr);
+        }
+
+        .debug-lab-sidebar,
+        .debug-real-sidebar {
+            border-right: 0;
+            border-bottom: 1px solid rgba(var(--pico-color-rgb), 0.12);
+        }
+
+        .debug-scenario-choice {
+            min-height: 68px;
+        }
+
+        .debug-spawn-action {
+            position: static;
+            margin: 0.75rem -1rem -1rem;
+        }
+
+        .debug-action-panel {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .debug-action-buttons {
+            justify-content: flex-start;
+            width: 100%;
+
+            button {
+                flex: 1 1 170px;
+            }
+        }
+    }
+
+    @media (max-width: 600px) {
+        .debug-lab-header {
+            padding: 1rem;
+        }
+
+        .debug-lab-header p {
+            font-size: 0.85rem;
+        }
+
+        .debug-real-window .debug-real-warning {
+            padding: 0.7rem 1rem;
+        }
+
+        .debug-real-window .debug-real-detail {
+            padding: 0.8rem;
+        }
+
+        .debug-real-user {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .debug-real-actions {
+            align-items: stretch;
+            flex-direction: column;
+
+            button {
+                width: 100%;
+            }
+        }
+
+        .debug-lab-preview {
+            padding: 1rem;
+        }
+
+        .debug-preview-heading {
+            flex-direction: column;
+        }
+
+        .debug-waitlist li {
+            flex-wrap: wrap;
+        }
+
+        .debug-wait-status {
+            flex-basis: calc(100% - 2.5rem);
+            margin-left: 2.45rem;
+            text-align: left;
+        }
+    }
+}
+
+.app-status-banners {
+    display: grid;
+    gap: 0.75rem;
+    width: min(calc(100% - 2rem), 1200px);
+    margin: 0 auto 1rem;
+}
+
+.debug-preview-ribbon,
+.important-issue-banner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0;
+    padding: 0.7rem 1rem;
+    border: 1px solid rgba(var(--pico-primary-rgb), 0.35);
+    border-radius: var(--border-radius-md);
+    background: var(--glass-bg);
+    color: var(--glass-text-colour);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+
+    button {
+        flex: 0 0 auto;
+        margin: 0;
+    }
+}
+
+.debug-preview-ribbon > div:first-child,
+.important-issue-content {
+    display: flex;
+    flex-direction: column;
+}
+
+.debug-preview-ribbon span,
+.important-issue-content p {
+    color: var(--pico-muted-color);
+    font-size: 0.8rem;
+    margin: 0.2rem 0 0;
+}
+
+.important-issue-banner {
+    border-left: 4px solid var(--color-warning);
+    background: rgba(var(--color-warning-rgb), 0.1);
+
+    &.tone-success {
+        border-left-color: var(--color-good);
+        background: rgba(var(--color-good-rgb), 0.1);
+    }
+
+    &.tone-info {
+        border-left-color: var(--pico-primary);
+        background: rgba(var(--pico-primary-rgb), 0.08);
+    }
+}
+
+.debug-preview-actions,
+.important-issue-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.important-issue-dismiss {
+    background: transparent;
+    border: 0;
+    color: var(--pico-muted-color);
+    cursor: pointer;
+    padding: 0.5rem;
+}
+
+@media (max-width: 700px) {
+    .debug-preview-ribbon,
+    .important-issue-banner {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .debug-preview-actions,
+    .important-issue-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .debug-preview-actions button,
+    .important-issue-actions button {
+        width: 100%;
+    }
+}
+
+.debug-preview-bootstrap {
+    display: grid;
+    min-height: 55vh;
+    place-items: center;
+    padding: 1rem;
+}
+
+.debug-preview-bootstrap-card {
+    width: min(520px, 100%);
+    padding: 1.5rem;
+    border: var(--glass-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--glass-bg);
+    color: var(--glass-text-colour);
+
+    h1 {
+        margin: 0.4rem 0;
+        font-size: 1.5rem;
+    }
+
+    p {
+        color: var(--pico-muted-color);
+    }
+}
+
+.event-attendees-tab {
+    .event-attendees-content {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        padding: 1.25rem;
+    }
+
+    .attendee-manual-edit {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
+        gap: 0.75rem;
+
+        > button {
+            min-height: 2.8rem;
+            margin: 0;
+        }
+    }
+
+    .event-attendee-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+
+        > h3 {
+            margin: 0.5rem 0 0;
+        }
+    }
+
+    .event-attendee-card {
+        margin: 0;
+        padding: 1rem;
+        border: 1px solid rgba(var(--pico-color-rgb), 0.12);
+        border-radius: var(--border-radius-md);
+        background: rgba(var(--pico-background-color-rgb), 0.35);
+
+        .event-attendee-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+        }
+    }
+
+    .attendee-role {
+        margin-left: 0.5rem;
+        padding: 0.15rem 0.5rem;
+        border-radius: var(--border-radius-pill);
+        background: rgba(var(--pico-primary-rgb), 0.1);
+        color: var(--pico-primary);
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+    .attendee-details-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+
+        section {
+            min-width: 0;
+            padding: 0.75rem;
+            border-radius: var(--border-radius-sm);
+            background: rgba(var(--pico-color-rgb), 0.035);
+        }
+
+        h4 {
+            margin: 0 0 0.4rem;
+            color: var(--pico-muted-color);
+            font-size: 0.8rem;
+        }
+
+        p {
+            margin: 0;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+    }
+
+    .event-attendee-history {
+        padding-top: 0.75rem;
+        border-top: 1px solid rgba(var(--pico-color-rgb), 0.12);
+
+        summary {
+            cursor: pointer;
+            font-weight: 600;
+        }
+    }
+
+    .event-waitlist-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        margin: 0;
+        padding-left: 2rem;
+
+        .event-waitlist-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            min-width: 0;
+            padding: 0.75rem;
+            border: 1px solid rgba(var(--pico-color-rgb), 0.12);
+            border-radius: var(--border-radius-md);
+            background: rgba(var(--pico-background-color-rgb), 0.35);
+        }
+
+        .event-waitlist-member {
+            display: flex;
+            flex: 1;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.25rem 0.5rem;
+            min-width: 0;
+        }
+
+        .event-waitlist-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 0.4rem;
+
+            button {
+                margin: 0;
+            }
+        }
+    }
+
+    .event-attendee-announcement {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        padding: 1.25rem;
+
+        > label {
+            margin: 0;
+        }
+
+        input {
+            margin: 0;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+            margin-top: 0.5rem;
+
+            button {
+                margin: 0;
+            }
+        }
+    }
+
+    @media (max-width: 760px) {
+        .attendee-manual-edit,
+        .attendee-details-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .event-attendee-heading,
+        .event-waitlist-list .event-waitlist-row {
+            align-items: flex-start;
+        }
+
+        .event-waitlist-list .event-waitlist-row {
+            flex-direction: column;
+        }
+
+        .event-waitlist-list .event-waitlist-actions {
+            justify-content: flex-start;
+        }
+    }
+}
+
 /* Dashboard Grid */
 .dashboard-grid {
     display: grid;
@@ -155,7 +1624,69 @@
     .toolbar-right {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 1rem;
+    }
+
+    .finance-page-grid {
+        display: grid;
+        grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.5fr);
+        gap: 1.25rem;
+        align-items: start;
+
+        h2 {
+            margin-top: 0;
+        }
+
+        .shared-finance-form,
+        .shared-finance-history {
+            padding: 1.25rem;
+            min-width: 0;
+        }
+
+        .shared-finance-empty {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: var(--pico-muted-color);
+        }
+
+        .modern-table td small {
+            display: block;
+            color: var(--pico-muted-color);
+            margin-top: 0.25rem;
+        }
+
+        @media (max-width: 900px) {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .membership-year-toggle {
+        display: grid;
+        place-items: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        flex: 0 0 auto;
+        align-self: center;
+        margin: 0;
+        padding: 0;
+        line-height: 1;
+        border: 1px solid var(--pico-muted-border-color);
+        border-radius: 0.75rem;
+        background: var(--pico-background-color);
+        color: var(--pico-muted-color);
+        cursor: pointer;
+
+        &.active {
+            border-color: var(--pico-primary);
+            background: color-mix(in srgb, var(--pico-primary) 12%, var(--pico-background-color));
+            color: var(--pico-primary);
+        }
+
+        @media (max-width: 700px) {
+            small {
+                display: none;
+            }
+        }
     }
 
     .search-bar,

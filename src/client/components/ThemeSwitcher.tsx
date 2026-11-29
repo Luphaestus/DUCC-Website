@@ -41,40 +41,6 @@ export default function ThemeSwitcher() {
     };
 
     return (
-        <div class="theme-switcher" role="group" aria-label="Appearance settings">
-            <label class="theme-switcher__field">
-                <span class="theme-switcher__label">Theme</span>
-                <select
-                    class="theme-switcher__select"
-                    name="theme"
-                    aria-label="Theme"
-                    value={theme()}
-                    onChange={(event) => onThemeChange(event.currentTarget.value)}
-                >
-                    <For each={THEME_OPTIONS}>
-                        {(option) => <option value={option.value}>{option.label}</option>}
-                    </For>
-                </select>
-            </label>
-
-            <label class="theme-switcher__field">
-                <span class="theme-switcher__label">Colour scheme</span>
-                <select
-                    class="theme-switcher__select"
-                    name="scheme"
-                    aria-label="Colour scheme"
-                    value={scheme()}
-                    onChange={(event) => onSchemeChange(event.currentTarget.value)}
-                >
-                    <For each={SCHEME_OPTIONS}>
-                        {(option) => <option value={option.value}>{option.label}</option>}
-                    </For>
-                </select>
-            </label>
-
-            <Show when={note()}>
-                <p class="theme-switcher__hint">{note()}</p>
-            </Show>
-        </div>
+       <></>
     );
 }

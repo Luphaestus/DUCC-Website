@@ -19,6 +19,7 @@ interface UsersPageData {
     users: any[];
     totalPages: number;
     minMoney: number;
+    debtTimeoutDays: number;
     tab: string;
 }
 
@@ -30,9 +31,10 @@ export default function UsersPage() {
 
     const page = () => parseInt((searchParams.page as string) || '1');
     const search = () => (searchParams.search as string) || '';
-    const sort = () => (searchParams.sort as string) || 'last_name';
+    const sort = () => searchParams.sort as string | undefined;
     const order = () => (searchParams.order as string) || 'asc';
     const tab = () => (searchParams.tab as string) || 'default';
+    const academicYearMember = () => (searchParams.academicYearMember as string) !== 'false';
 
     onMount(() => {
         const ppCleanup = ProfilePictureChangedEvent.subscribe(() => {
@@ -42,7 +44,7 @@ export default function UsersPage() {
     });
 
     const [data, { refetch }] = createResource<UsersPageData, any>(
-        () => ({ page: page(), search: search(), sort: sort(), order: order(), tab: tab() }),
+        () => ({ page: page(), search: search(), sort: sort(), order: order(), tab: tab(), academicYearMember: academicYearMember() }),
         async (params, { value }) => {
             if (value && params.tab === (data as any).latest?.tab) {
                 setOldData(value);
@@ -50,20 +52,23 @@ export default function UsersPage() {
                 setOldData(null);
             }
 
-            const [userData, globalData] = await Promise.all([
+            const [userData, globalData, debtTimeoutData] = await Promise.all([
                 apiRequest('GET', `/api/admin/users?${new URLSearchParams({
                     page: String(params.page),
                     limit: '15',
                     search: params.search,
-                    sort: params.sort,
-                    order: params.order
+                    ...(params.sort ? { sort: params.sort } : {}),
+                    order: params.order,
+                    academicYearMember: String(params.academicYearMember)
                 }).toString()}`),
-                apiRequest('GET', '/api/globals/MinMoney').catch(() => ({ res: { MinMoney: { data: -25 } } }))
+                apiRequest('GET', '/api/globals/MinMoney').catch(() => ({ res: { MinMoney: { data: -25 } } })),
+                apiRequest('GET', '/api/globals/DebtTimeoutDays').catch(() => ({ res: { DebtTimeoutDays: { data: 10 } } }))
             ]);
             return {
                 users: userData.users || [],
                 totalPages: userData.totalPages || 1,
                 minMoney: Number(globalData.res?.MinMoney?.data || -25),
+                debtTimeoutDays: Number(debtTimeoutData.res?.DebtTimeoutDays?.data ?? 10),
                 tab: params.tab
             };
         }
@@ -145,13 +150,7 @@ export default function UsersPage() {
                             <th>Quick Actions</th>
                         </Match>
                         <Match when={true}>
-                            <th class="sortable" onClick={() => handleSort('college_id')}>
-                                College <Show when={sort() === 'college_id'} fallback={<FaSolidArrowsUpDown />}>
-                                    <Show when={order() === 'asc'} fallback={<FaSolidArrowDown />}>
-                                        <FaSolidArrowUp />
-                                    </Show>
-                                </Show>
-                            </th>
+                            <th>Membership</th>
                             <th class="sortable" onClick={() => handleSort('difficulty_level')}>
                                 Difficulty <Show when={sort() === 'difficulty_level'} fallback={<FaSolidArrowsUpDown />}>
                                     <Show when={order() === 'asc'} fallback={<FaSolidArrowDown />}>
@@ -182,15 +181,20 @@ export default function UsersPage() {
                         else if (bal < 0) balClass = 'text-warning';
 
                         const lastInitial = user.last_name ? user.last_name.charAt(0) + '.' : '';
+                        const debtDeadline = user.debt_timeout_started_at
+                            ? new Date(user.debt_timeout_started_at).getTime() + (props.data?.debtTimeoutDays ?? 10) * 24 * 60 * 60 * 1000
+                            : null;
+                        const isBanned = debtDeadline !== null && debtDeadline <= Date.now();
 
                         return (
-                            <tr class="user-row clickable" onClick={() => navigate(`/admin/user/${user.id}${tab() === 'swims' ? '?tab=swims' : (tab() === 'transactions' ? '?tab=finance' : '')}`)}>
+                            <tr class="user-row clickable" onClick={() => navigate(`/admin/user/${user.id}${tab() === 'transactions' ? '?tab=transactions' : ''}`)}>
                                 <td data-label="Name" class="primary-text name-column">
                                     <div class="user-info-cell">
                                         <Avatar user={user} classes="mini" />
                                         <div class="user-names">
                                             <span class="full-name">{user.first_name} {user.last_name}</span>
                                             <span class="thin-name">{user.first_name} {lastInitial}</span>
+                                            <Show when={isBanned}><span class="badge danger">Banned</span></Show>
                                         </div>
                                     </div>
                                 </td>
@@ -207,11 +211,15 @@ export default function UsersPage() {
                                         <td data-label="Balance" class={balClass}>£{bal.toFixed(2)}</td>
                                         <td data-label="Quick Actions" class="quick-actions-cell" onClick={(e) => e.stopPropagation()}>
                                             <button class="small-btn primary mini-btn" onClick={() => setTransactionUser(user)} title="Add Transaction">Add</button>
-                                            <button class="small-btn secondary mini-btn" onClick={() => navigate(`/admin/user/${user.id}?tab=finance`)} title="Manage Transactions">Manage</button>
+                                            <button class="small-btn secondary mini-btn" onClick={() => navigate(`/admin/user/${user.id}?tab=transactions`)} title="Manage Transactions">Manage</button>
                                         </td>
                                     </Match>
                                     <Match when={true}>
-                                        <td data-label="College">{user.college_name || 'N/A'}</td>
+                                        <td data-label="Membership">
+                                            <span class={`badge ${user.is_permanent_member || user.has_current_membership ? 'success' : 'warning'}`}>
+                                                {user.is_permanent_member ? 'Lifetime' : user.has_current_membership ? 'Current' : 'Not current'}
+                                            </span>
+                                        </td>
                                         <td data-label="Difficulty">
                                             <span class={`badge difficulty-${user.difficulty_level || 1}`}>{user.difficulty_level || 1}</span>
                                         </td>
@@ -253,6 +261,17 @@ export default function UsersPage() {
                         </TabNav>
                     </div>
                     <div class="toolbar-right">
+                        <button
+                            type="button"
+                            class="membership-year-toggle"
+                            classList={{ active: academicYearMember() }}
+                            aria-label={academicYearMember() ? 'Show all members' : 'Show current academic-year members'}
+                            aria-pressed={academicYearMember()}
+                            title={academicYearMember() ? 'Showing current academic-year members (September to August, with November overlap). Click to show everyone.' : 'Showing all members. Click to filter to current academic-year members.'}
+                            onClick={() => setSearchParams({ academicYearMember: String(!academicYearMember()), page: 1 })}
+                        >
+                            <FaSolidUsers />
+                        </button>
                         <form class="search-bar" onSubmit={handleSearch}>
                             <input type="text" placeholder="Search users..." value={search()} />
                             <button type="submit" class="search-icon-btn"><FaSolidMagnifyingGlass /></button>

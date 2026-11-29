@@ -9,6 +9,8 @@ import { migrateLegacyDatabase } from './server/db/init/seed/migrateLegacy.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const seedUpcomingWeek = !process.argv.includes('--no-seed') && process.env.SEED_UPCOMING !== 'false';
+
 const DB_CONFIG = {
     host: '127.0.0.1',
     port: 3306,
@@ -38,7 +40,7 @@ async function main() {
 
     const newlyCreatedTables = await createTables(newDb);
     await seedEssential(newDb, newlyCreatedTables);
-    await migrateLegacyDatabase(oldDb, newDb);
+    await migrateLegacyDatabase(oldDb, newDb, (v) => v, seedUpcomingWeek);
 
     // 4. Print quick verification summary
     const userStats = await newDb.get(

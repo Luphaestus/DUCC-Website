@@ -5,7 +5,7 @@
  */
 
 import TestWorld from '../utils/TestWorld.js';
-import UserDB from '../../server/db/userDB.js';
+import UserDB, { getAcademicMembershipCutoff } from '../../server/db/userDB.js';
 
 describe('db/userDB', () => {
     let world;
@@ -17,6 +17,13 @@ describe('db/userDB', () => {
 
     afterEach(async () => {
         await world.tearDown();
+    });
+
+    test('academic membership cutoff keeps the prior year through November', () => {
+        expect(getAcademicMembershipCutoff(new Date('2026-09-01T12:00:00Z'))).toBe('2025-09-01 00:00:00');
+        expect(getAcademicMembershipCutoff(new Date('2026-11-30T12:00:00Z'))).toBe('2025-09-01 00:00:00');
+        expect(getAcademicMembershipCutoff(new Date('2026-12-01T12:00:00Z'))).toBe('2026-09-01 00:00:00');
+        expect(getAcademicMembershipCutoff(new Date('2026-08-31T12:00:00Z'))).toBe('2025-09-01 00:00:00');
     });
 
     test('getElementsById correctly retrieves specific user columns', async () => {
@@ -78,6 +85,36 @@ describe('db/userDB', () => {
         res = await UserDB.getUsers(world.db, perms, { isMember: 'false' });
         userNames = res.getData().users.map(u => u.first_name).sort();
         expect(userNames).toEqual(['Guest']); // Should only include actual non-members, exclude permanent members
+    });
+
+    test('academic membership filter includes current members, permanent members, and legacy members without fee records', async () => {
+        await world.createUser('current_member', { first_name: 'Current', is_member: 1 });
+        await world.createUser('old_member', { first_name: 'Old', is_member: 1 });
+        await world.createUser('legacy_member', { first_name: 'Legacy', is_member: 1 });
+        await world.createUser('permanent_member', { first_name: 'Permanent', is_permanent_member: 1 });
+        await world.createUser('guest', { first_name: 'Guest' });
+
+        const cutoff = getAcademicMembershipCutoff();
+        const currentMemberId = world.data.users.current_member;
+        const oldMemberId = world.data.users.old_member;
+        await world.db.run(
+            "INSERT INTO transactions (user_id, amount, description, status, created_at) VALUES (?, -20, 'Membership Fee', 'completed', ?)",
+            [currentMemberId, cutoff.replace('00:00:00', '12:00:00')]
+        );
+        await world.db.run(
+            "INSERT INTO transactions (user_id, amount, description, status, created_at) VALUES (?, -20, 'Membership Fee', 'completed', '2010-09-01 12:00:00')",
+            [oldMemberId]
+        );
+
+        const perms = { canManageUsers: true };
+        const result = await UserDB.getUsers(world.db, perms, { academicYearMember: 'true', limit: 100 });
+        const userNames = result.getData().users.map(user => user.first_name).sort();
+        expect(userNames).toEqual(['Current', 'Legacy', 'Permanent']);
+        expect(result.getData().users.every(user => user.has_current_membership === 1)).toBe(true);
+
+        const allUsers = await UserDB.getUsers(world.db, perms, { academicYearMember: 'false', limit: 100 });
+        const oldMember = allUsers.getData().users.find(user => user.first_name === 'Old');
+        expect(oldMember.has_current_membership).toBe(0);
     });
 
     /** Test soft-delete logic. */

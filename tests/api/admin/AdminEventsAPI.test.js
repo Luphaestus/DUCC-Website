@@ -7,6 +7,7 @@
 import TestWorld from '../../utils/TestWorld.js';
 import AdminEventsAPI from '../../../server/api/admin/AdminEventsAPI.js';
 import TagsAPI from '../../../server/api/TagsAPI.js';
+import { EmailManager } from '../../../server/emails/EmailManager.js';
 
 describe('api/admin/AdminEventsAPI', () => {
     let world;
@@ -246,6 +247,81 @@ describe('api/admin/AdminEventsAPI', () => {
             const refundTx = await world.db.get('SELECT * FROM transactions WHERE user_id = ? AND amount = 15', [memberId]);
             expect(refundTx).toBeDefined();
             expect(refundTx.description).toMatch(/refund/i);
+        });
+    });
+
+    describe('Event attendee management', () => {
+        test('event managers can view current attendee health and dietary details', async () => {
+            const eventId = await world.createEvent('Safety Details');
+            const userId = await world.createUser('attendee', {
+                has_medical_conditions: 1,
+                medical_conditions_details: 'Peanut allergy',
+                takes_medication: 1,
+                medication_details: 'Inhaler',
+                has_dietary_info: 1,
+                dietary_info_details: 'Vegetarian'
+            });
+            await world.db.run(
+                'INSERT INTO event_attendees (event_id, user_id, is_attending) VALUES (?, ?, 1)',
+                [eventId, userId]
+            );
+
+            const response = await world.as('admin').get(`/api/admin/event/${eventId}/attendees`);
+            expect(response.statusCode).toBe(200);
+            const attendee = JSON.parse(response.body).attendees[0];
+            expect(attendee.medical_conditions_details).toBe('Peanut allergy');
+            expect(attendee.medication_details).toBe('Inhaler');
+            expect(attendee.dietary_info_details).toBe('Vegetarian');
+
+            const denied = await world.as('editor').get(`/api/admin/event/${eventId}/attendees`);
+            expect(denied.statusCode).toBe(403);
+        });
+
+        test('manual roster changes do not create transactions and are blocked after release', async () => {
+            const eventId = await world.createEvent('Manual Roster');
+            const userId = await world.createUser('manual_attendee');
+
+            const added = await world.as('admin').post(`/api/admin/event/${eventId}/attendees`, { userId });
+            expect(added.statusCode).toBe(200);
+            expect(await world.db.get(
+                'SELECT is_attending FROM event_attendees WHERE event_id = ? AND user_id = ?',
+                [eventId, userId]
+            )).toMatchObject({ is_attending: 1 });
+            expect(await world.db.get('SELECT COUNT(*) AS count FROM transactions WHERE user_id = ?', [userId])).toMatchObject({ count: 0 });
+
+            const removed = await world.as('admin').delete(`/api/admin/event/${eventId}/attendees/${userId}`);
+            expect(removed.statusCode).toBe(200);
+            expect(await world.db.get(
+                'SELECT is_attending FROM event_attendees WHERE event_id = ? AND user_id = ?',
+                [eventId, userId]
+            )).toMatchObject({ is_attending: 0 });
+
+            await world.db.run('UPDATE events SET costs_released = 1 WHERE id = ?', [eventId]);
+            const locked = await world.as('admin').post(`/api/admin/event/${eventId}/attendees`, { userId });
+            expect(locked.statusCode).toBe(400);
+        });
+
+        test('event announcement is sent only to verified current attendees', async () => {
+            const eventId = await world.createEvent('Announcement Event');
+            const currentUserId = await world.createUser('current_attendee', { email: 'current@example.com' });
+            const formerUserId = await world.createUser('former_attendee', { email: 'former@example.com' });
+            const unverifiedUserId = await world.createUser('unverified_attendee', { email: 'unverified@example.com', is_verified: 0 });
+            await world.db.run(
+                'INSERT INTO event_attendees (event_id, user_id, is_attending) VALUES (?, ?, 1), (?, ?, 0), (?, ?, 1)',
+                [eventId, currentUserId, eventId, formerUserId, eventId, unverifiedUserId]
+            );
+            const sendSpy = vi.spyOn(EmailManager.getInstance(), 'sendTemplatedEmail').mockResolvedValue();
+
+            const response = await world.as('admin').post(`/api/admin/event/${eventId}/announcement`, {
+                subject: 'Meeting update',
+                content: '<p>Meet at the boathouse.</p>'
+            });
+            expect(response.statusCode).toBe(200);
+            expect(JSON.parse(response.body).message).toContain('1 current attendees');
+            expect(sendSpy).toHaveBeenCalledTimes(1);
+            expect(sendSpy.mock.calls[0][0]).toBe('current@example.com');
+
+            sendSpy.mockRestore();
         });
     });
 });

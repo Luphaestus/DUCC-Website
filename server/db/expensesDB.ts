@@ -1,70 +1,46 @@
 /**
  * expensesDB.ts
  * 
- * This module handles database operations for event expenses, trips, and exclusions.
+ * This module handles database operations for event expenses and settlements.
  */
 
 import { statusObject } from '../misc/status.js';
 import TransactionsDB from './transactionDB.js';
 import Logger from '../misc/Logger.js';
-import Globals from '../misc/globals.js';
 import BaseDB from './BaseDB.js';
 import { DatabaseWrapper } from './db.js';
 
 interface ExpenseData {
     eventId: number | string;
-    userId: number | string;
+    userId: number | string | null;
     amount: number;
+    shareType?: 'shared' | 'per_person';
+    clubPaidAmount?: number | null;
     description: string;
     receiptFileId: number | string | null;
 }
 
+function splitAmount(amount: number, count: number): number[] {
+    if (count === 0) return [];
+    const cents = Math.round(amount * 100);
+    const baseCents = Math.floor(cents / count);
+    const remainderCents = cents % count;
+    return Array.from({ length: count }, (_, index) => (baseCents + (index < remainderCents ? 1 : 0)) / 100);
+}
+
 export default class ExpensesDB extends BaseDB {
-    /**
-     * Create a new trip for an event.
-     */
-    static async createTrip(db: DatabaseWrapper, eventId: number | string, name: string): Promise<statusObject> {
-        return this.wrap(async () => {
-            const event = await db.get('SELECT costs_released FROM events WHERE id = ?', [eventId]);
-            if (event && event.costs_released) return new statusObject(403, 'Cannot create trips for a finalized event.');
-
-            const result = await db.run(
-                'INSERT INTO trips (event_id, name) VALUES (?, ?)',
-                [eventId, name]
-            );
-            return new statusObject(201, 'Trip created.', { id: result.lastID });
-        });
-    }
-
-    /**
-     * Fetch trips for an event.
-     */
-    static async getTrips(db: DatabaseWrapper, eventId: number | string): Promise<statusObject> {
-        return this.wrap(async () => {
-            const rows = await db.all('SELECT * FROM trips WHERE event_id = ?', [eventId]);
-            return new statusObject(200, null, rows);
-        });
-    }
-
     /**
      * Create a new expense.
      */
-    static async createExpense(db: DatabaseWrapper, { eventId, userId, amount, description, receiptFileId }: ExpenseData): Promise<statusObject> {
+    static async createExpense(db: DatabaseWrapper, { eventId, userId, amount, shareType = 'shared', clubPaidAmount, description, receiptFileId }: ExpenseData): Promise<statusObject> {
         return this.wrap(async () => {
             const event = await db.get('SELECT start, costs_released FROM events WHERE id = ?', [eventId]);
             if (!event) return new statusObject(404, 'Event not found.');
             if (event.costs_released) return new statusObject(403, 'Cannot add expenses to a finalized event.');
 
-            const now = new Date();
-            const startLimitHours = new Globals().getInt('ExpenseReportStartLimit');
-            const startLimit = new Date(new Date(event.start).getTime() - (startLimitHours * 60 * 60 * 1000));
-            if (now < startLimit) {
-                return new statusObject(403, `Expenses can only be reported starting ${startLimitHours} hour${startLimitHours !== 1 ? 's' : ''} before the event begins.`);
-            }
-
             const result = await db.run(
-                'INSERT INTO event_expenses (event_id, user_id, amount, description, receipt_file_id) VALUES (?, ?, ?, ?, ?)',
-                [eventId, userId, amount, description, receiptFileId]
+                'INSERT INTO event_expenses (event_id, user_id, amount, share_type, club_paid_amount, description, receipt_file_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                [eventId, userId, amount, shareType, userId === null ? (clubPaidAmount ?? amount) : null, description, receiptFileId ?? null]
             );
             return new statusObject(201, 'Expense added.', { id: result.lastID });
         });
@@ -76,9 +52,10 @@ export default class ExpensesDB extends BaseDB {
     static async getExpenses(db: DatabaseWrapper, eventId: number | string): Promise<statusObject> {
         return this.wrap(async () => {
             const rows = await db.all(`
-                SELECT ee.*, u.first_name, u.last_name
+                SELECT ee.*, u.first_name, u.last_name,
+                    CASE WHEN ee.user_id IS NULL THEN 'Club' ELSE CONCAT(u.first_name, ' ', u.last_name) END AS payer_name
                 FROM event_expenses ee
-                JOIN users u ON ee.user_id = u.id
+                LEFT JOIN users u ON ee.user_id = u.id
                 WHERE ee.event_id = ?
             `, [eventId]);
             return new statusObject(200, null, rows);
@@ -88,10 +65,10 @@ export default class ExpensesDB extends BaseDB {
     /**
      * Update an expense.
      */
-    static async updateExpense(db: DatabaseWrapper, id: number | string, { amount, description, receiptFileId }: Partial<ExpenseData>, userId: number | string | null = null): Promise<statusObject> {
+    static async updateExpense(db: DatabaseWrapper, id: number | string, { amount, userId: payerUserId, shareType, clubPaidAmount, description, receiptFileId }: Partial<ExpenseData>, userId: number | string | null = null): Promise<statusObject> {
         return this.wrap(async () => {
             const event = await db.get(`
-                SELECT e.start, e.costs_released 
+                SELECT e.costs_released
                 FROM events e
                 JOIN event_expenses ee ON e.id = ee.event_id
                 WHERE ee.id = ?
@@ -100,15 +77,35 @@ export default class ExpensesDB extends BaseDB {
             if (!event) return new statusObject(404, 'Expense/Event not found.');
             if (event.costs_released) return new statusObject(403, 'Cannot update expenses for a finalized event.');
 
-            const now = new Date();
-            const startLimitHours = new Globals().getInt('ExpenseReportStartLimit');
-            const startLimit = new Date(new Date(event.start).getTime() - (startLimitHours * 60 * 60 * 1000));
-            if (now < startLimit) {
-                return new statusObject(403, `Expenses can only be modified starting ${startLimitHours} hour${startLimitHours !== 1 ? 's' : ''} before the event begins.`);
+            const updates: string[] = [];
+            const params: any[] = [];
+            if (amount !== undefined) {
+                updates.push('amount = ?');
+                params.push(amount);
             }
-
-            let query = 'UPDATE event_expenses SET amount = ?, description = ?, receipt_file_id = ? WHERE id = ?';
-            const params: any[] = [amount, description, receiptFileId, id];
+            if (payerUserId !== undefined) {
+                updates.push('user_id = ?');
+                params.push(payerUserId);
+            }
+            if (shareType !== undefined) {
+                updates.push('share_type = ?');
+                params.push(shareType);
+            }
+            if (clubPaidAmount !== undefined) {
+                updates.push('club_paid_amount = ?');
+                params.push(clubPaidAmount);
+            }
+            if (description !== undefined) {
+                updates.push('description = ?');
+                params.push(description);
+            }
+            if (receiptFileId !== undefined) {
+                updates.push('receipt_file_id = ?');
+                params.push(receiptFileId);
+            }
+            if (updates.length === 0) return new statusObject(400, 'No expense details provided.');
+            let query = `UPDATE event_expenses SET ${updates.join(', ')} WHERE id = ?`;
+            params.push(id);
             if (userId) {
                 query += ' AND user_id = ?';
                 params.push(userId);
@@ -146,22 +143,17 @@ export default class ExpensesDB extends BaseDB {
     }
 
     /**
-     * Set exclusions for a trip or expense.
+     * Set exclusions for an expense.
      */
-    static async setExclusions(db: DatabaseWrapper, type: 'trip' | 'expense', id: number | string, userIds: (number | string)[]): Promise<statusObject> {
-        const table = type === 'trip' ? 'trip_exclusions' : 'expense_exclusions';
-        const idCol = type === 'trip' ? 'trip_id' : 'expense_id';
-
+    static async setExclusions(db: DatabaseWrapper, id: number | string, userIds: (number | string)[]): Promise<statusObject> {
         return db.transaction(async (tx) => {
-            const event = type === 'trip' 
-                ? await tx.get('SELECT costs_released FROM events e JOIN trips t ON e.id = t.event_id WHERE t.id = ?', [id])
-                : await tx.get('SELECT costs_released FROM events e JOIN event_expenses ee ON e.id = ee.event_id WHERE ee.id = ?', [id]);
+            const event = await tx.get('SELECT costs_released FROM events e JOIN event_expenses ee ON e.id = ee.event_id WHERE ee.id = ?', [id]);
             
             if (event && event.costs_released) return new statusObject(403, 'Cannot update exclusions for a finalized event.');
 
-            await tx.run(`DELETE FROM ${table} WHERE ${idCol} = ?`, [id]);
+            await tx.run('DELETE FROM expense_exclusions WHERE expense_id = ?', [id]);
             for (const userId of userIds) {
-                await tx.run(`INSERT INTO ${table} (${idCol}, user_id) VALUES (?, ?)`, [id, userId]);
+                await tx.run('INSERT INTO expense_exclusions (expense_id, user_id) VALUES (?, ?)', [id, userId]);
             }
             return new statusObject(200, 'Exclusions updated.');
         }).catch((error: any) => {
@@ -171,14 +163,11 @@ export default class ExpensesDB extends BaseDB {
     }
 
     /**
-     * Get exclusions for a trip or expense.
+     * Get exclusions for an expense.
      */
-    static async getExclusions(db: DatabaseWrapper, type: 'trip' | 'expense', id: number | string): Promise<statusObject> {
-        const table = type === 'trip' ? 'trip_exclusions' : 'expense_exclusions';
-        const idCol = type === 'trip' ? 'trip_id' : 'expense_id';
-
+    static async getExclusions(db: DatabaseWrapper, id: number | string): Promise<statusObject> {
         return this.wrap(async () => {
-            const rows = await db.all(`SELECT user_id FROM ${table} WHERE ${idCol} = ?`, [id]);
+            const rows = await db.all('SELECT user_id FROM expense_exclusions WHERE expense_id = ?', [id]);
             return new statusObject(200, null, rows.map(r => r.user_id));
         });
     }
@@ -196,19 +185,11 @@ export default class ExpensesDB extends BaseDB {
             const attendeeIds = attendees.map(a => a.user_id);
             if (attendeeIds.length === 0) return new statusObject(400, 'No attendees to charge.');
 
-            const expenses = await tx.all('SELECT id, user_id, amount FROM event_expenses WHERE event_id = ?', [eventId]);
-            const trips = await tx.all('SELECT id, event_id FROM trips WHERE event_id = ?', [eventId]);
-            
-            const mileageCost = new Globals().getFloat('MileageCost') || 0.45;
-
+            const expenses = await tx.all('SELECT id, user_id, amount, share_type FROM event_expenses WHERE event_id = ?', [eventId]);
             // Batch fetch exclusions to avoid N+1
             const expenseExclusions = await tx.all(`
                 SELECT expense_id, user_id FROM expense_exclusions 
                 WHERE expense_id IN (SELECT id FROM event_expenses WHERE event_id = ?)
-            `, [eventId]);
-            const tripExclusions = await tx.all(`
-                SELECT trip_id, user_id FROM trip_exclusions 
-                WHERE trip_id IN (SELECT id FROM trips WHERE event_id = ?)
             `, [eventId]);
 
             const expenseExclusionMap: Record<number | string, any[]> = {};
@@ -216,54 +197,33 @@ export default class ExpensesDB extends BaseDB {
                 if (!expenseExclusionMap[e.expense_id]) expenseExclusionMap[e.expense_id] = [];
                 expenseExclusionMap[e.expense_id].push(e.user_id);
             });
-            const tripExclusionMap: Record<number | string, any[]> = {};
-            tripExclusions.forEach(t => {
-                if (!tripExclusionMap[t.trip_id]) tripExclusionMap[t.trip_id] = [];
-                tripExclusionMap[t.trip_id].push(t.user_id);
-            });
-
             const userCostSheet: Record<number | string, number> = {};
             attendeeIds.forEach(id => userCostSheet[id] = 0);
 
             // Process Expenses
             for (const expense of expenses) {
-                const exclusions = expenseExclusionMap[expense.id] || [];
+                const exclusions = (expenseExclusionMap[expense.id] || []).map(Number);
                 const eligibleAttendees = attendeeIds.filter(id => !exclusions.includes(id));
                 
                 if (eligibleAttendees.length > 0) {
-                    const share = Number(expense.amount) / eligibleAttendees.length;
-                    eligibleAttendees.forEach(id => userCostSheet[id] += share);
+                    const shares = expense.share_type === 'per_person'
+                        ? eligibleAttendees.map(() => Number(expense.amount))
+                        : splitAmount(Number(expense.amount), eligibleAttendees.length);
+                    eligibleAttendees.forEach((id, index) => userCostSheet[id] += shares[index]);
                 }
 
-                userCostSheet[expense.user_id] = (userCostSheet[expense.user_id] || 0) - Number(expense.amount);
-            }
-
-            // Process Trips (Mileage)
-            for (const trip of trips) {
-                const drivers = await tx.all('SELECT user_id, start_mileage, end_mileage FROM event_drivers WHERE trip_id = ? AND status = "accepted"', [trip.id]);
-                const exclusions = tripExclusionMap[trip.id] || [];
-                const eligibleAttendees = attendeeIds.filter(id => !exclusions.includes(id));
-
-                let tripTotalCost = 0;
-                for (const driver of drivers) {
-                    if (driver.start_mileage !== null && driver.end_mileage !== null) {
-                        const reimbursement = (Number(driver.end_mileage) - Number(driver.start_mileage)) * mileageCost;
-                        tripTotalCost += reimbursement;
-                        userCostSheet[driver.user_id] = (userCostSheet[driver.user_id] || 0) - reimbursement;
-                    }
-                }
-
-                if (eligibleAttendees.length > 0 && tripTotalCost > 0) {
-                    const share = tripTotalCost / eligibleAttendees.length;
-                    eligibleAttendees.forEach(id => userCostSheet[id] += share);
+                if (expense.user_id !== null) {
+                    const payerCredit = expense.share_type === 'per_person'
+                        ? Number(expense.amount) * eligibleAttendees.length
+                        : Number(expense.amount);
+                    userCostSheet[expense.user_id] = (userCostSheet[expense.user_id] || 0) - payerCredit;
                 }
             }
 
             for (const [userId, amount] of Object.entries(userCostSheet)) {
                 const roundedAmount = Number(amount.toFixed(2));
                 if (Math.abs(roundedAmount) > 0.001) {
-                    // Using cast for TransactionsDB internal
-                    await (TransactionsDB as any)._add_transaction_internal(tx, Number(userId), -roundedAmount, `Event Costs: ${event.title}`, eventId);
+                    await TransactionsDB._add_transaction_internal(tx, Number(userId), -roundedAmount, `Event Costs: ${event.title}`, Number(eventId));
                 }
             }
 
@@ -309,6 +269,13 @@ export default class ExpensesDB extends BaseDB {
             const event = await db.get('SELECT * FROM events WHERE id = ?', [eventId]);
             if (!event) return new statusObject(404, 'Event not found.');
 
+            const income = await db.get(`
+                SELECT COALESCE(SUM(ABS(t.amount)), 0) AS total
+                FROM event_attendees ea
+                JOIN transactions t ON t.id = ea.payment_transaction_id
+                WHERE ea.event_id = ? AND ea.upfront_refunded = 0 AND t.status = 'completed'
+            `, [eventId]);
+
             const attendees = await db.all(`
                 SELECT u.id, u.first_name, u.last_name 
                 FROM users u 
@@ -318,142 +285,145 @@ export default class ExpensesDB extends BaseDB {
             
             const attendeeIds = attendees.map(a => a.id);
             const expenses = await db.all(`
-                SELECT ee.*, u.first_name, u.last_name 
-                FROM event_expenses ee 
-                JOIN users u ON ee.user_id = u.id 
+                SELECT ee.*, u.first_name, u.last_name,
+                    CASE WHEN ee.user_id IS NULL THEN 'Club' ELSE CONCAT(u.first_name, ' ', u.last_name) END AS payer_name
+                FROM event_expenses ee
+                LEFT JOIN users u ON ee.user_id = u.id
                 WHERE ee.event_id = ?
             `, [eventId]);
             
-            const trips = await db.all('SELECT * FROM trips WHERE event_id = ?', [eventId]);
-            const mileageCost = new Globals().getFloat('MileageCost') || 0.45;
-
             // Batch fetch exclusions
             const expenseExclusions = await db.all(`
                 SELECT expense_id, user_id FROM expense_exclusions 
                 WHERE expense_id IN (SELECT id FROM event_expenses WHERE event_id = ?)
             `, [eventId]);
-            const tripExclusions = await db.all(`
-                SELECT trip_id, user_id FROM trip_exclusions 
-                WHERE trip_id IN (SELECT id FROM trips WHERE event_id = ?)
-            `, [eventId]);
-
             const expenseExclusionMap: Record<number | string, any[]> = {};
             expenseExclusions.forEach(e => {
                 if (!expenseExclusionMap[e.expense_id]) expenseExclusionMap[e.expense_id] = [];
                 expenseExclusionMap[e.expense_id].push(e.user_id);
             });
-            const tripExclusionMap: Record<number | string, any[]> = {};
-            tripExclusions.forEach(t => {
-                if (!tripExclusionMap[t.trip_id]) tripExclusionMap[t.trip_id] = [];
-                tripExclusionMap[t.trip_id].push(t.user_id);
-            });
-
             const breakdown: Record<number | string, any> = {};
             attendees.forEach(a => {
                 breakdown[a.id] = {
-                    id: a.id,
+                    user_id: a.id,
                     name: `${a.first_name} ${a.last_name}`,
                     spent: 0,
-                    mileage: 0,
                     shared_cost_share: 0,
-                    net: 0
+                    net: 0,
+                    items: []
                 };
             });
 
             const expenseDetails: any[] = [];
-            const tripDetails: any[] = [];
-
             // Process Expenses
             for (const expense of expenses) {
-                const exclusions = expenseExclusionMap[expense.id] || [];
+                const exclusions = (expenseExclusionMap[expense.id] || []).map(Number);
                 const eligibleAttendees = attendeeIds.filter(id => !exclusions.includes(id));
-                const share = eligibleAttendees.length > 0 ? expense.amount / eligibleAttendees.length : 0;
+                const shares = expense.share_type === 'per_person'
+                    ? eligibleAttendees.map(() => Number(expense.amount))
+                    : splitAmount(Number(expense.amount), eligibleAttendees.length);
+                const totalShare = shares.reduce((sum, share) => sum + share, 0);
+                const chargeTotal = totalShare;
+                const clubPaidAmount = expense.user_id === null
+                    ? Number(expense.club_paid_amount ?? expense.amount)
+                    : 0;
+                const actualCost = expense.user_id === null
+                    ? clubPaidAmount
+                    : expense.share_type === 'per_person'
+                        ? Number(expense.amount) * eligibleAttendees.length
+                        : Number(expense.amount);
                 
                 expenseDetails.push({
                     id: expense.id,
                     description: expense.description,
-                    amount: expense.amount,
-                    payer_name: `${expense.first_name} ${expense.last_name}`,
+                    amount: Number(expense.amount),
+                    share_type: expense.share_type || 'shared',
+                    charge_total: chargeTotal,
+                    club_paid_amount: expense.user_id === null ? clubPaidAmount : null,
+                    actual_cost: actualCost,
+                    payer_name: expense.payer_name,
                     payer_id: expense.user_id,
                     eligible_count: eligibleAttendees.length,
-                    share: share,
+                    share: eligibleAttendees.length > 0 ? totalShare / eligibleAttendees.length : 0,
                     excluded_ids: exclusions
                 });
 
-                if (eligibleAttendees.length > 0) {
-                    eligibleAttendees.forEach(id => {
-                        if (breakdown[id]) breakdown[id].shared_cost_share += share;
+                eligibleAttendees.forEach((id, index) => {
+                    if (!breakdown[id]) return;
+                    breakdown[id].shared_cost_share += shares[index];
+                    breakdown[id].items.push({
+                        id: expense.id,
+                        type: 'Expense',
+                        description: expense.description,
+                        charged: shares[index],
+                        reimbursed: 0,
+                        receipt_file_id: expense.receipt_file_id
                     });
-                }
+                });
 
-                if (breakdown[expense.user_id]) {
-                    breakdown[expense.user_id].spent += expense.amount;
-                }
-            }
-
-            // Process Trips
-            for (const trip of trips) {
-                const drivers = await db.all(`
-                    SELECT ed.*, u.first_name, u.last_name 
-                    FROM event_drivers ed
-                    JOIN users u ON ed.user_id = u.id
-                    WHERE ed.trip_id = ? AND ed.status = "accepted"
-                `, [trip.id]);
-                const exclusions = tripExclusionMap[trip.id] || [];
-                const eligibleAttendees = attendeeIds.filter(id => !exclusions.includes(id));
-
-                let tripTotalReimbursement = 0;
-                const driverDetails = [];
-                for (const driver of drivers) {
-                    if (driver.start_mileage !== null && driver.end_mileage !== null) {
-                        const miles = driver.end_mileage - driver.start_mileage;
-                        const reimbursement = miles * mileageCost;
-                        tripTotalReimbursement += reimbursement;
-
-                        driverDetails.push({
-                            name: `${driver.first_name} ${driver.last_name}`,
-                            user_id: driver.user_id,
-                            miles,
-                            reimbursement
+                if (expense.user_id !== null && breakdown[expense.user_id]) {
+                    const payer = breakdown[expense.user_id];
+                    const payerCredit = expense.share_type === 'per_person'
+                        ? Number(expense.amount) * eligibleAttendees.length
+                        : Number(expense.amount);
+                    payer.spent += payerCredit;
+                    const item = payer.items.find((detail: any) => detail.type === 'Expense' && detail.id === expense.id);
+                    if (item) {
+                        item.reimbursed += payerCredit;
+                    } else {
+                        payer.items.push({
+                            id: expense.id,
+                            type: 'Expense',
+                            description: expense.description,
+                            charged: 0,
+                            reimbursed: payerCredit,
+                            receipt_file_id: expense.receipt_file_id
                         });
-
-                        if (breakdown[driver.user_id]) {
-                            breakdown[driver.user_id].mileage += reimbursement;
-                        }
                     }
-                }
-
-                const share = eligibleAttendees.length > 0 ? tripTotalReimbursement / eligibleAttendees.length : 0;
-                
-                tripDetails.push({
-                    id: trip.id,
-                    name: trip.name,
-                    total_reimbursement: tripTotalReimbursement,
-                    eligible_count: eligibleAttendees.length,
-                    share: share,
-                    drivers: driverDetails,
-                    excluded_ids: exclusions
-                });
-
-                if (eligibleAttendees.length > 0 && tripTotalReimbursement > 0) {
-                    eligibleAttendees.forEach(id => {
-                        if (breakdown[id]) breakdown[id].shared_cost_share += share;
-                    });
                 }
             }
 
             Object.values(breakdown).forEach(row => {
-                row.net = (row.spent + row.mileage) - row.shared_cost_share;
+                row.net = row.spent - row.shared_cost_share;
             });
 
+            const clubChargeIncome = expenseDetails
+                .filter(expense => expense.payer_id === null)
+                .reduce((total, expense) => total + Number(expense.charge_total), 0);
+            const clubOutflow = expenseDetails
+                .filter(expense => expense.payer_id === null)
+                .reduce((total, expense) => total + Number(expense.club_paid_amount), 0);
+            const clubIncome = Number(income?.total || 0) + clubChargeIncome;
             return new statusObject(200, null, {
                 breakdown: Object.values(breakdown),
                 expenses: expenseDetails,
-                trips: tripDetails,
+                total_income: Number(income?.total || 0),
+                club_charge_income: clubChargeIncome,
+                club_income: clubIncome,
+                total_expenses: expenseDetails.reduce((total, expense) => total + Number(expense.actual_cost), 0),
+                club_outflow: clubOutflow,
+                profit_loss: clubIncome - clubOutflow,
                 is_released: !!event.costs_released,
-                released_at: event.costs_released_at,
-                mileage_rate: mileageCost
+                released_at: event.costs_released_at
             });
+        });
+    }
+
+    /**
+     * Return the released settlement details visible to one attendee.
+     */
+    static async getMemberFinanceSummary(db: DatabaseWrapper, eventId: number | string, userId: number): Promise<statusObject> {
+        const status = await this.getFinanceSummary(db, eventId);
+        if (status.isError()) return status;
+
+        const summary = status.getData();
+        const member = summary.breakdown.find((row: any) => Number(row.user_id) === Number(userId));
+        if (!member) return new statusObject(404, 'No settlement details found for this member.');
+
+        return new statusObject(200, null, {
+            ...summary,
+            breakdown: [member],
+            expenses: [],
         });
     }
 

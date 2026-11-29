@@ -3,13 +3,13 @@ services:
     image: mysql:8.0
     restart: always
     environment:
-      MYSQL_DATABASE: ducc_website
-      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: ${DB_NAME:-ducc_website}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       MYSQL_ROOT_HOST: '%'
-      MYSQL_USER: ducc_user
-      MYSQL_PASSWORD: ducc_password
+      MYSQL_USER: ${DB_USER:-ducc_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "3306:3306"
+      - "127.0.0.1:23306:3306"
     volumes:
       - db_data_v2:/var/lib/mysql
       - ./server/db/init-scripts:/docker-entrypoint-initdb.d
@@ -28,19 +28,25 @@ services:
       - NODE_ENV=${NODE_ENV:-prod}
       - DOCKER=true
       - DB_HOST=db
-      - DB_USER=ducc_user
-      - DB_PASSWORD=ducc_password
-      - DB_ROOT_PASSWORD=root_password
-      - DB_NAME=ducc_website
+      - DB_USER=${DB_USER:-ducc_user}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
+      - DB_NAME=${DB_NAME:-ducc_website}
       - DB_PORT=3306
       - SESSION_SECRET=${SESSION_SECRET:-dev-secret-key}
       - DOMAIN_NAME=${DOMAIN_NAME}
+      - ORIGIN=${ORIGIN}
       - EMAIL_USER=${EMAIL_USER}
       - EMAIL_PASS=${EMAIL_PASS}
       - EMAIL_TEST_DESTINATION=${EMAIL_TEST_DESTINATION}
       - GMAIL_CLIENT_ID=${GMAIL_CLIENT_ID}
       - GMAIL_CLIENT_SECRET=${GMAIL_CLIENT_SECRET}
       - GMAIL_REFRESH_TOKEN=${GMAIL_REFRESH_TOKEN}
+      - BREVO_API_KEY=${BREVO_API_KEY}
+      - EMAIL_FROM=${EMAIL_FROM}
+      - EMAIL_FROM_NAME=${EMAIL_FROM_NAME}
+      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY}
     depends_on:
       - db
 
@@ -48,8 +54,8 @@ services:
     image: caddy:alpine
     restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
+      - "8088:80"
+      - "8444:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile
       - caddy_data:/data

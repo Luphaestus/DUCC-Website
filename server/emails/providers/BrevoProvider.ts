@@ -14,7 +14,6 @@ export class BrevoProvider implements EmailProvider {
     }
 
     async sendEmail(options: EmailOptions): Promise<void> {
-        Logger.info(`[BrevoProvider] Sending email to ${options.to}...`);
         const response = await fetch('https://api.brevo.com/v3/smtp/email', {
             method: 'POST',
             headers: {

@@ -9,12 +9,17 @@ export default function EmailsPage() {
     const { notify } = useNotifications();
     const [subject, setSubject] = createSignal("");
     const [content, setContent] = createSignal("");
-    const [target, setTarget] = createSignal<'all' | 'members' | 'guests'>('members');
+    const [target, setTarget] = createSignal<'all' | 'members' | 'recent_non_members'>('members');
     const [isSending, setIsSending] = createSignal(false);
 
     const [stats] = createResource(async () => {
         return await apiRequest('GET', '/api/admin/emails/stats');
     });
+    const targetLabel = () => ({
+        all: 'everyone',
+        members: 'current members',
+        recent_non_members: 'recent non-members'
+    }[target()]);
 
     const handleSend = async (e: Event) => {
         e.preventDefault();
@@ -24,11 +29,11 @@ export default function EmailsPage() {
             return;
         }
 
-        const recipientCount = target() === 'all' ? stats()?.total : (target() === 'members' ? stats()?.members : stats()?.guests);
+        const recipientCount = target() === 'all' ? stats()?.total : (target() === 'members' ? stats()?.members : stats()?.recent_non_members);
 
         if (await showConfirmModal(
             "Send Announcement?",
-            `You are about to send this email to ${recipientCount} recipients (${target()}). This action cannot be undone.`
+            `You are about to send this email to ${recipientCount} recipients (${targetLabel()}). This action cannot be undone.`
         )) {
             setIsSending(true);
             try {
@@ -98,13 +103,13 @@ export default function EmailsPage() {
                             </button>
 
                             <button
-                                class={`target-card ${target() === 'guests' ? 'active' : ''}`}
-                                onClick={() => setTarget('guests')}
+                                class={`target-card ${target() === 'recent_non_members' ? 'active' : ''}`}
+                                onClick={() => setTarget('recent_non_members')}
                             >
                                 <div class="icon"><FaSolidUser /></div>
                                 <div class="info">
-                                    <span class="label">Guests Only</span>
-                                    <span class="count">{stats()?.guests || 0} recipients</span>
+                                    <span class="label">Recent non-members</span>
+                                    <span class="count">{stats()?.recent_non_members || 0} recipients</span>
                                 </div>
                             </button>
 
@@ -122,7 +127,7 @@ export default function EmailsPage() {
 
                         <div class="stats-footer p-4 bg-[rgba(var(--pico-color-rgb),0.03)]" style={{ "border-radius": "16px" }}>
                             <p class="m-0 text-sm opacity-70">
-                                emails are sent only to <strong>verified</strong> users.
+                                Emails are sent only to <strong>verified</strong> users. Recent non-members joined since the start of this academic membership year (1 September).
                             </p>
                         </div>
                     </div>

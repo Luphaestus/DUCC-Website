@@ -1,12 +1,13 @@
-import { createSignal, createResource, onMount, For, Show, createMemo, createEffect } from "solid-js";
+import { createSignal, createResource, onMount, For, Show, createMemo } from "solid-js";
 import { apiRequest } from "../utils/api";
 import { useNotifications } from "../stores/notifications";
 import { useAuth } from "../stores/auth";
-import { FaSolidPenToSquare, FaSolidPlus, FaSolidXmark, FaSolidMagnifyingGlass, FaSolidEnvelope, FaSolidCrown } from 'solid-icons/fa';
+import { FaSolidPenToSquare, FaSolidPlus, FaSolidXmark, FaSolidEnvelope, FaSolidCrown } from 'solid-icons/fa';
 import Avatar from "../components/Avatar";
 import Modal from "../components/Modal";
 import { showConfirmModal } from "../utils/modal";
 import PageTitle from "../components/PageTitle";
+import FuzzyPicker from "../widgets/FuzzyPicker";
 
 interface ExecMember {
     id: number;
@@ -27,7 +28,6 @@ interface ExecMember {
     profile_picture_path?: string;
     profile_picture_override_id?: number;
     instagram_link?: string;
-    linkedin_link?: string;
     manifesto_path?: string;
     manifesto_file_id?: number;
 }
@@ -209,23 +209,11 @@ function ExecCard(props: { member: ExecMember, rank: number, canManage: boolean,
             onClick={props.onSelect}
         >
             <Show when={props.rank === 1}>
-                <div class="sparkle" />
-                <div class="sparkle" />
-                <div class="sparkle" />
-                <div class="sparkle" />
-            </Show>
-            <Show when={props.rank === 1}>
                 <div class="leader-badge"><FaSolidCrown /></div>
             </Show>
             <div class="exec-card-header">
                 <div class="avatar-container">
                     <Avatar user={props.member} classes="medium" />
-                    <Show when={isLeadership()}>
-                        <div class="waves">
-                            <div class="wave" />
-                            <div class="wave" />
-                        </div>
-                    </Show>
                 </div>
                 <div class="exec-card-id">
                     <span class="role">{props.member.role_name}</span>
@@ -235,17 +223,12 @@ function ExecCard(props: { member: ExecMember, rank: number, canManage: boolean,
                     </Show>
                 </div>
             </div>
-            <Show when={props.member.instagram_link || props.member.linkedin_link || props.canManage}>
+            <Show when={props.member.instagram_link || props.canManage}>
                 <div class="exec-card-footer">
                     <div class="social-links" onClick={(e) => e.stopPropagation()}>
                         <Show when={props.member.instagram_link}>
                             <a href={props.member.instagram_link} target="_blank" rel="noopener noreferrer" class="social-link">
                                 <img src="/images/icons/social_instagram.svg" alt="Instagram" />
-                            </a>
-                        </Show>
-                        <Show when={props.member.linkedin_link}>
-                            <a href={props.member.linkedin_link} target="_blank" rel="noopener noreferrer" class="social-link">
-                                <img src="/images/icons/social_linkedin.svg" alt="LinkedIn" />
                             </a>
                         </Show>
                     </div>
@@ -316,15 +299,6 @@ function ExecDetailsModal(props: { member: ExecMember, onClose: () => void }) {
                             </a>
                         </Show>
 
-                        <Show when={props.member.linkedin_link}>
-                            <a href={props.member.linkedin_link} target="_blank" rel="noopener noreferrer" class="contact-card liquid-container">
-                                <img src="/images/icons/social_linkedin.svg" alt="LinkedIn" />
-                                <div class="details">
-                                    <span class="label">LinkedIn</span>
-                                    <span class="value">Professional Profile</span>
-                                </div>
-                            </a>
-                        </Show>
                     </div>
 
                     <Show when={props.member.manifesto_path}>
@@ -349,21 +323,25 @@ function ExecDetailsModal(props: { member: ExecMember, onClose: () => void }) {
 function ExecEditModal(props: { member: ExecMember | null, onClose: () => void, onSave: () => void }) {
     const { notify } = useNotifications();
     const { user: currentUser } = useAuth();
-    const [userSearch, setUserSearch] = createSignal("");
-    const [userResults, setUserResults] = createSignal<any[]>([]);
     const [selectedUser, setSelectedUser] = createSignal<any | null>(null);
+    const [users] = createResource(async () => {
+        const response = await apiRequest('GET', '/api/admin/users?limit=1000&academicYearMember=false');
+        return (response.users || response.data?.users || []) as any[];
+    });
+    const [manifestoSearch, setManifestoSearch] = createSignal("");
+    const [manifestoFiles] = createResource(manifestoSearch, async query => {
+        if (query.trim().length < 2) return [];
+        const response = await apiRequest('GET', `/api/files?${new URLSearchParams({
+            search: query.trim(),
+            limit: '10',
+            includeUsed: 'true'
+        })}`);
+        return (response.data?.files || []) as Array<{ id: number; title: string }>;
+    });
+    const [manifestoFileId, setManifestoFileId] = createSignal<number | null>(props.member?.manifesto_file_id || null);
 
     // Determine if the current user is editing their own profile
     const isSelfEdit = createMemo(() => !!props.member && !!currentUser() && props.member.user_id === currentUser()?.id);
-
-    createEffect(async () => {
-        const query = userSearch().trim();
-        if (query.length < 2) return setUserResults([]);
-        try {
-            const res = await apiRequest('GET', `/api/admin/users?search=${encodeURIComponent(query)}&limit=5`);
-            setUserResults(res.data?.users || []);
-        } catch (e) { }
-    });
 
     const handleSave = async (e: Event) => {
         e.preventDefault();
@@ -379,9 +357,8 @@ function ExecEditModal(props: { member: ExecMember | null, onClose: () => void, 
             last_name_override: formData.get('lastNameOverride') || null,
             email_override: formData.get('emailOverride') || null,
             profile_picture_override_id: formData.get('ppOverrideId') || null,
-            manifesto_file_id: formData.get('manifestoFileId') || null,
+            manifesto_file_id: manifestoFileId(),
             instagram_link: formData.get('instagramLink') || null,
-            linkedin_link: formData.get('linkedinLink') || null
         };
 
         try {
@@ -412,37 +389,18 @@ function ExecEditModal(props: { member: ExecMember | null, onClose: () => void, 
             <form onSubmit={handleSave} class="modern-form">
                 <div class="form-section liquid-container">
                     <h3 class="small-title">Member Link</h3>
-                    <div class="search-field">
-                        <div class="glass-input-group liquid-container">
-                            <span class="icon"><FaSolidMagnifyingGlass /></span>
-                            <input
-                                type="text"
-                                placeholder="Search user..."
-                                value={userSearch()}
-                                onInput={(e) => setUserSearch(e.currentTarget.value)}
-                                disabled={isSelfEdit() && !!props.member?.user_id} // Disable user search if self-editing an existing member
+                    <Show when={!isSelfEdit() || !props.member?.user_id}>
+                        <Show when={users()} fallback={<p aria-busy="true">Loading members…</p>}>
+                            <FuzzyPicker
+                                items={users()!}
+                                selectedId={selectedUser()?.id || props.member?.user_id}
+                                onSelect={setSelectedUser}
+                                getLabel={u => `${u.first_name} ${u.last_name}`}
+                                placeholder="Search by member name"
+                                emptyText="No matching members."
                             />
-                        </div>
-                        <Show when={userResults().length > 0}>
-                            <div class="liquid-container item-list-scroll-small">
-                                <For each={userResults()}>
-                                    {(u) => (
-                                        <div class="search-result-item clickable" onClick={() => {
-                                            setSelectedUser(u);
-                                            setUserSearch(`${u.first_name} ${u.last_name}`);
-                                            setUserResults([]);
-                                        }} style="padding: 0.5rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid rgba(128,128,128,0.1);">
-                                            <Avatar user={u} classes="mini" />
-                                            <div>
-                                                <strong>{u.first_name} {u.last_name}</strong><br />
-                                                <small class="muted-text">{u.email}</small>
-                                            </div>
-                                        </div>
-                                    )}
-                                </For>
-                            </div>
                         </Show>
-                    </div>
+                    </Show>
                     <div class="grid">
                         <label>Role
                             <input type="text" name="roleName" value={props.member?.role_name || ''} placeholder="e.g. Treasurer" required disabled={isSelfEdit() && !!props.member?.user_id} />
@@ -472,9 +430,25 @@ function ExecEditModal(props: { member: ExecMember | null, onClose: () => void, 
                         <label>Last Name <input type="text" name="lastNameOverride" value={props.member?.last_name_override || ''} /></label>
                     </div>
                     <label>Email <input type="email" name="emailOverride" value={props.member?.email_override || ''} /></label>
-                    <label>Manifesto File ID <input type="number" name="manifestoFileId" value={props.member?.manifesto_file_id || ''} placeholder="e.g. 123" /></label>
+                    <input type="hidden" name="manifestoFileId" value={manifestoFileId() || ''} />
+                    <label>Search manifesto files
+                        <input type="search" value={manifestoSearch()} onInput={event => setManifestoSearch(event.currentTarget.value)} placeholder="Search by file name" />
+                    </label>
+                    <Show when={manifestoFileId()}>
+                        <p class="small-text">Selected file ID: {manifestoFileId()}</p>
+                    </Show>
+                    <Show when={manifestoFiles()?.length}>
+                        <div class="liquid-container item-list-scroll-small">
+                            <For each={manifestoFiles()}>
+                                {file => (
+                                    <button type="button" class="secondary outline small-btn full-width" onClick={() => setManifestoFileId(file.id)}>
+                                        {file.title} <small>#{file.id}</small>
+                                    </button>
+                                )}
+                            </For>
+                        </div>
+                    </Show>
                     <label>Instagram Link <input type="text" name="instagramLink" value={props.member?.instagram_link || ''} placeholder="e.g. https://instagram.com/user" /></label>
-                    <label>LinkedIn Link <input type="text" name="linkedinLink" value={props.member?.linkedin_link || ''} placeholder="e.g. https://linkedin.com/in/user" /></label>
                 </div>
 
                 <div class="form-actions">

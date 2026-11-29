@@ -27,39 +27,12 @@ export interface UserProfile {
     };
 }
 
-export interface KitVariant {
-    id: number;
-    name: string;
-}
-
-export interface KitItem {
-    id: number;
-    name: string;
-    type: string;
-    variants: KitVariant[];
-}
-
-export interface KitPref {
-    kit_item_id: number;
-    kit_variant_id: number | null;
-    item_name: string;
-    item_type: string;
-    variant_name: string | null;
-}
-
-export interface Car {
-    id: number;
-    name: string;
-    seats: number;
-    boats: number;
-    is_global: boolean;
-}
-
 export interface Transaction {
     id: number;
     amount: number;
     description: string;
     created_at: string;
+    event_id?: number | null;
     after: number;
     status: 'pending' | 'completed' | 'failed';
 }

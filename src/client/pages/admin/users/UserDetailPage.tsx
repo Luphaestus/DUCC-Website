@@ -39,6 +39,7 @@ export default function UserDetailPage() {
 
     const canManageUsers = () => viewerPerms()?.includes('user.manage') || viewerPerms()?.includes('user.read');
     const canManageTransactions = () => viewerPerms()?.includes('transaction.manage') || viewerPerms()?.includes('transaction.read');
+    const canWriteTransactions = () => viewerPerms()?.includes('transaction.manage') || viewerPerms()?.includes('transaction.write');
     const isExec = () => (viewerPerms()?.length || 0) > 0;
 
     const [stats, { refetch: refetchStats }] = createResource(
@@ -165,7 +166,7 @@ export default function UserDetailPage() {
                                         <AccessTab user={userData()} refetchUser={refetch} />
                                     </Show>
                                     <Show when={currentTab() === 'transactions'}>
-                                        <TransactionsTab userId={userData().id} />
+                                        <TransactionsTab userId={userData().id} canWrite={canWriteTransactions() || false} />
                                     </Show>
                                 </div>
                             </main>

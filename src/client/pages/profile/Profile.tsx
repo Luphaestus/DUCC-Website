@@ -17,8 +17,6 @@ import { onUpdate } from "@/utils/updates";
 import { TabNav } from "@/widgets/TabNav";
 import {
     FaSolidGaugeHigh,
-    FaSolidCar,
-    FaSolidAnchor,
     FaSolidWallet,
     FaSolidGear,
     FaSolidArrowRightFromBracket,
@@ -38,15 +36,13 @@ import {
     subscribeToNotifications,
     unsubscribeFromNotifications
 } from "@/utils/pwa";
-import { UserProfile, Transaction, Car, KitItem, KitPref } from "./types";
+import { UserProfile, Transaction } from "./types";
 import LegalInfoRequiredPanel from "./components/LegalInfoRequiredPanel";
 import MembershipPromptPanel from "./components/MembershipPromptPanel";
 import SwimmingStatisticsPanel from "./components/SwimmingStatisticsPanel";
 import ClubStatusAndRolesPanel from "./components/ClubStatusAndRolesPanel";
 import ProfileAppearancePanel from "./components/ProfileAppearancePanel";
 import SafetyAndContactPanel from "./components/SafetyAndContactPanel";
-import MyVehiclesPanel from "./components/MyVehiclesPanel";
-import DefaultKitRequirementsPanel from "./components/DefaultKitRequirementsPanel";
 import CurrentBalancePanel from "./components/CurrentBalancePanel";
 import HowToTopUpPanel from "./components/HowToTopUpPanel";
 import TransactionHistoryPanel from "./components/TransactionHistoryPanel";
@@ -111,8 +107,6 @@ export default function Profile() {
     };
 
     const currentTab = () => {
-        if (location.pathname === '/profile/cars') return 'cars';
-        if (location.pathname === '/profile/kit') return 'kit';
         if (location.pathname === '/profile/balance') return 'balance';
         if (location.pathname === '/profile/settings') return 'settings';
         return 'overview';
@@ -126,12 +120,6 @@ export default function Profile() {
                         <TabNav class="vertical-sidebar liquid-container">
                             <button class="nav-item" classList={{ active: isActive('/profile') }} onClick={() => navigate('/profile')}>
                                 <FaSolidGaugeHigh /> Overview
-                            </button>
-                            <button class="nav-item" classList={{ active: isActive('/profile/cars') }} onClick={() => navigate('/profile/cars')}>
-                                <FaSolidCar /> Cars
-                            </button>
-                            <button class="nav-item" classList={{ active: isActive('/profile/kit') }} onClick={() => navigate('/profile/kit')}>
-                                <FaSolidAnchor /> Kit
                             </button>
                             <button class="nav-item" classList={{ active: isActive('/profile/balance') }} onClick={() => navigate('/profile/balance')}>
                                 <FaSolidWallet /> Balance
@@ -149,12 +137,6 @@ export default function Profile() {
                     <main class="dashboard-content">
                         <Show when={currentTab() === 'overview'}>
                             <OverviewPanelsSection />
-                        </Show>
-                        <Show when={currentTab() === 'cars'}>
-                            <CarsPanelsSection />
-                        </Show>
-                        <Show when={currentTab() === 'kit'}>
-                            <KitPanelsSection />
                         </Show>
                         <Show when={currentTab() === 'balance'}>
                             <BalancePanelsSection />
@@ -346,8 +328,8 @@ function OverviewPanelsSection() {
                         />
                     </label>
                     <label>
-                        Emergency Contact
-                        <input name="phone_number" type="tel" value={profile()!.phone_number || ""} placeholder="07700 900000" />
+                        Personal Phone Number
+                        <input name="phone_number" type="tel" value={profile()!.phone_number || ""} placeholder="07700 900000" required />
                     </label>
                     <div class="form-actions">
                         <button type="button" class="secondary" onClick={() => setIsEditingSafety(false)}>
@@ -363,210 +345,8 @@ function OverviewPanelsSection() {
     );
 }
 
-function CarsPanelsSection() {
-    const { notify } = useNotifications();
-    const context = useProfile();
-    const profile = () => context?.profile();
-
-    const [cars, { refetch: refetchCars }] = createResource(async () => {
-        const res = await apiRequest("GET", "/api/cars");
-        return (res.data || []) as Car[];
-    });
-
-    const [isCarModalOpen, setIsCarModalOpen] = createSignal(false);
-    const [editingCar, setEditingCar] = createSignal<Car | null>(null);
-
-    const handleOpenCarModal = (car: Car | null = null) => {
-        setEditingCar(car);
-        setIsCarModalOpen(true);
-    };
-
-    const handleSaveCar = async (e: Event) => {
-        e.preventDefault();
-        const form = e.target as HTMLFormElement;
-        const formData = new FormData(form);
-        const data = {
-            name: formData.get("name") as string,
-            seats: parseInt(formData.get("seats") as string),
-            boats: parseInt(formData.get("boats") as string),
-            isGlobal: formData.get("isGlobal") === "on"
-        };
-
-        try {
-            if (editingCar()) {
-                await apiRequest("PUT", `/api/cars/${editingCar()!.id}`, data);
-                notify("Success", "Vehicle updated.", "success", 3000, "vehicle-action");
-            } else {
-                await apiRequest("POST", "/api/cars", data);
-                notify("Success", "Vehicle added.", "success", 3000, "vehicle-action");
-            }
-            setIsCarModalOpen(false);
-            refetchCars();
-        } catch (err: any) {
-            notify("Error", err.message, "error", 5000, "vehicle-action");
-        }
-    };
-
-    const handleDeleteCar = async (id: number) => {
-        if (await showConfirmModal("Remove Car?", "Are you sure you want to remove this vehicle?")) {
-            notify("Info", "Removing vehicle...", "info", 5000, "vehicle-action");
-            try {
-                await apiRequest("DELETE", `/api/cars/${id}`);
-                notify("Success", "Car removed.", "success", 3000, "vehicle-action");
-                refetchCars();
-            } catch (err: any) {
-                notify("Error", err.message, "error", 5000, "vehicle-action");
-            }
-        }
-    };
-
-    return (
-        <Show when={profile()} fallback={<p aria-busy="true">Loading...</p>}>
-            <section class="dashboard-section active">
-                <MyVehiclesPanel cars={cars() || []} onAdd={() => handleOpenCarModal()} onEdit={handleOpenCarModal} onDelete={handleDeleteCar} />
-            </section>
-
-            <Modal isOpen={isCarModalOpen()} title={editingCar() ? "Edit Vehicle" : "Add New Vehicle"} onClose={() => setIsCarModalOpen(false)}>
-                <form onSubmit={handleSaveCar} class="modern-form">
-                    <label>
-                        Car Name
-                        <input name="name" type="text" value={editingCar()?.name || ""} required />
-                    </label>
-                    <div class="grid">
-                        <label>
-                            Seats
-                            <input name="seats" type="number" value={editingCar()?.seats || 5} min="1" required />
-                        </label>
-                        <label>
-                            Boats
-                            <input name="boats" type="number" value={editingCar()?.boats || 0} min="0" required />
-                        </label>
-                    </div>
-                    <Show when={profile()?.permissions?.includes("car.manage_global")}>
-                        <label>
-                            <input name="isGlobal" type="checkbox" checked={editingCar()?.is_global} /> Global
-                        </label>
-                    </Show>
-                    <button type="submit" class="primary full-width">
-                        Save Vehicle
-                    </button>
-                </form>
-            </Modal>
-        </Show>
-    );
-}
-
-function KitPanelsSection() {
-    const { notify } = useNotifications();
-    const context = useProfile();
-    const profile = () => context?.profile();
-
-    const [userKitPrefs, { refetch: refetchKitPrefs }] = createResource(async () => {
-        try {
-            const res = await apiRequest("GET", "/api/kit/preferences");
-            return (res || []) as KitPref[];
-        } catch {
-            return [];
-        }
-    });
-
-    const [kitItems] = createResource(async () => {
-        try {
-            const res = await apiRequest("GET", "/api/kit");
-            return res || [];
-        } catch {
-            return [];
-        }
-    });
-
-    const [isKitModalOpen, setIsKitModalOpen] = createSignal(false);
-    const [activeKitItem, setActiveKitItem] = createSignal<KitItem | null>(null);
-
-    const openKitModal = (item: KitItem) => {
-        setActiveKitItem(item);
-        setIsKitModalOpen(true);
-    };
-
-    const handleSelectVariant = async (variantId: number | null) => {
-        const item = activeKitItem();
-        if (!item) return;
-
-        const current = userKitPrefs() || [];
-        let newSelections;
-
-        if (variantId === -1) {
-            newSelections = current
-                .filter((p) => p.kit_item_id !== item.id)
-                .map((p) => ({ kit_item_id: p.kit_item_id, kit_variant_id: p.kit_variant_id }));
-        } else {
-            const newPref = { kit_item_id: item.id, kit_variant_id: variantId };
-            const existing = current.find((p) => p.kit_item_id === item.id);
-            if (existing) {
-                newSelections = current.map((p) =>
-                    p.kit_item_id === item.id ? newPref : { kit_item_id: p.kit_item_id, kit_variant_id: p.kit_variant_id }
-                );
-            } else {
-                newSelections = [...current.map((p) => ({ kit_item_id: p.kit_item_id, kit_variant_id: p.kit_variant_id })), newPref];
-            }
-        }
-
-        try {
-            await apiRequest("POST", "/api/kit/preferences", { itemIds: newSelections });
-            notify("Success", "Preferences updated", "success");
-            setIsKitModalOpen(false);
-            refetchKitPrefs();
-        } catch (e: any) {
-            notify("Error", e.message, "error");
-        }
-    };
-
-    return (
-        <Show when={profile()} fallback={<p aria-busy="true">Loading...</p>}>
-            <section class="dashboard-section active">
-                <DefaultKitRequirementsPanel kitItems={kitItems() || []} userKitPrefs={userKitPrefs() || []} onOpenItem={openKitModal} />
-            </section>
-
-            <Modal isOpen={isKitModalOpen()} onClose={() => setIsKitModalOpen(false)} title={`Default ${activeKitItem()?.name}`}>
-                <div class="variant-selection">
-                    <p>Select your default size/variant for {activeKitItem()?.name}:</p>
-                    <div class="item-list">
-                        <For each={activeKitItem()?.variants || []}>
-                            {(variant) => (
-                                <button class="list-item clickable" onClick={() => handleSelectVariant(variant.id)}>
-                                    <div class="item-details">
-                                        <span class="item-title">{variant.name}</span>
-                                    </div>
-                                </button>
-                            )}
-                        </For>
-                        <button class="list-item clickable" onClick={() => handleSelectVariant(null)}>
-                            <div class="item-details">
-                                <span class="item-title">Don't Know / Not Sure</span>
-                                <span class="item-subtitle">Pick each time you join an event</span>
-                            </div>
-                        </button>
-
-                        <Show when={userKitPrefs()?.some((p) => p.kit_item_id === activeKitItem()?.id)}>
-                            <button
-                                class="list-item clickable danger-hover"
-                                onClick={() => handleSelectVariant(-1)}
-                                style="margin-top: 1rem; border-color: var(--error-color);"
-                            >
-                                <div class="item-details">
-                                    <span class="item-title" style="color: var(--error-color);">
-                                        Remove Default Preference
-                                    </span>
-                                </div>
-                            </button>
-                        </Show>
-                    </div>
-                </div>
-            </Modal>
-        </Show>
-    );
-}
-
 function BalancePanelsSection() {
+    const navigate = useNavigate();
     const { notify } = useNotifications();
     const context = useProfile();
     const profile = () => context?.profile();
@@ -622,7 +402,10 @@ function BalancePanelsSection() {
                     <HowToTopUpPanel profile={profile()!} />
                 </div>
 
-                <TransactionHistoryPanel transactions={transactions() || []} />
+                <TransactionHistoryPanel
+                    transactions={transactions() || []}
+                    onViewEventBreakdown={eventId => navigate(`/settlement/${eventId}`)}
+                />
             </section>
 
             <Modal isOpen={isTopUpModalOpen()} onClose={() => setIsTopUpModalOpen(false)} title="Report Bank Transfer">

@@ -18,6 +18,7 @@ import { EmailManager } from '../../emails/EmailManager.js';
 import bcrypt from 'bcrypt';
 import ValidationRules from '../../rules/ValidationRules.js';
 import Logger from '../../misc/Logger.js';
+import DebtRules from '../../rules/DebtRules.js';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
@@ -75,7 +76,7 @@ export default class User {
                 "takes_medication", "medication_details", "dietary_info_details", "has_dietary_info", "free_sessions", "is_member",
                 "agrees_to_fitness_statement", "agrees_to_club_rules", "agrees_to_pay_debts",
                 "agrees_to_data_storage", "agrees_to_keep_health_data", "filled_legal_info", "legal_filled_at",
-                "is_instructor", "first_aid_expiry", "profile_picture_path", "profile_picture_id",
+                "is_instructor", "first_aid_expiry", "debt_timeout_started_at", "profile_picture_path", "profile_picture_id",
                 "profile_picture_color", "profile_picture_font", "profile_picture_initials",
                 "created_at", "swims", "booties", "swimmer_rank", "swimmer_stats", "permissions", "roles", 'totp_enabled', 'email_2fa_enabled', 'goodbye_role'
             ];
@@ -204,8 +205,10 @@ export default class User {
                     }
                     break;
                 case "emergency_contact_phone":
-                case "phone_number":
                     error = ValidationRules.validate('phone', value);
+                    break;
+                case "phone_number":
+                    error = ValidationRules.validate('presence', value) || ValidationRules.validate('phone', value);
                     break;
                 case "home_address":
                     error = ValidationRules.validate('presence', value);
@@ -305,6 +308,32 @@ export default class User {
             const status = await User.getAccessibleElements(request, this.db, elements);
             if (status.isError()) return status.getResponse(reply);
             return reply.send(status.getData());
+        });
+
+        this.app.get('/api/user/debt-status', { preHandler: [check()] }, async (request: any, reply: FastifyReply) => {
+            const debtStatus = await DebtRules.syncTimeout(this.db, request.user.id);
+            return reply.send(debtStatus);
+        });
+
+        this.app.get('/api/user/debt-contact', { preHandler: [check()] }, async (_request: any, reply: FastifyReply) => {
+            const contact = await this.db.get(`
+                SELECT ec.role_name, u.first_name, u.last_name, u.phone_number, u.email
+                FROM exec_committee ec
+                JOIN users u ON u.id = ec.user_id
+                LEFT JOIN user_roles ur ON ur.user_id = u.id
+                LEFT JOIN roles r ON r.id = ur.role_id
+                LEFT JOIN role_permissions rp ON rp.role_id = r.id
+                LEFT JOIN permissions p ON p.id = rp.permission_id AND p.slug = 'transaction.manage'
+                WHERE ec.is_current = 1
+                  AND (ec.role_name LIKE '%finance%' OR ec.role_name LIKE '%treasurer%' OR p.id IS NOT NULL)
+                ORDER BY CASE
+                    WHEN ec.role_name LIKE '%finance%' OR ec.role_name LIKE '%treasurer%' THEN 0
+                    ELSE 1
+                END, ec.display_order ASC
+                LIMIT 1
+            `);
+            if (!contact) return reply.status(404).send({ message: 'No current finance officer is listed.' });
+            return reply.send(contact);
         });
 
         /**

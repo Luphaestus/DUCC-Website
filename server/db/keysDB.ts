@@ -12,17 +12,24 @@ export default class KeysDB {
     private static schemaEnsured = false;
 
     private static async ensureKeyLogsSchema(db: DatabaseWrapper): Promise<void> {
-        if (KeysDB.schemaEnsured) return;
+    if (KeysDB.schemaEnsured) return;
 
-        try {
-            await db.run("ALTER TABLE key_logs ADD COLUMN event_type ENUM('create','transfer','delete') NOT NULL DEFAULT 'transfer'");
-        } catch (error: any) {
-            if (error?.code !== 'ER_DUP_FIELDNAME') throw error;
-        }
+    const existing = await db.get(
+        `SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS 
+         WHERE TABLE_SCHEMA = DATABASE() 
+           AND TABLE_NAME = 'key_logs' 
+           AND COLUMN_NAME = 'event_type'`
+    );
 
-        await db.run("UPDATE key_logs SET event_type = 'transfer' WHERE event_type IS NULL OR event_type = ''");
-        KeysDB.schemaEnsured = true;
+    if (!existing) {
+        await db.run(
+            "ALTER TABLE key_logs ADD COLUMN event_type ENUM('create','transfer','delete') NOT NULL DEFAULT 'transfer'"
+        );
     }
+
+    await db.run("UPDATE key_logs SET event_type = 'transfer' WHERE event_type IS NULL OR event_type = ''");
+    KeysDB.schemaEnsured = true;
+}
 
     /**
      * Fetch all keys with their current holder information.

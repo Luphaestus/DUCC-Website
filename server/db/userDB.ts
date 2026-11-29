@@ -24,8 +24,14 @@ interface GetUsersOptions {
     order?: 'asc' | 'desc';
     inDebt?: string; // 'true' or undefined
     isMember?: string; // 'true', 'false', or undefined
+    academicYearMember?: string;
     difficulty?: string | number;
     permissions?: string;
+}
+
+export function getAcademicMembershipCutoff(now: Date = new Date()): string {
+    const year = now.getFullYear() - (now.getMonth() === 11 ? 0 : 1);
+    return `${year}-09-01 00:00:00`;
 }
 
 export default class UserDB {
@@ -34,7 +40,7 @@ export default class UserDB {
      */
     static async getUsers(db: DatabaseWrapper, userPerms: UserPermissions, options: GetUsersOptions): Promise<statusObject> {
         const { canManageUsers, canManageTrans, canManageEvents, isScopedExec } = userPerms;
-        const { page = 1, limit = 20, search, sort, order, inDebt, isMember, difficulty, permissions } = options;
+        const { page = 1, limit = 20, search, sort, order, inDebt, isMember, academicYearMember, difficulty, permissions } = options;
         const offset = (Number(page) - 1) * Number(limit);
 
         const isOnlyExec = isScopedExec && !canManageUsers && !canManageTrans && !canManageEvents;
@@ -42,7 +48,9 @@ export default class UserDB {
         const allowedSorts = ['first_name', 'last_name', 'email', 'balance', 'first_aid_expiry', 'filled_legal_info', 'is_member', 'difficulty_level'];
         const sortSql = Utils.getSortSql(sort, allowedSorts, 'last_name', order);
 
-        let conditions: string[] = [];
+        let conditions: string[] = [
+            'NOT EXISTS (SELECT 1 FROM debug_scenario_users dsu WHERE dsu.user_id = u.id)'
+        ];
         const params: any[] = [];
 
         if (search) {
@@ -64,6 +72,29 @@ export default class UserDB {
             } else { // isMember === 'false'
                 conditions.push(`(u.is_member = 0 AND u.is_permanent_member = 0)`);
             }
+        }
+
+        if (academicYearMember === 'true') {
+            conditions.push(`(
+                u.is_permanent_member = 1
+                OR EXISTS (
+                    SELECT 1 FROM transactions membership
+                    WHERE membership.user_id = u.id
+                      AND membership.description = 'Membership Fee'
+                      AND membership.status = 'completed'
+                      AND membership.created_at >= ?
+                      AND membership.created_at <= CURRENT_TIMESTAMP
+                )
+                OR (
+                    u.is_member = 1
+                    AND NOT EXISTS (
+                        SELECT 1 FROM transactions prior_membership
+                        WHERE prior_membership.user_id = u.id
+                          AND prior_membership.description = 'Membership Fee'
+                    )
+                )
+            )`);
+            params.push(getAcademicMembershipCutoff());
         }
 
         if (difficulty !== undefined && difficulty !== '') {
@@ -103,18 +134,44 @@ export default class UserDB {
         const havingClause = inDebt === 'true' ? 'HAVING balance + (CASE WHEN u.debt_limit_expires_at IS NULL OR u.debt_limit_expires_at > NOW() THEN u.debt_limit ELSE 0 END) < 0' : '';
 
         try {
+            const currentMembership = `(CASE
+                WHEN u.is_permanent_member = 1 THEN 1
+                WHEN EXISTS (
+                    SELECT 1 FROM transactions membership
+                    WHERE membership.user_id = u.id
+                      AND membership.description = 'Membership Fee'
+                      AND membership.status = 'completed'
+                      AND membership.created_at >= '${getAcademicMembershipCutoff()}'
+                      AND membership.created_at <= CURRENT_TIMESTAMP
+                ) THEN 1
+                WHEN u.is_member = 1 AND NOT EXISTS (
+                    SELECT 1 FROM transactions prior_membership
+                    WHERE prior_membership.user_id = u.id
+                      AND prior_membership.description = 'Membership Fee'
+                ) THEN 1
+                ELSE 0
+            END) AS has_current_membership`;
             const selectFields = isOnlyExec 
-                ? `u.id, u.first_name, u.last_name`
+                ? `u.id, u.first_name, u.last_name, ${currentMembership}`
                 : `u.id, u.first_name, u.last_name, u.email, 
                    u.first_aid_expiry, u.filled_legal_info, u.is_member, u.free_sessions, u.difficulty_level,
-                   u.swims, u.booties, u.debt_limit, u.debt_limit_expires_at, u.is_permanent_member,
+                   u.swims, u.booties, u.debt_limit, u.debt_limit_expires_at, u.debt_timeout_started_at, u.is_permanent_member,
+                   ${currentMembership},
                    (SELECT COALESCE(SUM(t.amount), 0) FROM transactions t WHERE t.user_id = u.id) as balance,
                    u.profile_picture_id, u.profile_picture_color, u.profile_picture_font, u.profile_picture_initials,
                    (SELECT CONCAT("/api/files/", f.id, "/download", CHAR(63 USING utf8mb4), "view=true") FROM files f WHERE f.id = u.profile_picture_id) as profile_picture_path`;
 
-            const orderBy = (sortSql.startsWith('first_name') || sortSql.startsWith('last_name') || isOnlyExec)
+            const orderBy = !sort && !isOnlyExec
+                ? `(SELECT MAX(e.start)
+                    FROM event_attendees ea
+                    JOIN events e ON e.id = ea.event_id
+                    WHERE ea.user_id = u.id AND ea.is_attending = 1 AND e.start <= CURRENT_TIMESTAMP) DESC,
+                   u.last_name ASC, u.first_name ASC`
+                : (sortSql.startsWith('first_name') || sortSql.startsWith('last_name') || isOnlyExec)
                 ? (sortSql.startsWith('first_name') ? `u.first_name ${sortSql.split(' ')[1]}, u.last_name` : `u.last_name ${sortSql.split(' ')[1]}, u.first_name`)
-                : `u.${sortSql}, u.last_name ASC`;
+                : sortSql.startsWith('balance')
+                    ? `${sortSql}, u.last_name ASC`
+                    : `u.${sortSql}, u.last_name ASC`;
 
             const query = `
                 SELECT ${selectFields}
@@ -271,7 +328,6 @@ export default class UserDB {
                 await db.run('DELETE FROM user_permissions WHERE user_id = ?', [userId]);
                 await db.run('DELETE FROM user_managed_tags WHERE user_id = ?', [userId]);
                 await db.run('DELETE FROM event_waiting_list WHERE user_id = ?', [userId]);
-                await db.run('DELETE FROM cars WHERE user_id = ?', [userId]);
             } else {
                 // Hard delete: relies on ON DELETE CASCADE in the schema
                 await db.run('DELETE FROM users WHERE id = ?', [userId]);

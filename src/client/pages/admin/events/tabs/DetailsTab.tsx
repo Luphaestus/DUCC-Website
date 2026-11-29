@@ -33,7 +33,6 @@ interface EventData {
   max_attendees: number;
   upfront_refund_cutoff: string | null;
   is_offsite: boolean;
-  allow_kit_requests: boolean;
   image_id: number | null;
   image_url?: string;
   tags?: Tag[];
@@ -44,8 +43,7 @@ interface EventData {
 export default function DetailsTab(props: { 
   event: EventData, 
   allTags: Tag[], 
-  globalDefaultUrl: string,
-  onUpdate?: (event: any) => void
+  globalDefaultUrl: string
 }) {
   const { notify } = useNotifications();
   const navigate = useNavigate();
@@ -53,7 +51,6 @@ export default function DetailsTab(props: {
 
   const [formState, setFormState] = createSignal<EventData>({
     ...props.event,
-    allow_kit_requests: props.event.allow_kit_requests ?? true,
     requires_coach: props.event.requires_coach ?? true
   });
   const [selectedTags, setSelectedTagIds] = createSignal<number[]>(props.event.tags?.map(t => t.id) || []);
@@ -62,21 +59,10 @@ export default function DetailsTab(props: {
   createEffect(() => {
     setFormState({
       ...props.event,
-      allow_kit_requests: props.event.allow_kit_requests ?? true,
       requires_coach: props.event.requires_coach ?? true
     });
     setSelectedTagIds(props.event.tags?.map(t => t.id) || []);
     setIsDirty(false);
-  });
-
-  // Notify parent of live updates
-  createEffect(() => {
-    const state = formState();
-    const currentTags = selectedTags();
-    props.onUpdate?.({
-      ...state,
-      tags: props.allTags.filter(t => currentTags.includes(t.id))
-    });
   });
 
   // Automatically update default image based on tags
@@ -255,8 +241,8 @@ export default function DetailsTab(props: {
                       <input type="checkbox" checked={formState().is_offsite} onChange={e => updateField('is_offsite', e.currentTarget.checked)} />
                       <span class="checkmark"></span>
                       <div class="checkbox-text">
-                        <strong>Requires Transport</strong>
-                        <p>Enables trip management and driver assignments for this event.</p>
+                        <strong>Offsite Event</strong>
+                        <p>This event takes place away from the club's usual venue.</p>
                       </div>
                     </label>
                   </div>
@@ -272,16 +258,6 @@ export default function DetailsTab(props: {
                     </label>
                   </div>
 
-                  <div class="revamp-checkbox-item">
-                    <label class="checkbox-container">
-                      <input type="checkbox" checked={formState().allow_kit_requests} onChange={e => updateField('allow_kit_requests', e.currentTarget.checked)} />
-                      <span class="checkmark"></span>
-                      <div class="checkbox-text">
-                        <strong>Allow Kit Requests</strong>
-                        <p>Allow members to request specific club gear when signing up.</p>
-                      </div>
-                    </label>
-                  </div>
                 </div>
               </div>
 

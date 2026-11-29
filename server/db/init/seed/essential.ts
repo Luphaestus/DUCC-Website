@@ -38,6 +38,18 @@ export async function seedColleges(db: DatabaseWrapper, newlyCreatedTables: stri
 export async function seedEssential(db: DatabaseWrapper, newlyCreatedTables: string[] = []) {
     await seedColleges(db, newlyCreatedTables);
 
+    await db.run(`
+        DELETE rp FROM role_permissions rp
+        JOIN permissions p ON p.id = rp.permission_id
+        WHERE p.slug IN ('car.manage_global', 'kit.manage')
+    `);
+    await db.run(`
+        DELETE up FROM user_permissions up
+        JOIN permissions p ON p.id = up.permission_id
+        WHERE p.slug IN ('car.manage_global', 'kit.manage')
+    `);
+    await db.run("DELETE FROM permissions WHERE slug IN ('car.manage_global', 'kit.manage')");
+
     const permissions = [
         { slug: 'user.read', desc: 'View users' },
         { slug: 'user.write', desc: 'Edit users' },
@@ -68,8 +80,6 @@ export async function seedEssential(db: DatabaseWrapper, newlyCreatedTables: str
         { slug: 'globals.manage', desc: 'Manage global system settings' },
         { slug: 'quote.manage', desc: 'Moderate quotes' },
         { slug: 'quote.see_author', desc: 'See who submitted a quote' },
-        { slug: 'car.manage_global', desc: 'Manage website-wide global cars' },
-        { slug: 'kit.manage', desc: 'Manage club kit inventory' },
         { slug: 'exec.publish', desc: 'Automatically publish users with this role to the executive committee page' },
         { slug: 'exec.manage', desc: 'Manage the executive committee page members' },
         { slug: 'email.send', desc: 'Send club-wide announcement emails' },
@@ -112,7 +122,7 @@ export async function seedEssential(db: DatabaseWrapper, newlyCreatedTables: str
                 'user.manage', 'user.manage.advanced', 'event.manage.all', 'transaction.manage',
                 'site.admin', 'role.manage', 'swims.manage', 'tag.write', 'file.read', 'file.write',
                 'file.edit', 'file.category.manage', 'globals.manage', 'quote.manage', 'quote.see_author',
-                'car.manage_global', 'kit.manage', 'exec.publish', 'exec.manage', 'email.send', 'keys.manage'
+                'exec.publish', 'exec.manage', 'email.send', 'keys.manage'
             ]
         },
         {
@@ -121,7 +131,7 @@ export async function seedEssential(db: DatabaseWrapper, newlyCreatedTables: str
             ranking: 2,
             perms: [
                 'user.manage', 'event.manage.all', 'swims.manage', 'tag.write', 'file.read', 'file.write',
-                'file.edit', 'quote.manage', 'quote.see_author', 'car.manage_global', 'kit.manage',
+                'file.edit', 'quote.manage', 'quote.see_author',
                 'exec.publish', 'exec.manage', 'email.send', 'keys.manage'
             ]
         },
@@ -144,10 +154,10 @@ export async function seedEssential(db: DatabaseWrapper, newlyCreatedTables: str
         },
         {
             name: 'Trip Officer',
-            description: 'Organizes club river trips, transport, and driver allocations.',
+            description: 'Organizes club river trips and events.',
             ranking: 5,
             perms: [
-                'event.manage.all', 'car.manage_global', 'user.read', 'file.read', 'file.write', 'exec.publish'
+                'event.manage.all', 'user.read', 'file.read', 'file.write', 'exec.publish'
             ]
         },
         {
@@ -169,10 +179,10 @@ export async function seedEssential(db: DatabaseWrapper, newlyCreatedTables: str
         },
         {
             name: 'Kit and Safety Officer',
-            description: 'Maintains club boats, equipment inventory, and boatshed key access.',
+            description: 'Maintains boatshed key access.',
             ranking: 8,
             perms: [
-                'kit.manage', 'keys.manage', 'user.read', 'file.read', 'file.write', 'exec.publish'
+                'keys.manage', 'user.read', 'file.read', 'file.write', 'exec.publish'
             ]
         },
         {
@@ -197,7 +207,7 @@ export async function seedEssential(db: DatabaseWrapper, newlyCreatedTables: str
             description: 'Leads canoe polo training, tournaments, and polo equipment.',
             ranking: 11,
             perms: [
-                'event.manage.scoped', 'kit.manage', 'swims.write', 'user.read', 'file.read', 'file.write', 'exec.publish'
+                'event.manage.scoped', 'swims.write', 'user.read', 'file.read', 'file.write', 'exec.publish'
             ]
         },
         {

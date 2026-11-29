@@ -21,6 +21,7 @@ import colors from 'ansi-colors';
 import cliProgress from 'cli-progress';
 
 import { connect, DatabaseWrapper } from './db/db.js';
+import { ensureSchema } from './db/init/tables.js';
 import MySQLStore from './misc/SessionStore.js';
 import Globals from './misc/globals.js';
 import Logger from './misc/Logger.js';
@@ -30,6 +31,7 @@ import { EmailManager } from './emails/EmailManager.js';
 import { GmailProvider } from './emails/providers/GmailProvider.js';
 import { GmailAPIProvider } from './emails/providers/GmailAPIProvider.js';
 import { BrevoProvider } from './emails/providers/BrevoProvider.js';
+import { installDebugPreviewAuthHook } from './misc/debugPreviewAuth.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -73,6 +75,7 @@ let db: DatabaseWrapper;
 const startServer = async () => {
   try {
     const db = await connect(config.mysql);
+    await ensureSchema(db);
 
     const env = process.env.NODE_ENV || 'development';
     const shouldWipe = process.argv.includes('--seed') || process.argv.includes('--reseed') || process.argv.includes('-f') || process.argv.includes('f');
@@ -144,6 +147,7 @@ const startServer = async () => {
     fastify.addHook('preHandler', async (request) => {
       (request as any).db = db;
     });
+    installDebugPreviewAuthHook(fastify, db);
 
     /** Rate Limiting */
     if (!isDev) {
@@ -341,21 +345,19 @@ const startServer = async () => {
     auth.registerRoutes();
 
     const apiModules = [
-      './api/CarsAPI.js',
       './api/CollegesAPI.js',
       './api/ExecAPI.js',
       './api/ExpensesAPI.js',
       './api/FilesAPI.js',
       './api/GlobalsAPI.js',
-      './api/KitAPI.js',
       './api/NotificationsAPI.js',
       './api/QuotesAPI.js',
       './api/SlidesAPI.js',
       './api/TagsAPI.js',
       './api/FormsAPI.js',
       './api/ElectionAPI.js',
-      './api/admin/AdminCarsAPI.js',
       './api/admin/AdminEventsAPI.js',
+      './api/admin/DebugScenarioAPI.js',
       './api/admin/AdminExpensesAPI.js',
       './api/admin/AdminQuotesAPI.js',
       './api/admin/AdminRolesAPI.js',
@@ -458,6 +460,14 @@ serverReady.then(async ({ db }) => {
   const { EventReminderJob } = await import('./misc/EventReminderJob.js');
   const reminderJob = new EventReminderJob(db);
   reminderJob.start();
+
+  const { WaitlistOfferJob } = await import('./misc/WaitlistOfferJob.js');
+  const waitlistOfferJob = new WaitlistOfferJob(db);
+  waitlistOfferJob.start();
+
+  const { DebugScenarioCleanupJob } = await import('./misc/DebugScenarioCleanupJob.js');
+  const debugScenarioCleanupJob = new DebugScenarioCleanupJob(db);
+  debugScenarioCleanupJob.start();
 
   if (process.env.ENABLE_SIMULATOR === 'true') {
     const { ActivitySimulator } = await import('./misc/ActivitySimulator.js');

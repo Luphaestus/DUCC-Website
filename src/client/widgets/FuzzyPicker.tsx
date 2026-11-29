@@ -8,6 +8,7 @@ interface BaseItem {
 interface FuzzyPickerProps<T extends BaseItem> {
     items: T[];
     selectedId?: number | string | null;
+    selectedIds?: Array<number | string>;
     onSelect: (item: T) => void;
     getLabel: (item: T) => string;
     placeholder?: string;
@@ -38,7 +39,10 @@ export default function FuzzyPicker<T extends BaseItem>(props: FuzzyPickerProps<
                         <button
                             type="button"
                             class="secondary outline small-btn"
-                            classList={{ active: props.selectedId != null && String(props.selectedId) === String(item.id) }}
+                            classList={{
+                                active: (props.selectedId != null && String(props.selectedId) === String(item.id))
+                                    || (props.selectedIds || []).some(id => String(id) === String(item.id))
+                            }}
                             onClick={() => props.onSelect(item)}
                         >
                             {props.getLabel(item)}

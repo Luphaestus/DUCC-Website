@@ -11,7 +11,7 @@ export class TemplateManager {
         // Replace placeholders with support for optional spaces: {{ key }} or {{key}}
         for (const [key, value] of Object.entries(placeholders)) {
             const regex = new RegExp(`{{\\s*${key}\\s*}}`, 'g');
-            content = content.replace(regex, value);
+            content = content.replace(regex, () => value);
         }
 
         // Strip out unsupported block tags like {% extends ... %}, {% block ... %}, etc.
@@ -31,7 +31,7 @@ export class TemplateManager {
         // Replace other placeholders in the base template (like title, year)
         for (const [key, value] of Object.entries(placeholders)) {
             const regex = new RegExp(`{{\\s*${key}\\s*}}`, 'g');
-            content = content.replace(regex, value);
+            content = content.replace(regex, () => value);
         }
 
         return content;

@@ -9,6 +9,7 @@ import { DatabaseWrapper } from './db.js';
 import Logger from '../misc/Logger.js';
 import NotificationsAPI from '../api/NotificationsAPI.js';
 import { NotificationType } from '../types/notifications.js';
+import DebtRules from '../rules/DebtRules.js';
 
 export default class TransactionsDB {
     /**
@@ -54,6 +55,7 @@ export default class TransactionsDB {
         );
 
         if (status === 'completed') {
+            await DebtRules.syncTimeout(db, userId);
             // Send notification
             const title = `New Payment Added: ${description} - DUCC`;
             const body = `A payment of £${Math.abs(amount).toFixed(2)} has been added to your account for ${description}.`;
@@ -99,7 +101,7 @@ export default class TransactionsDB {
             // Using SUM() OVER () to calculate the running balance in SQL, only for completed transactions
             const sql = `
                 SELECT 
-                    id, amount, description, created_at, status,
+                    id, amount, description, created_at, event_id, status,
                     SUM(CASE WHEN status = 'completed' THEN amount ELSE 0 END) OVER (ORDER BY created_at ASC, id ASC) as after
                 FROM transactions 
                 WHERE user_id = ? 
@@ -117,12 +119,14 @@ export default class TransactionsDB {
      * Internal method to delete a transaction and clean up event references.
      */
     static async _delete_transaction_internal(db: DatabaseWrapper, transactionId: number): Promise<statusObject> {
-        if (!await this.get_transaction_exists(db, transactionId)) {
+        const transaction = await db.get('SELECT user_id FROM transactions WHERE id = ?', [transactionId]);
+        if (!transaction) {
             return new statusObject(404, 'Transaction not found');
         }
 
         await db.run('DELETE FROM transactions WHERE id = ?', [transactionId]);
         await db.run('UPDATE event_attendees SET payment_transaction_id = NULL WHERE payment_transaction_id = ?', [transactionId]);
+        await DebtRules.syncTimeout(db, transaction.user_id);
 
         return new statusObject(200, 'Transaction deleted successfully');
     }
@@ -151,6 +155,7 @@ export default class TransactionsDB {
         if (!transaction) return new statusObject(404, 'Transaction not found');
 
         await db.run('UPDATE transactions SET amount = ?, description = ? WHERE id = ?', [amount, description, transactionId]);
+        if (transaction.status === 'completed') await DebtRules.syncTimeout(db, transaction.user_id);
         return new statusObject(200, 'Transaction updated successfully');
     }
 
@@ -177,6 +182,7 @@ export default class TransactionsDB {
         const description = adjustedData?.description !== undefined ? adjustedData.description : tx.description;
 
         await db.run("UPDATE transactions SET status = 'completed', amount = ?, description = ? WHERE id = ?", [amount, description, transactionId]);
+        await DebtRules.syncTimeout(db, tx.user_id);
 
         // Send notification
         const title = `Payment Verified: ${description} - DUCC`;

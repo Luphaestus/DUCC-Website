@@ -1,7 +1,7 @@
 // todo clean up
 import { Show, createSignal } from "solid-js";
 import {
-    FaSolidSwimmingPool, FaSolidPlus, FaSolidWallet, FaSolidGauge
+    FaSolidSwimmingPool, FaSolidPlus, FaSolidGauge
 } from 'solid-icons/fa';
 import Panel from "@/components/Panel";
 import SwimActionModal from "@/components/SwimActionModal";
@@ -45,10 +45,6 @@ export default function OverviewTab(props: { user: any, stats: any, minMoney: nu
                         <div class="stat-item">
                             <span class="stat-value small">£{props.stats.finance.total_spent.toFixed(2)}</span>
                             <span class="stat-label">Spent (Total)</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-value small">£{props.stats.finance.total_fuel_cost.toFixed(2)}</span>
-                            <span class="stat-label">Total Fuel Cost</span>
                         </div>
                         <div class="stat-item">
                             <span class="stat-value small">£{props.stats.finance.avg_cost_per_event.toFixed(2)}</span>

@@ -8,6 +8,8 @@ import TestWorld from '../../utils/TestWorld.js';
 import AttendanceAPI from '../../../server/api/events/AttendanceAPI.js';
 import EventsAPI from '../../../server/api/events/EventsAPI.js';
 import WaitlistAPI from '../../../server/api/events/WaitlistAPI.js';
+import { EmailManager } from '../../../server/emails/EmailManager.js';
+import { vi } from 'vitest';
 
 describe('api/events/AttendanceAPI', () => {
     let world;
@@ -17,6 +19,7 @@ describe('api/events/AttendanceAPI', () => {
         await world.setUp();
         
         world.mockGlobalInt('Unauthorized_max_difficulty', 5);
+        world.mockGlobalInt('DebtTimeoutDays', 10);
         world.mockGlobalFloat('MinMoney', -10.0);
 
         new AttendanceAPI(world.app, world.db).registerRoutes();
@@ -348,6 +351,7 @@ describe('api/events/AttendanceAPI', () => {
 
             const res = await world.as('user').post(`/api/event/${eventId}/leave`);
             expect(res.statusCode).toBe(200);
+            expect(JSON.parse(res.body).refundReleased).toBe(true);
 
             const balance = await world.db.get('SELECT COALESCE(SUM(amount), 0) as b FROM transactions WHERE user_id = ?', [userId]);
             expect(balance.b).toBe(0); 
@@ -366,6 +370,7 @@ describe('api/events/AttendanceAPI', () => {
 
             const res = await world.as('user_early').post(`/api/event/${eventId}/leave`);
             expect(res.statusCode).toBe(200);
+            expect(JSON.parse(res.body).refundReleased).toBe(true);
 
             const balance = await world.db.get('SELECT COALESCE(SUM(amount), 0) as b FROM transactions WHERE user_id = ?', [userId]);
             expect(balance.b).toBe(0);
@@ -384,6 +389,7 @@ describe('api/events/AttendanceAPI', () => {
 
             const res = await world.as('user_late').post(`/api/event/${eventId}/leave`);
             expect(res.statusCode).toBe(200);
+            expect(JSON.parse(res.body).refundReleased).toBe(false);
 
             const balance = await world.db.get('SELECT COALESCE(SUM(amount), 0) as b FROM transactions WHERE user_id = ?', [userId]);
             expect(balance.b).toBe(-10.0); 
@@ -405,9 +411,8 @@ describe('api/events/AttendanceAPI', () => {
             expect(event.is_canceled).toBe(1);
         });
 
-        /** Test waitlist promotion logic. */
-        test('Waitlist: automatically promotes and charges the next user when a spot opens', async () => {
-            await world.createEvent('FullPaidEvent', { max_attendees: 1, upfront_cost: 15.0 });
+        test('Waitlist: offers an open place and charges only after the user accepts', async () => {
+            await world.createEvent('FullPaidEvent', { max_attendees: 1, upfront_cost: 15.0, requires_coach: 0 });
             const eventId = world.data.events['FullPaidEvent'];
             
             // Attendee occupying the only spot
@@ -418,23 +423,29 @@ describe('api/events/AttendanceAPI', () => {
             await world.createUser('waitlist_user', { filled_legal_info: 1, is_member: 1 });
             const waitUserId = world.data.users['waitlist_user'];
             await world.db.run('INSERT INTO event_waiting_list (event_id, user_id) VALUES (?, ?)', [eventId, waitUserId]);
+            const sendEmail = vi.spyOn(EmailManager.getInstance(), 'sendTemplatedEmail').mockResolvedValue();
 
             // Action: Attendee leaves
             const res = await world.as('attendee').post(`/api/event/${eventId}/leave`);
             expect(res.statusCode).toBe(200);
+            expect(sendEmail).toHaveBeenCalledWith(
+                'waitlist_user@test.com',
+                'A place is available for FullPaidEvent - DUCC',
+                'waitlist-offer',
+                expect.objectContaining({ eventTitle: 'FullPaidEvent' })
+            );
 
-            // Waitlist user is now an attendee
+            expect(await world.db.get('SELECT 1 FROM event_attendees WHERE event_id = ? AND user_id = ? AND is_attending = 1', [eventId, waitUserId])).toBeUndefined();
+            expect(await world.db.get('SELECT id FROM transactions WHERE user_id = ?', [waitUserId])).toBeUndefined();
+            const token = new URL(sendEmail.mock.calls[0][3].acceptUrl).searchParams.get('waitlistToken');
+
+            const accept = await world.as('waitlist_user').post(`/api/event/${eventId}/waitlist/accept`, { token });
+            expect(accept.statusCode).toBe(200);
+
             const attendeeRecord = await world.db.get('SELECT payment_transaction_id FROM event_attendees WHERE event_id = ? AND user_id = ? AND is_attending = 1', [eventId, waitUserId]);
-            expect(attendeeRecord).toBeDefined();
             expect(attendeeRecord.payment_transaction_id).not.toBeNull();
-
-            // Waitlist user is removed from waiting list
-            const onWaitlist = await world.db.get('SELECT 1 FROM event_waiting_list WHERE event_id = ? AND user_id = ?', [eventId, waitUserId]);
-            expect(onWaitlist).toBeUndefined();
-
-            // Waitlist user was automatically charged
-            const balance = await world.db.get('SELECT COALESCE(SUM(amount), 0) as b FROM transactions WHERE user_id = ?', [waitUserId]);
-            expect(balance.b).toBe(-15.0);
+            const balance = await world.db.get('SELECT COALESCE(SUM(amount), 0) AS balance FROM transactions WHERE user_id = ?', [waitUserId]);
+            expect(balance.balance).toBe(-15.0);
         });
     });
 

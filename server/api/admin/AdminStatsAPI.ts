@@ -8,7 +8,6 @@ import { FastifyInstance, FastifyReply } from 'fastify';
 import { DatabaseWrapper } from '../../db/db.js';
 import check from '../../misc/authentication.js';
 import Logger from '../../misc/Logger.js';
-import Globals from '../../misc/globals.js';
 
 export default class AdminStats {
     app: FastifyInstance;
@@ -29,20 +28,22 @@ export default class AdminStats {
                 const [
                     memberCount,
                     totalBalance,
-                    activeEvents,
-                    pendingApprovals
+                    activeEvents
                 ] = await Promise.all([
-                    this.db.get('SELECT COUNT(*) as count FROM users WHERE is_member = 1'),
-                    this.db.get('SELECT SUM(amount) as total FROM transactions'),
-                    this.db.get('SELECT COUNT(*) as count FROM events WHERE start >= NOW() AND is_canceled = 0'),
-                    this.db.get('SELECT COUNT(*) as count FROM event_drivers WHERE status = "pending"')
+                    this.db.get(`SELECT COUNT(*) as count FROM users u
+                                 WHERE u.is_member = 1
+                                   AND NOT EXISTS (SELECT 1 FROM debug_scenario_users dsu WHERE dsu.user_id = u.id)`),
+                    this.db.get(`SELECT SUM(amount) as total FROM transactions t
+                                 WHERE NOT EXISTS (SELECT 1 FROM debug_scenario_users dsu WHERE dsu.user_id = t.user_id)`),
+                    this.db.get(`SELECT COUNT(*) as count FROM events e
+                                 WHERE e.start >= NOW() AND e.is_canceled = 0
+                                   AND NOT EXISTS (SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = e.id)`)
                 ]);
 
                 return reply.send({
                     members: memberCount?.count || 0,
                     club_balance: totalBalance?.total || 0,
-                    upcoming_events: activeEvents?.count || 0,
-                    pending_driver_approvals: pendingApprovals?.count || 0
+                    upcoming_events: activeEvents?.count || 0
                 });
             } catch (e: any) {
                 Logger.error('Stats Summary Error', e);
@@ -56,38 +57,92 @@ export default class AdminStats {
          */
         this.app.get('/api/admin/stats/finance', { preHandler: [check('perm:transaction.manage')] }, async (request: any, reply: FastifyReply) => {
             try {
-                // Monthly Income/Expenses (Last 12 Months)
+                // Include completed event fees and member charges for club-paid items,
+                // while subtracting only the amount actually paid by the club.
                 const monthlyStats = await this.db.all(`
-                    SELECT 
-                        DATE_FORMAT(created_at, '%Y-%m') as month,
-                        SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END) as income,
-                        SUM(CASE WHEN amount < 0 THEN ABS(amount) ELSE 0 END) as expense
-                    FROM transactions
-                    WHERE created_at >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
-                    GROUP BY DATE_FORMAT(created_at, '%Y-%m')
+                    SELECT DATE_FORMAT(finance.finance_date, '%Y-%m') AS month,
+                           SUM(finance.income) AS income,
+                           SUM(amount) AS expense
+                    FROM (
+                        SELECT t.created_at AS finance_date, ABS(t.amount) AS income, 0 AS amount
+                        FROM event_attendees ea
+                        JOIN transactions t ON t.id = ea.payment_transaction_id
+                        WHERE ea.upfront_refunded = 0 AND t.status = 'completed'
+                          AND NOT EXISTS (SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = t.event_id)
+                        UNION ALL
+                        SELECT ee.created_at AS finance_date,
+                               CASE
+                                   WHEN ee.share_type = 'per_person' THEN ee.amount * (
+                                       SELECT COUNT(*)
+                                       FROM event_attendees ea
+                                       WHERE ea.event_id = ee.event_id
+                                         AND ea.is_attending = 1
+                                         AND NOT EXISTS (
+                                             SELECT 1 FROM expense_exclusions ex
+                                             WHERE ex.expense_id = ee.id AND ex.user_id = ea.user_id
+                                         )
+                                   )
+                                   ELSE ee.amount
+                               END AS income,
+                               COALESCE(ee.club_paid_amount, ee.amount) AS amount
+                        FROM event_expenses ee
+                        WHERE ee.user_id IS NULL
+                          AND NOT EXISTS (SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = ee.event_id)
+                        UNION ALL
+                        SELECT r.created_at AS finance_date,
+                               SUM(m.share_amount) AS income,
+                               SUM(m.share_amount) AS amount
+                        FROM shared_finance_records r
+                        JOIN shared_finance_members m ON m.finance_record_id = r.id
+                        GROUP BY r.id
+                    ) finance
+                    WHERE finance.finance_date >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
+                    GROUP BY DATE_FORMAT(finance.finance_date, '%Y-%m')
                     ORDER BY month ASC
                 `);
 
-                // Total Spend by Category (Inferred from description keywords)
-                // This is a rough estimation as we don't have a strict category column on transactions yet
+                // Categorize only reported costs that were paid directly by the club.
                 const categoryStats = await this.db.all(`
-                    SELECT 
-                        CASE 
-                            WHEN description LIKE '%membership%' THEN 'Membership'
-                            WHEN description LIKE '%pool%' OR description LIKE '%swim%' THEN 'Pool/Swims'
-                            WHEN description LIKE '%trip%' OR description LIKE '%event%' THEN 'Trips'
-                            WHEN description LIKE '%kit%' OR description LIKE '%repair%' THEN 'Kit/Repairs'
+                    SELECT category, SUM(total) AS total
+                    FROM (
+                    SELECT CASE
+                            WHEN description LIKE '%pool%' OR description LIKE '%swim%' THEN 'Pool/Facilities'
+                            WHEN description LIKE '%food%' OR description LIKE '%meal%' THEN 'Food'
+                            WHEN description LIKE '%repair%' THEN 'Repairs'
                             ELSE 'Other'
-                        END as category,
-                        SUM(ABS(amount)) as total
-                    FROM transactions
-                    WHERE amount < 0 AND created_at >= DATE_SUB(NOW(), INTERVAL 1 YEAR)
+                        END AS category,
+                        COALESCE(club_paid_amount, amount) AS total
+                    FROM event_expenses
+                    WHERE user_id IS NULL
+                      AND created_at >= DATE_SUB(NOW(), INTERVAL 1 YEAR)
+                      AND NOT EXISTS (
+                          SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = event_expenses.event_id
+                      )
+                    UNION ALL
+                    SELECT CASE
+                            WHEN r.title LIKE '%pool%' OR r.title LIKE '%swim%' THEN 'Pool/Facilities'
+                            WHEN r.title LIKE '%food%' OR r.title LIKE '%meal%' THEN 'Food'
+                            WHEN r.title LIKE '%repair%' THEN 'Repairs'
+                            ELSE 'Other'
+                        END AS category,
+                        SUM(m.share_amount) AS total
+                    FROM shared_finance_records r
+                    JOIN shared_finance_members m ON m.finance_record_id = r.id
+                    WHERE r.created_at >= DATE_SUB(NOW(), INTERVAL 1 YEAR)
+                    GROUP BY r.id, category
+                    ) category_finance
                     GROUP BY category
                 `);
 
                 return reply.send({
-                    monthly: monthlyStats,
-                    categories: categoryStats
+                    monthly: monthlyStats.map((row: any) => ({
+                        ...row,
+                        expense: Number(row.expense || 0)
+                    })),
+                    categories: categoryStats.map((row: any) => ({
+                        ...row,
+                        total: Number(row.total || 0)
+                    }))
                 });
             } catch (e: any) {
                 Logger.error('Finance Stats Error', e);
@@ -110,6 +165,7 @@ export default class AdminStats {
                     JOIN events e ON ea.event_id = e.id
                     WHERE e.start >= DATE_SUB(NOW(), INTERVAL 12 MONTH) 
                       AND ea.is_attending = 1
+                      AND NOT EXISTS (SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = e.id)
                     GROUP BY DATE_FORMAT(e.start, '%Y-%m')
                     ORDER BY month ASC
                 `);
@@ -123,6 +179,7 @@ export default class AdminStats {
                     JOIN event_tags et ON e.id = et.event_id
                     JOIN tags t ON et.tag_id = t.id
                     WHERE e.start >= DATE_SUB(NOW(), INTERVAL 1 YEAR)
+                      AND NOT EXISTS (SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = e.id)
                     GROUP BY t.id
                     ORDER BY count DESC
                     LIMIT 10
@@ -140,33 +197,22 @@ export default class AdminStats {
 
         /**
          * GET /api/admin/stats/leaderboards
-         * Returns Top Spenders and Most Active Members.
+         * Returns the most active members.
          */
         this.app.get('/api/admin/stats/leaderboards', { preHandler: [check('perm:user.manage | perm:transaction.manage')] }, async (request: any, reply: FastifyReply) => {
             try {
-                const [topSpenders, mostActive] = await Promise.all([
-                    this.db.all(`
-                        SELECT u.id, u.first_name, u.last_name, SUM(ABS(t.amount)) as total_spent
-                        FROM users u
-                        JOIN transactions t ON u.id = t.user_id
-                        WHERE t.amount < 0
-                        GROUP BY u.id
-                        ORDER BY total_spent DESC
-                        LIMIT 5
-                    `),
-                    this.db.all(`
+                const mostActive = await this.db.all(`
                         SELECT u.id, u.first_name, u.last_name, COUNT(ea.id) as event_count
                         FROM users u
                         JOIN event_attendees ea ON u.id = ea.user_id
                         WHERE ea.is_attending = 1
+                          AND NOT EXISTS (SELECT 1 FROM debug_scenario_users dsu WHERE dsu.user_id = u.id)
                         GROUP BY u.id
                         ORDER BY event_count DESC
                         LIMIT 5
-                    `)
-                ]);
+                    `);
 
                 return reply.send({
-                    top_spenders: topSpenders,
                     most_active: mostActive
                 });
             } catch (e: any) {
@@ -217,30 +263,11 @@ export default class AdminStats {
         this.app.get('/api/admin/stats/user/:id', { preHandler: [check('perm:user.manage | perm:transaction.manage')] }, async (request: any, reply: FastifyReply) => {
             try {
                 const userId = parseInt(request.params.id);
-                const mileageCost = new Globals().getFloat('MileageCost') || 0.45;
-
-                const [totalSpent, yearSpent, totalEvents, yearEvents, fuelCost, attendanceStats] = await Promise.all([
-                    this.db.get('SELECT SUM(ABS(amount)) as val FROM transactions WHERE user_id = ? AND amount < 0', [userId]),
-                    this.db.get('SELECT SUM(ABS(amount)) as val FROM transactions WHERE user_id = ? AND amount < 0 AND YEAR(created_at) = YEAR(NOW())', [userId]),
-                    this.db.get('SELECT COUNT(*) as val FROM event_attendees WHERE user_id = ? AND is_attending = 1', [userId]),
-                    this.db.get('SELECT COUNT(*) as val FROM event_attendees ea JOIN events e ON ea.event_id = e.id WHERE ea.user_id = ? AND ea.is_attending = 1 AND YEAR(e.start) = YEAR(NOW())', [userId]),
-                    this.db.get(`
-                        SELECT SUM(share) as val FROM (
-                            SELECT 
-                                (SELECT IFNULL(SUM((ed.end_mileage - ed.start_mileage) * ?), 0)
-                                 FROM event_drivers ed 
-                                 JOIN trips t ON ed.trip_id = t.id 
-                                 WHERE t.event_id = e.id AND ed.status = 'accepted' AND ed.end_mileage IS NOT NULL AND ed.start_mileage IS NOT NULL
-                                ) / 
-                                (SELECT COUNT(*) 
-                                 FROM event_attendees ea2 
-                                 WHERE ea2.event_id = e.id AND ea2.is_attending = 1
-                                ) as share
-                            FROM event_attendees ea
-                            JOIN events e ON ea.event_id = e.id
-                            WHERE ea.user_id = ? AND ea.is_attending = 1
-                        ) summary
-                    `, [mileageCost, userId]),
+                const [totalSpent, yearSpent, totalEvents, yearEvents, attendanceStats] = await Promise.all([
+                    this.db.get('SELECT SUM(ABS(amount)) as val FROM transactions WHERE user_id = ? AND amount < 0 AND NOT EXISTS (SELECT 1 FROM debug_scenario_users dsu WHERE dsu.user_id = ?)', [userId, userId]),
+                    this.db.get('SELECT SUM(ABS(amount)) as val FROM transactions WHERE user_id = ? AND amount < 0 AND YEAR(created_at) = YEAR(NOW()) AND NOT EXISTS (SELECT 1 FROM debug_scenario_users dsu WHERE dsu.user_id = ?)', [userId, userId]),
+                    this.db.get('SELECT COUNT(*) as val FROM event_attendees WHERE user_id = ? AND is_attending = 1 AND NOT EXISTS (SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = event_attendees.event_id)', [userId]),
+                    this.db.get('SELECT COUNT(*) as val FROM event_attendees ea JOIN events e ON ea.event_id = e.id WHERE ea.user_id = ? AND ea.is_attending = 1 AND YEAR(e.start) = YEAR(NOW()) AND NOT EXISTS (SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = e.id)', [userId]),
                     this.db.get(`
                         SELECT 
                             COUNT(CASE WHEN is_attending = 1 THEN 1 END) as attended,
@@ -249,6 +276,7 @@ export default class AdminStats {
                         FROM event_attendees ea
                         JOIN events e ON ea.event_id = e.id
                         WHERE ea.user_id = ? AND e.start < NOW()
+                          AND NOT EXISTS (SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = e.id)
                     `, [userId])
                 ]);
 
@@ -262,8 +290,7 @@ export default class AdminStats {
                     finance: {
                         total_spent: total_spent,
                         year_spent: yearSpent?.val || 0,
-                        avg_cost_per_event: total_events > 0 ? total_spent / total_events : 0,
-                        total_fuel_cost: fuelCost?.val || 0
+                        avg_cost_per_event: total_events > 0 ? total_spent / total_events : 0
                     },
                     attendance: {
                         total_events: total_events,

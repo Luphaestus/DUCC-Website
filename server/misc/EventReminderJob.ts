@@ -57,6 +57,7 @@ export class EventReminderJob {
                 AND ea.is_attending = 1
                 AND ea.reminder_sent = 0
                 AND e.is_canceled = 0
+                AND NOT EXISTS (SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = e.id)
             `);
 
             if (eventsStartingSoon.length === 0) return;

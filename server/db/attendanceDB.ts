@@ -65,7 +65,7 @@ export default class AttendanceDB {
             const sql = `
                 WITH LatestAttendance AS (
                     SELECT 
-                        u.id, u.first_name, u.last_name, u.email, 
+                        u.id, u.first_name, u.last_name, u.email, u.is_instructor,
                         u.has_dietary_info, u.dietary_info_details,
                         u.profile_picture_color, u.profile_picture_font, u.profile_picture_initials,
                         (SELECT CONCAT("/api/files/", f.id, "/download", CHAR(63 USING utf8mb4), "view=true") FROM files f WHERE f.id = u.profile_picture_id) as profile_picture_path,
@@ -94,7 +94,7 @@ export default class AttendanceDB {
      */
     static async get_users_attending_event(db: DatabaseWrapper, eventId: number): Promise<statusObject> {
         const sql = `
-            SELECT u.id, u.first_name, u.last_name, u.email,
+            SELECT u.id, u.first_name, u.last_name, u.email, u.is_instructor,
                    u.profile_picture_color, u.profile_picture_font, u.profile_picture_initials,
                    (SELECT CONCAT("/api/files/", f.id, "/download", CHAR(63 USING utf8mb4), "view=true") FROM files f WHERE f.id = u.profile_picture_id) as profile_picture_path
             FROM users u
@@ -104,6 +104,99 @@ export default class AttendanceDB {
         `;
         const attendees = await db.all(sql, [eventId]);
         return new statusObject(200, null, attendees);
+    }
+
+    static async get_admin_event_attendees(db: DatabaseWrapper, eventId: number): Promise<statusObject> {
+        try {
+            const rows = await db.all(`
+                WITH LatestAttendance AS (
+                    SELECT
+                        u.id, u.first_name, u.last_name, u.is_instructor,
+                        u.has_medical_conditions, u.medical_conditions_details,
+                        u.takes_medication, u.medication_details,
+                        u.has_dietary_info, u.dietary_info_details,
+                        ea.is_attending, ea.joined_at, ea.left_at, ea.payment_transaction_id,
+                        ROW_NUMBER() OVER (PARTITION BY u.id ORDER BY ea.joined_at DESC, ea.id DESC) AS rn
+                    FROM users u
+                    JOIN event_attendees ea ON ea.user_id = u.id
+                    WHERE ea.event_id = ?
+                )
+                SELECT * FROM LatestAttendance
+                WHERE rn = 1
+                ORDER BY is_attending DESC, last_name ASC, first_name ASC
+            `, [eventId]);
+            return new statusObject(200, null, rows);
+        } catch (error) {
+            Logger.error('Database error in get_admin_event_attendees:', error);
+            return new statusObject(500, 'Database error');
+        }
+    }
+
+    static async get_available_admin_attendees(db: DatabaseWrapper, eventId: number): Promise<statusObject> {
+        try {
+            const rows = await db.all(`
+                SELECT u.id, u.first_name, u.last_name, u.is_instructor
+                FROM users u
+                WHERE NOT EXISTS (
+                    SELECT 1
+                    FROM event_attendees ea
+                    WHERE ea.event_id = ? AND ea.user_id = u.id AND ea.is_attending = 1
+                )
+                ORDER BY u.last_name ASC, u.first_name ASC
+                LIMIT 1000
+            `, [eventId]);
+            return new statusObject(200, null, rows);
+        } catch (error) {
+            Logger.error('Database error in get_available_admin_attendees:', error);
+            return new statusObject(500, 'Database error');
+        }
+    }
+
+    static async admin_add_attendee(db: DatabaseWrapper, eventId: number, userId: number): Promise<statusObject> {
+        try {
+            return await db.transaction(async tx => {
+                const event = await tx.get('SELECT costs_released FROM events WHERE id = ?', [eventId]);
+                if (!event) return new statusObject(404, 'Event not found.');
+                if (event.costs_released) return new statusObject(400, 'Cannot add attendees after costs are released.');
+
+                const user = await tx.get('SELECT id FROM users WHERE id = ?', [userId]);
+                if (!user) return new statusObject(404, 'Member not found.');
+
+                const record = await tx.get(
+                    'SELECT id FROM event_attendees WHERE event_id = ? AND user_id = ? AND is_attending = 1 ORDER BY id DESC LIMIT 1 FOR UPDATE',
+                    [eventId, userId]
+                );
+                if (record) return new statusObject(400, 'Member is already attending this event.');
+
+                await tx.run('INSERT INTO event_attendees (event_id, user_id, is_attending) VALUES (?, ?, 1)', [eventId, userId]);
+                return new statusObject(200, 'Member added to the attendee list.');
+            });
+        } catch (error) {
+            Logger.error('Database error in admin_add_attendee:', error);
+            return new statusObject(500, 'Database error');
+        }
+    }
+
+    static async admin_remove_attendee(db: DatabaseWrapper, eventId: number, userId: number): Promise<statusObject> {
+        try {
+            return await db.transaction(async tx => {
+                const event = await tx.get('SELECT costs_released FROM events WHERE id = ?', [eventId]);
+                if (!event) return new statusObject(404, 'Event not found.');
+                if (event.costs_released) return new statusObject(400, 'Cannot remove attendees after costs are released.');
+
+                const record = await tx.get(
+                    'SELECT id FROM event_attendees WHERE event_id = ? AND user_id = ? AND is_attending = 1 ORDER BY id DESC LIMIT 1 FOR UPDATE',
+                    [eventId, userId]
+                );
+                if (!record) return new statusObject(404, 'Member is not attending this event.');
+
+                await tx.run('UPDATE event_attendees SET is_attending = 0, left_at = CURRENT_TIMESTAMP WHERE id = ?', [record.id]);
+                return new statusObject(200, 'Member removed from the attendee list.');
+            });
+        } catch (error) {
+            Logger.error('Database error in admin_remove_attendee:', error);
+            return new statusObject(500, 'Database error');
+        }
     }
 
     /**

@@ -20,12 +20,25 @@ interface ImageLayer {
 type BgLayoutType = 'wave' | 'diagonal' | 'gradient' | 'radial' | 'solid';
 type CardColorMode = 'alternating' | 'primary-only' | 'secondary-only';
 type HeaderFontStyle = 'condensed-italic' | 'condensed-bold' | 'modern-sans';
+type FooterDisplayMode = 'auto' | 'always' | 'never';
 type EditorTab = 'layers' | 'background' | 'cards' | 'events';
 
 export default function ShareWeekPage() {
     const { notify } = useNotifications();
-    const [searchParams] = useSearchParams();
-    const date = () => searchParams.date ? new Date(searchParams.date as string) : new Date();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [weekOverrideDate, setWeekOverrideDate] = createSignal<string>(
+        (searchParams.date as string) || ''
+    );
+
+    // Effective reference date: manual override -> URL query param -> today
+    const date = createMemo(() => {
+        const override = weekOverrideDate().trim();
+        if (override) {
+            const [y, m, d] = override.split('-').map(Number);
+            if (y && m && d) return new Date(y, m - 1, d);
+        }
+        return new Date();
+    });
 
     // Canvas dimensions & viewport preview scaling
     const [panelWidth, setPanelWidth] = createSignal(1080);
@@ -46,7 +59,7 @@ export default function ShareWeekPage() {
     const [weekSubtitleOverride, setWeekSubtitleOverride] = createSignal("");
     const [headerFontStyle, setHeaderFontStyle] = createSignal<HeaderFontStyle>('condensed-italic');
     const [headerAlign, setHeaderAlign] = createSignal<'center' | 'left'>('center');
-    const [headerTitleScale, setHeaderTitleScale] = createSignal(1);
+    const [headerTitleScale, setHeaderTitleScale] = createSignal(1.06);
     const [headerTitleColor, setHeaderTitleColor] = createSignal("#611c6b");
     const [headerSubtitleColor, setHeaderSubtitleColor] = createSignal("#2d0b34");
 
@@ -61,24 +74,30 @@ export default function ShareWeekPage() {
 
     // Card Layout & Style controls
     const [cardColorMode, setCardColorMode] = createSignal<CardColorMode>('alternating');
-    const [cardRadius, setCardRadius] = createSignal(36);
+    const [maxDayGap, setMaxDayGap] = createSignal(34);
+    const [cardTextScale, setCardTextScale] = createSignal(1.12);
+    const [cardRadius, setCardRadius] = createSignal(38);
     const [cardBorderWidth, setCardBorderWidth] = createSignal(5);
-    const [cardShadow, setCardShadow] = createSignal<'none' | 'soft' | 'strong'>('soft');
+    const [cardShadow, setCardShadow] = createSignal<number>(0);
     const [showVerticalDivider, setShowVerticalDivider] = createSignal(true);
     const [timeDisplayFormat, setTimeDisplayFormat] = createSignal<'range' | 'start-only'>('range');
+    const [stripWeekdayPrefix, setStripWeekdayPrefix] = createSignal(true);
 
     const [primaryCardBg, setPrimaryCardBg] = createSignal("#63206c");
     const [primaryCardText, setPrimaryCardText] = createSignal("#ffffff");
-    const [primaryBorderStart, setPrimaryBorderStart] = createSignal("#f7d6ff");
-    const [primaryBorderEnd, setPrimaryBorderEnd] = createSignal("#74e7f7");
+    const [primaryBorderStart, setPrimaryBorderStart] = createSignal("#f5d0fe");
+    const [primaryBorderEnd, setPrimaryBorderEnd] = createSignal("#7ee8fa");
 
     const [secondaryCardBg, setSecondaryCardBg] = createSignal("#faf8fc");
     const [secondaryCardText, setSecondaryCardText] = createSignal("#63206c");
-    const [secondaryBorderStart, setSecondaryBorderStart] = createSignal("#742282");
-    const [secondaryBorderEnd, setSecondaryBorderEnd] = createSignal("#0b5d66");
+    const [secondaryBorderStart, setSecondaryBorderStart] = createSignal("#7e22ce");
+    const [secondaryBorderEnd, setSecondaryBorderEnd] = createSignal("#0d5c63");
 
-    const [showFooter, setShowFooter] = createSignal(false);
-    const [signupText, setSignupText] = createSignal("Signup at durhamunicanoe.co.uk");
+    // Space-aware bottom signup callout
+    const [footerMode, setFooterMode] = createSignal<FooterDisplayMode>('auto');
+    const [hasFooterSpace, setHasFooterSpace] = createSignal(true);
+    const [signupText, setSignupText] = createSignal("Signups open at 17:00 · Book your spot at durhamunicanoe.co.uk");
+    const [footerTextScale, setFooterTextScale] = createSignal(1.0);
 
     // Imported Image Layers & Interactive Canvas Drag/Resize state
     const [imageLayers, setImageLayers] = createSignal<ImageLayer[]>([]);
@@ -104,11 +123,49 @@ export default function ShareWeekPage() {
     let captureAreaRef: HTMLDivElement | undefined;
     let pillsStackRef: HTMLDivElement | undefined;
 
+    // Mon-Sat stay in their current week; Sunday (getDay() === 0) jumps forward to tomorrow's Monday (+1 day)
     const getMondayOfWeek = (d: Date) => {
         const monday = new Date(d);
-        monday.setDate(d.getDate() - (d.getDay() === 0 ? 6 : d.getDay() - 1));
+        const day = d.getDay();
+        const diff = day === 0 ? 1 : 1 - day;
+        monday.setDate(d.getDate() + diff);
         monday.setHours(0, 0, 0, 0);
         return monday;
+    };
+
+    const formatInputDate = (d: Date) => {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    };
+
+    const shiftTargetWeek = (deltaWeeks: number) => {
+        const baseMonday = getMondayOfWeek(date());
+        baseMonday.setDate(baseMonday.getDate() + deltaWeeks * 7);
+        const nextStr = formatInputDate(baseMonday);
+        setWeekOverrideDate(nextStr);
+        setSearchParams({ date: nextStr });
+    };
+
+    const setTargetWeekFromInput = (value: string) => {
+        setWeekOverrideDate(value);
+        setSearchParams({ date: value || undefined });
+    };
+
+    const parseEventDate = (val: string | Date): Date => {
+        if (val instanceof Date) return val;
+        if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(val)) {
+            return new Date(val.replace(' ', 'T'));
+        }
+        return new Date(val);
+    };
+
+    const formatDisplayEventTitle = (rawTitle: string): string => {
+        const trimmed = (rawTitle || '').trim();
+        if (!stripWeekdayPrefix()) return trimmed;
+        const stripped = trimmed.replace(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+/i, '').trim();
+        return stripped || trimmed;
     };
 
     // Month crossover detection across Mon-Sun of the target week
@@ -131,16 +188,21 @@ export default function ShareWeekPage() {
     });
 
     const [events] = createResource(date, async (d) => {
-        const res = await apiRequest('GET', `/api/admin/events?showPast=true&limit=100`);
         const startOfWeek = getMondayOfWeek(d);
         const endOfWeek = new Date(startOfWeek);
         endOfWeek.setDate(startOfWeek.getDate() + 6);
         endOfWeek.setHours(23, 59, 59, 999);
 
-        return (res.events || []).filter((e: any) => {
-            const s = new Date(e.start);
-            return s >= startOfWeek && s <= endOfWeek && e.status !== 'pending';
-        }).sort((a: any, b: any) => new Date(a.start).getTime() - new Date(b.start).getTime());
+        const params = new URLSearchParams({
+            start: startOfWeek.toISOString(),
+            end: endOfWeek.toISOString(),
+        });
+
+        const res = await apiRequest('GET', `/api/events/range?${params.toString()}`);
+
+        return (res.events || [])
+            .filter((e: any) => e.status !== 'pending' && !e.is_canceled)
+            .sort((a: any, b: any) => parseEventDate(a.start).getTime() - parseEventDate(b.start).getTime());
     });
 
     const [savedThemeConfig] = createResource(async () => {
@@ -154,7 +216,7 @@ export default function ShareWeekPage() {
 
     const editableEvents = createMemo(() => {
         const merged = [...(events() || []), ...customEvents()];
-        return merged.sort((a: any, b: any) => new Date(a.start).getTime() - new Date(b.start).getTime());
+        return merged.sort((a: any, b: any) => parseEventDate(a.start).getTime() - parseEventDate(b.start).getTime());
     });
 
     const visibleEvents = createMemo(() => {
@@ -163,10 +225,14 @@ export default function ShareWeekPage() {
 
         return editableEvents()
             .filter((event: any) => !hidden.has(event.id))
-            .map((event: any) => ({
-                ...event,
-                title: (overrides[event.id] || event.title || '').trim() || event.title
-            }));
+            .map((event: any) => {
+                const hasManualOverride = overrides[event.id] !== undefined && overrides[event.id].trim() !== '';
+                const baseTitle = hasManualOverride ? overrides[event.id].trim() : formatDisplayEventTitle(event.title);
+                return {
+                    ...event,
+                    title: baseTitle || event.title
+                };
+            });
     });
 
     const groupedEvents = createMemo(() => {
@@ -180,7 +246,7 @@ export default function ShareWeekPage() {
         }>();
 
         for (const event of visibleEvents() || []) {
-            const start = new Date(event.start);
+            const start = parseEventDate(event.start);
             const key = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
             if (!groups.has(key)) {
                 groups.set(key, {
@@ -207,7 +273,14 @@ export default function ShareWeekPage() {
         return `Week Of ${info.startMonthShort} ${info.monday.getDate()}`;
     });
 
-    const formatTime = (value: string | Date) => new Date(value).toLocaleTimeString('en-GB', {
+    const shouldRenderFooter = createMemo(() => {
+        if (!signupText().trim()) return false;
+        if (footerMode() === 'never') return false;
+        if (footerMode() === 'always') return true;
+        return hasFooterSpace();
+    });
+
+    const formatTime = (value: string | Date) => parseEventDate(value).toLocaleTimeString('en-GB', {
         hour: '2-digit',
         minute: '2-digit',
         hour12: false
@@ -253,10 +326,11 @@ export default function ShareWeekPage() {
 
     const headerFontFamily = createMemo(() => {
         if (headerFontStyle() === 'modern-sans') return '"Plus Jakarta Sans", Inter, sans-serif';
+        if (headerFontStyle() === 'condensed-italic') return '"Anton", "Barlow Condensed", Impact, sans-serif';
         return '"Barlow Condensed", Impact, sans-serif';
     });
 
-    // Two-stage fitting: shrink padding first, then text size only if still overflowing
+    // Two-stage fitting: shrink padding first, then text size only if still overflowing, plus auto-footer space check
     const fitContentToCanvas = () => {
         const canvasEl = captureAreaRef;
         const stackEl = pillsStackRef;
@@ -265,51 +339,69 @@ export default function ShareWeekPage() {
         const MIN_PAD = 0.34;
         const MIN_TEXT = 0.50;
 
-        const overflows = () =>
-            canvasEl.scrollHeight > canvasEl.clientHeight + 1 ||
-            stackEl.scrollHeight > stackEl.clientHeight + 1;
+        // Measure only the actual cards + gaps so shadows extending outside the stack don't trigger false compression
+        const getCardsNaturalHeight = () => {
+            const cards = Array.from(stackEl.children) as HTMLElement[];
+            if (cards.length === 0) return 0;
+            const gap = parseFloat(getComputedStyle(stackEl).rowGap || getComputedStyle(stackEl).gap || '0') || 0;
+            const cardsSum = cards.reduce((acc, el) => acc + el.offsetHeight, 0);
+            return cardsSum + gap * Math.max(0, cards.length - 1);
+        };
+
+        const overflows = () => {
+            const headerEl = canvasEl.querySelector('.canva-header') as HTMLElement | null;
+            const headerH = headerEl ? headerEl.offsetHeight : 0;
+            const style = getComputedStyle(canvasEl);
+            const padY = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+            return headerH + getCardsNaturalHeight() + padY > canvasEl.clientHeight + 1;
+        };
 
         canvasEl.style.setProperty('--pad-scale', '1');
         canvasEl.style.setProperty('--text-scale', '1');
 
-        if (!overflows()) {
-            setPadScale(1);
-            setTextScale(1);
-            return;
-        }
+        let resolvedPad = 1;
+        let resolvedText = 1;
 
-        // Stage 1: Shrink padding down to MIN_PAD while keeping textScale = 1
-        canvasEl.style.setProperty('--pad-scale', String(MIN_PAD));
-        if (!overflows()) {
-            let low = MIN_PAD;
-            let high = 1.0;
-            for (let i = 0; i < 10; i++) {
-                const mid = (low + high) / 2;
-                canvasEl.style.setProperty('--pad-scale', String(mid));
-                if (overflows()) high = mid;
-                else low = mid;
+        if (overflows()) {
+            // Stage 1: Shrink padding down to MIN_PAD while keeping textScale = 1
+            canvasEl.style.setProperty('--pad-scale', String(MIN_PAD));
+            if (!overflows()) {
+                let low = MIN_PAD;
+                let high = 1.0;
+                for (let i = 0; i < 10; i++) {
+                    const mid = (low + high) / 2;
+                    canvasEl.style.setProperty('--pad-scale', String(mid));
+                    if (overflows()) high = mid;
+                    else low = mid;
+                }
+                resolvedPad = Number(low.toFixed(3));
+                canvasEl.style.setProperty('--pad-scale', String(resolvedPad));
+            } else {
+                // Stage 2: Padding is at MIN_PAD and still overflowing -> shrink text size
+                resolvedPad = MIN_PAD;
+                canvasEl.style.setProperty('--pad-scale', String(MIN_PAD));
+                let low = MIN_TEXT;
+                let high = 1.0;
+                for (let i = 0; i < 10; i++) {
+                    const mid = (low + high) / 2;
+                    canvasEl.style.setProperty('--text-scale', String(mid));
+                    if (overflows()) high = mid;
+                    else low = mid;
+                }
+                resolvedText = Number(low.toFixed(3));
+                canvasEl.style.setProperty('--text-scale', String(resolvedText));
             }
-            const finalPad = Number(low.toFixed(3));
-            canvasEl.style.setProperty('--pad-scale', String(finalPad));
-            setPadScale(finalPad);
-            setTextScale(1);
-            return;
         }
 
-        // Stage 2: Padding is at MIN_PAD and still overflowing -> shrink text size
-        canvasEl.style.setProperty('--pad-scale', String(MIN_PAD));
-        let low = MIN_TEXT;
-        let high = 1.0;
-        for (let i = 0; i < 10; i++) {
-            const mid = (low + high) / 2;
-            canvasEl.style.setProperty('--text-scale', String(mid));
-            if (overflows()) high = mid;
-            else low = mid;
-        }
-        const finalText = Number(low.toFixed(3));
-        canvasEl.style.setProperty('--text-scale', String(finalText));
-        setPadScale(MIN_PAD);
-        setTextScale(finalText);
+        setPadScale(resolvedPad);
+        setTextScale(resolvedText);
+
+        // Measure leftover vertical space for the automatic bottom signup callout
+        const headerEl = canvasEl.querySelector('.canva-header') as HTMLElement | null;
+        const headerH = headerEl ? headerEl.offsetHeight : 0;
+        const verticalPad = 56 * resolvedPad;
+        const leftoverSpace = canvasEl.clientHeight - (headerH + stackEl.offsetHeight + verticalPad);
+        setHasFooterSpace(leftoverSpace >= 74);
     };
 
     const recalculatePreviewScale = () => {
@@ -339,14 +431,45 @@ export default function ShareWeekPage() {
         headerTitle();
         computedWeekSubtitle();
         headerTitleScale();
+        headerFontStyle();
+        maxDayGap();
+        cardTextScale();
+        footerTextScale();
         cardBorderWidth();
-        showFooter();
+        footerMode();
         signupText();
         isEditorOpen();
         requestAnimationFrame(() => {
             recalculatePreviewScale();
             fitContentToCanvas();
         });
+    });
+
+    const [navOffsetTop, setNavOffsetTop] = createSignal(0);
+
+    createEffect(() => {
+        const footerEl = document.querySelector('footer:not(.canva-footer)') as HTMLElement | null;
+        if (isEditorOpen()) {
+            const navEl = document.querySelector('nav, .navbar, header:not(.studio-topbar)') as HTMLElement | null;
+            const rect = navEl?.getBoundingClientRect();
+            const bottom = rect && rect.height > 0 ? Math.max(0, Math.round(rect.bottom)) : 0;
+            setNavOffsetTop(bottom);
+            document.documentElement.style.overflow = 'hidden';
+            document.body.style.overflow = 'hidden';
+            if (footerEl) footerEl.style.display = 'none';
+            requestAnimationFrame(recalculatePreviewScale);
+        } else {
+            document.documentElement.style.overflow = '';
+            document.body.style.overflow = '';
+            if (footerEl) footerEl.style.display = '';
+        }
+    });
+
+    onCleanup(() => {
+        document.documentElement.style.overflow = '';
+        document.body.style.overflow = '';
+        const footerEl = document.querySelector('footer:not(.canva-footer)') as HTMLElement | null;
+        if (footerEl) footerEl.style.display = '';
     });
 
     // Pointer drag & corner-resize handlers for canvas layers
@@ -559,8 +682,6 @@ export default function ShareWeekPage() {
                 height: targetH,
                 windowWidth: targetW,
                 windowHeight: targetH,
-                scrollX: 0,
-                scrollY: 0
             });
 
             const link = document.createElement('a');
@@ -596,7 +717,7 @@ export default function ShareWeekPage() {
         setWeekSubtitleOverride("");
         setHeaderFontStyle('condensed-italic');
         setHeaderAlign('center');
-        setHeaderTitleScale(1);
+        setHeaderTitleScale(1.06);
         setHeaderTitleColor("#611c6b");
         setHeaderSubtitleColor("#2d0b34");
         setBgLayout('wave');
@@ -607,21 +728,24 @@ export default function ShareWeekPage() {
         setWaveFlip(false);
         setGradientAngle(155);
         setCardColorMode('alternating');
-        setCardRadius(36);
+        setMaxDayGap(34);
+        setCardTextScale(1.12);
+        setCardRadius(38);
         setCardBorderWidth(5);
-        setCardShadow('soft');
+        setCardShadow(0);
         setShowVerticalDivider(true);
         setTimeDisplayFormat('range');
+        setStripWeekdayPrefix(true);
         setPrimaryCardBg("#63206c");
         setPrimaryCardText("#ffffff");
-        setPrimaryBorderStart("#f7d6ff");
-        setPrimaryBorderEnd("#74e7f7");
+        setPrimaryBorderStart("#f5d0fe");
+        setPrimaryBorderEnd("#7ee8fa");
         setSecondaryCardBg("#faf8fc");
         setSecondaryCardText("#63206c");
-        setSecondaryBorderStart("#742282");
-        setSecondaryBorderEnd("#0b5d66");
-        setShowFooter(false);
-        setSignupText("Signup at durhamunicanoe.co.uk");
+        setSecondaryBorderStart("#7e22ce");
+        setSecondaryBorderEnd("#0d5c63");
+        setFooterMode('auto');
+        setSignupText("Signups open at 17:00 · Book your spot at durhamunicanoe.co.uk");
         setImageLayers([]);
         setSelectedLayerId(null);
         setExportScale(1);
@@ -629,6 +753,7 @@ export default function ShareWeekPage() {
         setHiddenEventIds([]);
         setCustomEvents([]);
         setNextCustomEventId(1_000_000);
+        setFooterTextScale(1.0);
     };
 
     const handleSaveThemeConfig = async () => {
@@ -650,11 +775,14 @@ export default function ShareWeekPage() {
                 waveFlip: waveFlip(),
                 gradientAngle: gradientAngle(),
                 cardColorMode: cardColorMode(),
+                maxDayGap: maxDayGap(),
+                cardTextScale: cardTextScale(),
                 cardRadius: cardRadius(),
                 cardBorderWidth: cardBorderWidth(),
                 cardShadow: cardShadow(),
                 showVerticalDivider: showVerticalDivider(),
                 timeDisplayFormat: timeDisplayFormat(),
+                stripWeekdayPrefix: stripWeekdayPrefix(),
                 primaryCardBg: primaryCardBg(),
                 primaryCardText: primaryCardText(),
                 primaryBorderStart: primaryBorderStart(),
@@ -663,9 +791,10 @@ export default function ShareWeekPage() {
                 secondaryCardText: secondaryCardText(),
                 secondaryBorderStart: secondaryBorderStart(),
                 secondaryBorderEnd: secondaryBorderEnd(),
-                showFooter: showFooter(),
+                footerMode: footerMode(),
                 signupText: signupText(),
                 imageLayers: imageLayers(),
+                footerTextScale: footerTextScale(),
             }
         };
 
@@ -756,11 +885,16 @@ export default function ShareWeekPage() {
             if (c.waveFlip !== undefined) setWaveFlip(!!c.waveFlip);
             if (c.gradientAngle !== undefined) setGradientAngle(c.gradientAngle);
             if (c.cardColorMode) setCardColorMode(c.cardColorMode);
+            if (c.maxDayGap !== undefined) setMaxDayGap(c.maxDayGap);
+            if (c.cardTextScale !== undefined) setCardTextScale(c.cardTextScale);
             if (c.cardRadius !== undefined) setCardRadius(c.cardRadius);
             if (c.cardBorderWidth !== undefined) setCardBorderWidth(c.cardBorderWidth);
-            if (c.cardShadow) setCardShadow(c.cardShadow);
+            if (c.cardShadow !== undefined) {
+                setCardShadow(typeof c.cardShadow === 'number' ? c.cardShadow : c.cardShadow === 'strong' ? 80 : c.cardShadow === 'soft' ? 45 : 0);
+            }
             if (c.showVerticalDivider !== undefined) setShowVerticalDivider(!!c.showVerticalDivider);
             if (c.timeDisplayFormat) setTimeDisplayFormat(c.timeDisplayFormat);
+            if (c.stripWeekdayPrefix !== undefined) setStripWeekdayPrefix(!!c.stripWeekdayPrefix);
             if (c.primaryCardBg || c.purpleCardBg) setPrimaryCardBg(c.primaryCardBg || c.purpleCardBg);
             if (c.primaryCardText || c.purpleCardText) setPrimaryCardText(c.primaryCardText || c.purpleCardText);
             if (c.primaryBorderStart || c.purpleBorderStart) setPrimaryBorderStart(c.primaryBorderStart || c.purpleBorderStart);
@@ -769,14 +903,16 @@ export default function ShareWeekPage() {
             if (c.secondaryCardText || c.whiteCardText) setSecondaryCardText(c.secondaryCardText || c.whiteCardText);
             if (c.secondaryBorderStart || c.whiteBorderStart) setSecondaryBorderStart(c.secondaryBorderStart || c.whiteBorderStart);
             if (c.secondaryBorderEnd || c.whiteBorderEnd) setSecondaryBorderEnd(c.secondaryBorderEnd || c.whiteBorderEnd);
-            if (c.showFooter !== undefined) setShowFooter(!!c.showFooter);
+            if (c.footerMode) setFooterMode(c.footerMode);
+            else if (c.showFooter !== undefined) setFooterMode(c.showFooter ? 'always' : 'auto');
             if (c.signupText !== undefined) setSignupText(c.signupText);
             if (Array.isArray(c.imageLayers)) setImageLayers(c.imageLayers);
+            if (c.footerTextScale !== undefined) setFooterTextScale(c.footerTextScale);
         } catch {
         }
     });
 
-    // Reusable Canvas Graphic Renderer (rendered in standalone view OR inside the split-pane editor)
+    // Reusable Canvas Graphic Renderer
     const renderCanvasGraphic = () => (
         <div
             class="preview-stage"
@@ -800,9 +936,12 @@ export default function ShareWeekPage() {
                     "transform-origin": "top left",
                     "--pad-scale": String(padScale()),
                     "--text-scale": String(textScale()),
+                    "--card-text-scale": String(cardTextScale()),
+                    "--footer-text-scale": String(footerTextScale()),
+                    "--max-day-gap": `${maxDayGap()}px`,
                 }}
             >
-                {/* Base Background Layer (Wave or Diagonal Split SVG, z-index: 1) */}
+                {/* Base Background Layer */}
                 <Show when={bgLayout() === 'wave' || bgLayout() === 'diagonal'}>
                     <svg
                         class="canva-wave-bg"
@@ -817,7 +956,7 @@ export default function ShareWeekPage() {
                     </svg>
                 </Show>
 
-                {/* User Imported Image Layers (zIndex 0 = behind wave, 2..9 = behind cards, 11+ = above cards) */}
+                {/* User Imported Image Layers */}
                 <For each={imageLayers()}>
                     {(layer) => {
                         const isSelected = () => isEditorOpen() && selectedLayerId() === layer.id;
@@ -900,7 +1039,9 @@ export default function ShareWeekPage() {
                             color: headerTitleColor(),
                             "font-family": headerFontFamily(),
                             "font-style": headerFontStyle() === 'condensed-italic' ? 'italic' : 'normal',
-                            "font-size": `calc(${Math.round(104 * headerTitleScale())}px * var(--text-scale))`,
+                            "font-weight": headerFontStyle() === 'condensed-italic' ? '400' : '800',
+                            "font-size": `calc(${Math.round(108 * headerTitleScale())}px * var(--text-scale))`,
+                            "white-space": "pre-line",
                         }}
                     >
                         {headerTitle()}
@@ -911,6 +1052,7 @@ export default function ShareWeekPage() {
                             color: headerSubtitleColor(),
                             "font-family": headerFontFamily(),
                             "font-style": headerFontStyle() === 'condensed-italic' ? 'italic' : 'normal',
+                            "font-weight": headerFontStyle() === 'condensed-italic' ? '400' : '800',
                             "font-size": `calc(${Math.round(74 * headerTitleScale())}px * var(--text-scale))`,
                         }}
                     >
@@ -918,7 +1060,7 @@ export default function ShareWeekPage() {
                     </p>
                 </header>
 
-                {/* Event Day Cards Stack (z-index: 10) */}
+                {/* Top-Justified Event Day Cards Stack (z-index: 10) */}
                 <div ref={pillsStackRef} class="canva-pills-stack">
                     <For
                         each={groupedEvents()}
@@ -940,85 +1082,146 @@ export default function ShareWeekPage() {
 
                             const cardBg = () => usePrimary() ? primaryCardBg() : secondaryCardBg();
                             const cardText = () => usePrimary() ? primaryCardText() : secondaryCardText();
-                            const borderGrad = () => usePrimary()
-                                ? `linear-gradient(90deg, ${primaryBorderStart()} 0%, ${primaryBorderEnd()} 100%)`
-                                : `linear-gradient(90deg, ${secondaryBorderStart()} 0%, ${secondaryBorderEnd()} 100%)`;
+                            const borderStart = () => usePrimary() ? primaryBorderStart() : secondaryBorderStart();
+                            const borderEnd = () => usePrimary() ? primaryBorderEnd() : secondaryBorderEnd();
 
-                            const shadowCss = () => {
-                                if (cardShadow() === 'none') return 'none';
-                                if (cardShadow() === 'strong') return '0 18px 36px rgba(24, 6, 36, 0.36)';
-                                return '0 12px 26px rgba(38, 10, 50, 0.24)';
+                            const resolvedRadiusPx = () => Math.round(cardRadius() * (0.65 + 0.35 * padScale()));
+                            const bw = () => cardBorderWidth();
+
+                            const borderSvgUrl = () => {
+                                if (bw() <= 0) return 'none';
+                                const half = bw() / 2;
+                                const r = Math.max(0, resolvedRadiusPx() - half);
+                                const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+                                    <defs>
+                                        <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stop-color="${borderStart()}"/>
+                                            <stop offset="100%" stop-color="${borderEnd()}"/>
+                                        </linearGradient>
+                                    </defs>
+                                    <rect x="${half}" y="${half}" width="calc(100% - ${bw()}px)" height="calc(100% - ${bw()}px)"
+                                          rx="${r}" ry="${r}" fill="none" stroke="url(#g)" stroke-width="${bw()}"/>
+                                </svg>`;
+                                return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
                             };
 
-                            const outerRadius = () => `calc(${cardRadius()}px * (0.65 + 0.35 * var(--pad-scale)))`;
-                            const innerRadius = () => `calc(${Math.max(0, cardRadius() - cardBorderWidth())}px * (0.65 + 0.35 * var(--pad-scale)))`;
+                            // Soft blurred shadow SVG driven by 0..100 slider (renders identically in html2canvas)
+                            const shadowSvgUrl = () => {
+                                const amt = cardShadow();
+                                if (amt <= 0) return 'none';
+                                const blur = Math.round(4 + (amt / 100) * 18);
+                                const dy = Math.round(2 + (amt / 100) * 14);
+                                const opacity = Number(((amt / 100) * 0.42).toFixed(2));
+                                const pad = blur * 3;
+                                const r = resolvedRadiusPx();
+                                const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+                                    <defs>
+                                        <filter id="s" x="-20%" y="-30%" width="140%" height="170%">
+                                            <feDropShadow dx="0" dy="${dy}" stdDeviation="${blur}" flood-color="#180624" flood-opacity="${opacity}"/>
+                                        </filter>
+                                    </defs>
+                                    <rect x="${pad}" y="${pad}" width="calc(100% - ${pad * 2}px)" height="calc(100% - ${pad * 2}px)"
+                                          rx="${r}" ry="${r}" fill="${cardBg()}" filter="url(#s)"/>
+                                </svg>`;
+                                return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+                            };
+
+                            const shadowPadPx = () => Math.round(4 + (cardShadow() / 100) * 18) * 3;
+
+                            const pillGridColumns = () => {
+                                const dayCol = 'calc(142px * var(--text-scale) * var(--card-text-scale))';
+                                return `${dayCol} minmax(0, 1fr)`;
+                            };
 
                             return (
                                 <div
-                                    class="canva-pill-outer"
+                                    class="canva-pill-card"
                                     style={{
-                                        background: cardBorderWidth() > 0 ? borderGrad() : cardBg(),
-                                        padding: `${cardBorderWidth()}px`,
-                                        "border-radius": outerRadius(),
-                                        "box-shadow": shadowCss(),
+                                        background: cardBg(),
+                                        color: cardText(),
+                                        "border-radius": `${resolvedRadiusPx()}px`,
+                                        "grid-template-columns": pillGridColumns(),
                                     }}
                                 >
-                                    <div
-                                        class="canva-pill-inner"
-                                        style={{
-                                            background: cardBg(),
-                                            color: cardText(),
-                                            "border-radius": innerRadius(),
-                                        }}
-                                    >
-                                        {/* Left Day + Date + Month Crossover Indicator */}
-                                        <div class="canva-day-col">
-                                            <span class="canva-day-name">{group.weekdayShort}</span>
-                                            <span class="canva-day-num">{group.dayNum}</span>
-                                            <Show when={weekSpanInfo().isCrossover}>
-                                                <span
-                                                    class={`canva-month-badge ${group.isNewMonthStart ? 'is-new-month' : ''}`}
+                                    {/* Soft Shadow Layer (outside card bounds, html2canvas-safe) */}
+                                    <Show when={cardShadow() > 0}>
+                                        <div
+                                            aria-hidden="true"
+                                            style={{
+                                                position: "absolute",
+                                                inset: `-${shadowPadPx()}px`,
+                                                "background-image": shadowSvgUrl(),
+                                                "background-size": "100% 100%",
+                                                "pointer-events": "none",
+                                                "z-index": -1,
+                                            }}
+                                        />
+                                    </Show>
+
+                                    {/* Crisp Gradient Border Overlay */}
+                                    <Show when={bw() > 0}>
+                                        <div
+                                            aria-hidden="true"
+                                            style={{
+                                                position: "absolute",
+                                                inset: "0",
+                                                "background-image": borderSvgUrl(),
+                                                "background-size": "100% 100%",
+                                                "pointer-events": "none",
+                                                "border-radius": `${resolvedRadiusPx()}px`,
+                                                "z-index": 2,
+                                            }}
+                                        />
+                                    </Show>
+
+                                    {/* Column 1: Day + Date + Optional Crossover Month */}
+                                    <div class="canva-day-col">
+                                        <span class="canva-day-name">{group.weekdayShort}</span>
+                                        <span class="canva-day-num">{group.dayNum}</span>
+                                        <Show when={weekSpanInfo().isCrossover}>
+                                            <span
+                                                class={`canva-month-badge ${group.isNewMonthStart ? 'is-new-month' : ''}`}
+                                                style={{
+                                                    background: group.isNewMonthStart ? cardText() : 'transparent',
+                                                    color: group.isNewMonthStart ? cardBg() : cardText(),
+                                                    border: `1.5px solid ${cardText()}`,
+                                                }}
+                                            >
+                                                {group.monthShort}
+                                            </span>
+                                        </Show>
+                                    </div>
+
+                                    {/* Columns 2–4: Paired Event Rows (Title | Full-Height Divider | Time) */}
+                                    <div class="canva-events-rows">
+                                        <Show when={showVerticalDivider()}>
+                                            <div
+                                                class="canva-full-divider"
+                                                style={{
+                                                    background: cardText(),
+                                                    right: timeDisplayFormat() === 'start-only'
+                                                        ? 'calc(142px * var(--text-scale) * var(--card-text-scale) + 18px)'
+                                                        : 'calc(252px * var(--text-scale) * var(--card-text-scale) + 18px)',
+                                                }}
+                                            />
+                                        </Show>
+                                        <For each={group.events}>
+                                            {(event: any) => (
+                                                <div
+                                                    class="canva-event-row"
                                                     style={{
-                                                        background: group.isNewMonthStart ? cardText() : 'transparent',
-                                                        color: group.isNewMonthStart ? cardBg() : cardText(),
-                                                        border: `1.5px solid ${cardText()}`,
+                                                        "grid-template-columns": timeDisplayFormat() === 'start-only'
+                                                            ? 'minmax(0, 1fr) calc(142px * var(--text-scale) * var(--card-text-scale))'
+                                                            : 'minmax(0, 1fr) calc(252px * var(--text-scale) * var(--card-text-scale))',
                                                     }}
                                                 >
-                                                    {group.monthShort}
-                                                </span>
-                                            </Show>
-                                        </div>
-
-                                        {/* Right Event Title + Divider + Time Rows */}
-                                        <div class="canva-events-rows">
-                                            <For each={group.events}>
-                                                {(event: any) => (
-                                                    <div
-                                                        class="canva-event-line"
-                                                        style={{
-                                                            "grid-template-columns": showVerticalDivider()
-                                                                ? (timeDisplayFormat() === 'start-only'
-                                                                    ? 'minmax(0, 1fr) 3.5px calc(155px * var(--text-scale))'
-                                                                    : 'minmax(0, 1fr) 3.5px calc(268px * var(--text-scale))')
-                                                                : (timeDisplayFormat() === 'start-only'
-                                                                    ? 'minmax(0, 1fr) calc(155px * var(--text-scale))'
-                                                                    : 'minmax(0, 1fr) calc(268px * var(--text-scale))')
-                                                        }}
-                                                    >
-                                                        <span class="canva-event-title">{event.title}</span>
-                                                        <Show when={showVerticalDivider()}>
-                                                            <span
-                                                                class="canva-vertical-divider"
-                                                                style={{ background: cardText() }}
-                                                            />
-                                                        </Show>
-                                                        <span class="canva-event-time">
-                                                            {formatEventTimeDisplay(event)}
-                                                        </span>
+                                                    <div class="canva-event-title">{event.title}</div>
+                                                    <div class="canva-event-time">
+                                                        {formatEventTimeDisplay(event)}
                                                     </div>
-                                                )}
-                                            </For>
-                                        </div>
+                                                </div>
+                                            )}
+                                        </For>
                                     </div>
                                 </div>
                             );
@@ -1026,10 +1229,10 @@ export default function ShareWeekPage() {
                     </For>
                 </div>
 
-                <Show when={showFooter()}>
+                <Show when={shouldRenderFooter()}>
                     <footer
                         class="canva-footer"
-                        style={{ color: headerSubtitleColor() }}
+                        style={{ color: headerSubtitleColor(), "white-space": "pre-line" }}
                     >
                         {signupText()}
                     </footer>
@@ -1046,6 +1249,41 @@ export default function ShareWeekPage() {
                 {renderCanvasGraphic()}
 
                 <div class="share-controls no-print">
+                    <div class="week-override-control" title="Target week (Sundays automatically advance to Monday)">
+                        <span>Week</span>
+                        <button
+                            type="button"
+                            class="secondary mini-step-btn"
+                            onClick={() => shiftTargetWeek(-1)}
+                            title="Previous week"
+                        >
+                            ‹
+                        </button>
+                        <input
+                            type="date"
+                            value={weekOverrideDate() || formatInputDate(weekSpanInfo().monday)}
+                            onInput={(e) => setTargetWeekFromInput(e.currentTarget.value)}
+                        />
+                        <button
+                            type="button"
+                            class="secondary mini-step-btn"
+                            onClick={() => shiftTargetWeek(1)}
+                            title="Next week"
+                        >
+                            ›
+                        </button>
+                        <Show when={!!weekOverrideDate()}>
+                            <button
+                                type="button"
+                                class="secondary mini-step-btn"
+                                onClick={() => setTargetWeekFromInput('')}
+                                title="Reset to automatic week"
+                            >
+                                Auto
+                            </button>
+                        </Show>
+                    </div>
+
                     <button class="secondary" onClick={() => setIsEditorOpen(true)}>Open Visual Editor</button>
                     <label class="export-scale-control">
                         <span>Export</span>
@@ -1068,7 +1306,7 @@ export default function ShareWeekPage() {
 
             {/* Full Split-Pane Visual Editor */}
             <Show when={isEditorOpen()}>
-                <div class="studio-shell no-print">
+                <div class="studio-shell no-print" style={{ top: `${navOffsetTop()}px` }}>
                     {/* Top Studio Bar */}
                     <header class="studio-topbar">
                         <div class="studio-topbar-left">
@@ -1493,14 +1731,15 @@ export default function ShareWeekPage() {
                                             </div>
                                         </Show>
 
-                                        <h4>Header &amp; Footer</h4>
+                                        <h4>Header &amp; Bottom Signup Callout</h4>
                                         <label class="inspector-field">
-                                            <span>Club Title</span>
-                                            <input value={headerTitle()} onInput={(e) => setHeaderTitle(e.currentTarget.value)} />
+                                            <span>Club Title (Enter for new line)</span>
+                                            <textarea rows={2} value={headerTitle()} onInput={(e) => setHeaderTitle(e.currentTarget.value)} />
                                         </label>
                                         <label class="inspector-field">
                                             <span>Week Subtitle (Blank = Auto Crossover Detection)</span>
-                                            <input
+                                            <textarea
+                                                rows={2}
                                                 value={weekSubtitleOverride()}
                                                 placeholder={computedWeekSubtitle()}
                                                 onInput={(e) => setWeekSubtitleOverride(e.currentTarget.value)}
@@ -1511,7 +1750,7 @@ export default function ShareWeekPage() {
                                             <label class="inspector-field">
                                                 <span>Header Font</span>
                                                 <select value={headerFontStyle()} onChange={(e) => setHeaderFontStyle(e.currentTarget.value as HeaderFontStyle)}>
-                                                    <option value="condensed-italic">Condensed Italic (Canva)</option>
+                                                    <option value="condensed-italic">Tall Condensed Italic (Canva)</option>
                                                     <option value="condensed-bold">Condensed Bold</option>
                                                     <option value="modern-sans">Modern Sans</option>
                                                 </select>
@@ -1542,20 +1781,31 @@ export default function ShareWeekPage() {
                                                 <span>Subtitle Color</span>
                                                 <input type="color" value={headerSubtitleColor()} onInput={(e) => setHeaderSubtitleColor(e.currentTarget.value)} />
                                             </label>
+                                            <label class="inspector-field">
+                                                <span>Bottom Callout</span>
+                                                <select value={footerMode()} onChange={(e) => setFooterMode(e.currentTarget.value as FooterDisplayMode)}>
+                                                    <option value="auto">Auto (When Space Fits)</option>
+                                                    <option value="always">Always Show</option>
+                                                    <option value="never">Hidden</option>
+                                                </select>
+                                            </label>
                                         </div>
 
-                                        <label class="inspector-checkbox">
-                                            <input
-                                                type="checkbox"
-                                                checked={showFooter()}
-                                                onChange={(e) => setShowFooter(e.currentTarget.checked)}
-                                            />
-                                            <span>Show Bottom Signup Footer</span>
-                                        </label>
-                                        <Show when={showFooter()}>
+                                        <Show when={footerMode() !== 'never'}>
                                             <label class="inspector-field">
-                                                <span>Footer Text</span>
-                                                <input value={signupText()} onInput={(e) => setSignupText(e.currentTarget.value)} />
+                                                <span>Signup Callout Text (Enter for new line)</span>
+                                                <textarea rows={2} value={signupText()} onInput={(e) => setSignupText(e.currentTarget.value)} />
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Footer Text Size ({Math.round(footerTextScale() * 100)}%)</span>
+                                                <input
+                                                    type="range"
+                                                    min="0.6"
+                                                    max="1.6"
+                                                    step="0.05"
+                                                    value={footerTextScale()}
+                                                    onInput={(e) => setFooterTextScale(Number(e.currentTarget.value))}
+                                                />
                                             </label>
                                         </Show>
                                     </div>
@@ -1564,7 +1814,7 @@ export default function ShareWeekPage() {
                                 {/* TAB 3: CARDS & STYLE */}
                                 <Show when={activeTab() === 'cards'}>
                                     <div class="inspector-section">
-                                        <h4>Card Geometry &amp; Layout</h4>
+                                        <h4>Card Geometry &amp; Typography</h4>
                                         <div class="inspector-grid-2">
                                             <label class="inspector-field">
                                                 <span>Card Color Pattern</span>
@@ -1580,6 +1830,27 @@ export default function ShareWeekPage() {
                                                     <option value="range">Start–End (08:00-09:00)</option>
                                                     <option value="start-only">Start Only (08:00)</option>
                                                 </select>
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Card Text Size ({Math.round(cardTextScale() * 100)}%)</span>
+                                                <input
+                                                    type="range"
+                                                    min="0.75"
+                                                    max="1.45"
+                                                    step="0.02"
+                                                    value={cardTextScale()}
+                                                    onInput={(e) => setCardTextScale(Number(e.currentTarget.value))}
+                                                />
+                                            </label>
+                                            <label class="inspector-field">
+                                                <span>Max Day Separation ({maxDayGap()}px)</span>
+                                                <input
+                                                    type="range"
+                                                    min="14"
+                                                    max="90"
+                                                    value={maxDayGap()}
+                                                    onInput={(e) => setMaxDayGap(Number(e.currentTarget.value))}
+                                                />
                                             </label>
                                             <label class="inspector-field">
                                                 <span>Corner Radius ({cardRadius()}px)</span>
@@ -1602,12 +1873,14 @@ export default function ShareWeekPage() {
                                                 />
                                             </label>
                                             <label class="inspector-field">
-                                                <span>Drop Shadow</span>
-                                                <select value={cardShadow()} onChange={(e) => setCardShadow(e.currentTarget.value as 'none' | 'soft' | 'strong')}>
-                                                    <option value="soft">Soft Shadow</option>
-                                                    <option value="strong">Strong Shadow</option>
-                                                    <option value="none">None</option>
-                                                </select>
+                                                <span>Drop Shadow ({cardShadow()}%)</span>
+                                                <input
+                                                    type="range"
+                                                    min="0"
+                                                    max="100"
+                                                    value={cardShadow()}
+                                                    onInput={(e) => setCardShadow(Number(e.currentTarget.value))}
+                                                />
                                             </label>
                                             <label class="inspector-checkbox">
                                                 <input
@@ -1615,7 +1888,15 @@ export default function ShareWeekPage() {
                                                     checked={showVerticalDivider()}
                                                     onChange={(e) => setShowVerticalDivider(e.currentTarget.checked)}
                                                 />
-                                                <span>Vertical Event | Time Line</span>
+                                                <span>Full-Height Vertical Divider</span>
+                                            </label>
+                                            <label class="inspector-checkbox">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={stripWeekdayPrefix()}
+                                                    onChange={(e) => setStripWeekdayPrefix(e.currentTarget.checked)}
+                                                />
+                                                <span>Strip Leading Weekday Name</span>
                                             </label>
                                         </div>
 
@@ -1630,11 +1911,11 @@ export default function ShareWeekPage() {
                                                 <input type="color" value={primaryCardText()} onInput={(e) => setPrimaryCardText(e.currentTarget.value)} />
                                             </label>
                                             <label class="inspector-field">
-                                                <span>Border Left</span>
+                                                <span>Border Start</span>
                                                 <input type="color" value={primaryBorderStart()} onInput={(e) => setPrimaryBorderStart(e.currentTarget.value)} />
                                             </label>
                                             <label class="inspector-field">
-                                                <span>Border Right</span>
+                                                <span>Border End</span>
                                                 <input type="color" value={primaryBorderEnd()} onInput={(e) => setPrimaryBorderEnd(e.currentTarget.value)} />
                                             </label>
                                         </div>
@@ -1650,11 +1931,11 @@ export default function ShareWeekPage() {
                                                 <input type="color" value={secondaryCardText()} onInput={(e) => setSecondaryCardText(e.currentTarget.value)} />
                                             </label>
                                             <label class="inspector-field">
-                                                <span>Border Left</span>
+                                                <span>Border Start</span>
                                                 <input type="color" value={secondaryBorderStart()} onInput={(e) => setSecondaryBorderStart(e.currentTarget.value)} />
                                             </label>
                                             <label class="inspector-field">
-                                                <span>Border Right</span>
+                                                <span>Border End</span>
                                                 <input type="color" value={secondaryBorderEnd()} onInput={(e) => setSecondaryBorderEnd(e.currentTarget.value)} />
                                             </label>
                                         </div>
@@ -1664,6 +1945,33 @@ export default function ShareWeekPage() {
                                 {/* TAB 4: EVENTS */}
                                 <Show when={activeTab() === 'events'}>
                                     <div class="inspector-section">
+                                        <div class="inspector-row-between">
+                                            <h4>Target Week</h4>
+                                            <Show when={!!weekOverrideDate()}>
+                                                <button
+                                                    class="studio-btn secondary"
+                                                    type="button"
+                                                    onClick={() => setTargetWeekFromInput('')}
+                                                >
+                                                    Reset to Auto
+                                                </button>
+                                            </Show>
+                                        </div>
+
+                                        <div class="inspector-week-picker">
+                                            <button type="button" class="studio-btn secondary" onClick={() => shiftTargetWeek(-1)}>
+                                                ‹ Prev
+                                            </button>
+                                            <input
+                                                type="date"
+                                                value={weekOverrideDate() || formatInputDate(weekSpanInfo().monday)}
+                                                onInput={(e) => setTargetWeekFromInput(e.currentTarget.value)}
+                                            />
+                                            <button type="button" class="studio-btn secondary" onClick={() => shiftTargetWeek(1)}>
+                                                Next ›
+                                            </button>
+                                        </div>
+
                                         <div class="inspector-row-between">
                                             <h4>Week Schedule</h4>
                                             <button class="studio-btn secondary" type="button" onClick={addCustomEvent}>
@@ -1675,7 +1983,7 @@ export default function ShareWeekPage() {
                                             <For each={editableEvents() || []}>
                                                 {(event: any) => {
                                                     const hidden = () => hiddenEventIds().includes(event.id);
-                                                    const dObj = new Date(event.start);
+                                                    const dObj = parseEventDate(event.start);
                                                     const dayBadge = dObj.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
                                                     return (
                                                         <div class={`inspector-event-card ${hidden() ? 'is-hidden' : ''}`}>
@@ -1691,9 +1999,10 @@ export default function ShareWeekPage() {
                                                                 <span class="inspector-event-time">{formatEventTimeDisplay(event)}</span>
                                                             </div>
 
-                                                            <input
+                                                            <textarea
+                                                                rows={2}
                                                                 class="inspector-event-title"
-                                                                value={eventTitleOverrides()[event.id] ?? event.title}
+                                                                value={eventTitleOverrides()[event.id] ?? formatDisplayEventTitle(event.title)}
                                                                 onInput={(e) => event.isCustom
                                                                     ? updateCustomEvent(event.id, { title: e.currentTarget.value })
                                                                     : updateEventTitle(event.id, e.currentTarget.value)}
@@ -1734,7 +2043,7 @@ export default function ShareWeekPage() {
             </Show>
 
             <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,800;0,900;1,800;1,900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+                @import url('https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
                 #share-week-view {
                     display: flex;
@@ -1757,8 +2066,7 @@ export default function ShareWeekPage() {
                     overflow: hidden;
                     display: flex;
                     flex-direction: column;
-                    /* Stage 1 (--pad-scale) shrinks vertical padding first */
-                    padding: calc(36px * var(--pad-scale)) 66px calc(52px * var(--pad-scale));
+                    padding: calc(18px * var(--pad-scale)) 56px calc(38px * var(--pad-scale));
                     font-family: "Plus Jakarta Sans", Inter, "Segoe UI", sans-serif;
                 }
                 .canva-wave-bg {
@@ -1843,7 +2151,7 @@ export default function ShareWeekPage() {
                 .canva-header {
                     position: relative;
                     z-index: 10;
-                    padding: calc(8px * var(--pad-scale)) 0 calc(26px * var(--pad-scale));
+                    padding: 0 0 calc(20px * var(--pad-scale));
                     display: flex;
                     flex-direction: column;
                     justify-content: center;
@@ -1851,46 +2159,42 @@ export default function ShareWeekPage() {
                 }
                 .canva-main-title {
                     margin: 0;
-                    font-weight: 900;
                     line-height: 0.96;
-                    letter-spacing: -0.01em;
+                    letter-spacing: -0.015em;
                     background: none;
                 }
                 .canva-sub-title {
-                    margin: calc(10px * var(--pad-scale)) 0 0;
-                    font-weight: 900;
+                    margin: calc(8px * var(--pad-scale)) 0 0;
                     line-height: 1;
-                    letter-spacing: 0.005em;
+                    letter-spacing: 0;
                 }
                 .canva-pills-stack {
                     position: relative;
                     z-index: 10;
                     display: flex;
                     flex-direction: column;
-                    justify-content: space-between;
-                    flex: 1 1 0;
+                    justify-content: flex-start;
+                    margin: 0;
+                    flex: 0 1 auto;
                     min-height: 0;
-                    overflow: hidden;
-                    gap: calc(22px * var(--pad-scale));
+                    overflow: visible;
+                    gap: calc(var(--max-day-gap, 34px) * var(--pad-scale));
                 }
                 .canva-empty-state {
                     text-align: center;
                     font-size: calc(34px * var(--text-scale));
                     font-weight: 800;
-                    margin: auto 0;
+                    margin: 40px 0;
                 }
-                .canva-pill-outer {
+                .canva-pill-card {
+                    position: relative;
                     box-sizing: border-box;
                     flex-shrink: 0;
-                }
-                .canva-pill-inner {
-                    padding: calc(22px * var(--pad-scale)) 34px;
-                    min-height: calc(152px * var(--pad-scale));
-                    box-sizing: border-box;
+                    padding: calc(20px * var(--pad-scale)) 28px;
+                    min-height: calc(150px * var(--pad-scale));
                     display: grid;
-                    grid-template-columns: calc(158px * var(--text-scale)) minmax(0, 1fr);
                     align-items: center;
-                    gap: 18px;
+                    column-gap: 18px;
                 }
                 .canva-day-col {
                     display: flex;
@@ -1901,12 +2205,12 @@ export default function ShareWeekPage() {
                     line-height: 1.02;
                 }
                 .canva-day-name {
-                    font-size: calc(46px * var(--text-scale));
+                    font-size: calc(44px * var(--text-scale) * var(--card-text-scale));
                     font-weight: 800;
                     letter-spacing: 0.01em;
                 }
                 .canva-day-num {
-                    font-size: calc(48px * var(--text-scale));
+                    font-size: calc(46px * var(--text-scale) * var(--card-text-scale));
                     font-weight: 800;
                     margin-top: calc(2px * var(--pad-scale));
                 }
@@ -1914,40 +2218,43 @@ export default function ShareWeekPage() {
                     margin-top: calc(6px * var(--pad-scale));
                     padding: calc(2px * var(--pad-scale)) calc(12px * var(--text-scale));
                     border-radius: 999px;
-                    font-size: calc(20px * var(--text-scale));
+                    font-size: calc(19px * var(--text-scale));
                     font-weight: 800;
                     letter-spacing: 0.06em;
                     line-height: 1.15;
                 }
                 .canva-events-rows {
+                    position: relative;
                     display: flex;
                     flex-direction: column;
                     justify-content: center;
                     gap: calc(12px * var(--pad-scale));
                     min-width: 0;
                 }
-                .canva-event-line {
+                .canva-event-row {
                     display: grid;
                     align-items: center;
-                    column-gap: 20px;
+                    column-gap: 40px;
+                    min-width: 0;
                 }
                 .canva-event-title {
-                    font-size: calc(35px * var(--text-scale));
+                    font-size: calc(33px * var(--text-scale) * var(--card-text-scale));
                     font-weight: 800;
                     line-height: 1.15;
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
+                    white-space: pre-line;
+                    word-break: break-word;
                 }
-                .canva-vertical-divider {
-                    display: block;
-                    width: 3.5px;
-                    height: calc(44px * var(--text-scale));
+                .canva-full-divider {
+                    position: absolute;
+                    top: 0;
+                    bottom: 0;
+                    width: 4px;
                     border-radius: 2px;
                     opacity: 0.92;
+                    pointer-events: none;
                 }
                 .canva-event-time {
-                    font-size: calc(35px * var(--text-scale));
+                    font-size: calc(33px * var(--text-scale) * var(--card-text-scale));
                     font-weight: 800;
                     line-height: 1.15;
                     font-variant-numeric: tabular-nums;
@@ -1958,10 +2265,11 @@ export default function ShareWeekPage() {
                     position: relative;
                     z-index: 10;
                     text-align: center;
-                    margin-top: calc(16px * var(--pad-scale));
-                    font-size: calc(26px * var(--text-scale));
+                    margin-top: auto;
+                    padding-top: calc(16px * var(--pad-scale));
+                    font-size: calc(27px * var(--text-scale) * var(--footer-text-scale, 1));
                     font-weight: 800;
-                    letter-spacing: 0.03em;
+                    letter-spacing: 0.02em;
                     flex-shrink: 0;
                 }
                 .share-controls {
@@ -1972,6 +2280,34 @@ export default function ShareWeekPage() {
                     gap: 0.65rem;
                     flex-wrap: wrap;
                     justify-content: center;
+                }
+                .week-override-control {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 0.35rem;
+                    font-size: 0.88rem;
+                }
+                .week-override-control input[type="date"],
+                .inspector-week-picker input[type="date"] {
+                    width: auto;
+                    margin: 0;
+                    border: 1px solid rgba(255, 255, 255, 0.25);
+                    background: rgba(255, 255, 255, 0.08);
+                    color: #fff;
+                    border-radius: 6px;
+                    padding: 0.32rem 0.45rem;
+                    font-size: 0.84rem;
+                    color-scheme: dark;
+                }
+                .mini-step-btn {
+                    padding: 0.32rem 0.55rem;
+                    line-height: 1.1;
+                }
+                .inspector-week-picker {
+                    display: grid;
+                    grid-template-columns: auto 1fr auto;
+                    gap: 0.4rem;
+                    align-items: center;
                 }
                 .export-scale-control {
                     display: inline-flex;
@@ -1990,29 +2326,35 @@ export default function ShareWeekPage() {
                 /* Full-Screen Split Visual Editor */
                 .studio-shell {
                     position: fixed;
-                    inset: 0;
-                    z-index: 1100;
+                    left: 0;
+                    right: 0;
+                    bottom: 0;
+                    top: 0;
+                    z-index: 900;
                     background: #090d16;
                     color: #f8fafc;
                     display: flex;
                     flex-direction: column;
+                    overflow: hidden;
                 }
                 .studio-topbar {
-                    height: 58px;
+                    min-height: 54px;
                     background: #0f172a;
                     border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-                    padding: 0 1rem;
+                    padding: 0.45rem 1rem;
                     display: flex;
                     align-items: center;
                     justify-content: space-between;
-                    gap: 1rem;
+                    gap: 0.75rem;
+                    flex-wrap: wrap;
                     flex-shrink: 0;
+                    z-index: 20;
                 }
                 .studio-topbar-left,
                 .studio-topbar-right {
                     display: flex;
                     align-items: center;
-                    gap: 0.55rem;
+                    gap: 0.5rem;
                     flex-wrap: wrap;
                 }
                 .studio-badge {
@@ -2075,11 +2417,13 @@ export default function ShareWeekPage() {
                 .studio-body {
                     flex: 1;
                     min-height: 0;
+                    overflow: hidden;
                     display: grid;
                     grid-template-columns: minmax(0, 1fr) 410px;
                 }
                 .studio-canvas-stage {
                     position: relative;
+                    min-height: 0;
                     overflow: auto;
                     display: flex;
                     flex-direction: column;
@@ -2099,6 +2443,7 @@ export default function ShareWeekPage() {
                     display: flex;
                     flex-direction: column;
                     min-height: 0;
+                    overflow: hidden;
                 }
                 .studio-tabs {
                     display: grid;
@@ -2123,7 +2468,9 @@ export default function ShareWeekPage() {
                 }
                 .studio-tab-content {
                     flex: 1;
+                    min-height: 0;
                     overflow-y: auto;
+                    overscroll-behavior: contain;
                     padding: 1rem;
                 }
                 .inspector-section {
@@ -2174,6 +2521,7 @@ export default function ShareWeekPage() {
                 .inspector-field input[type="text"],
                 .inspector-field input:not([type]),
                 .inspector-field input[type="number"],
+                .inspector-field textarea,
                 .inspector-field select {
                     background: rgba(255, 255, 255, 0.07);
                     border: 1px solid rgba(255, 255, 255, 0.2);
@@ -2181,6 +2529,8 @@ export default function ShareWeekPage() {
                     border-radius: 6px;
                     padding: 0.4rem 0.5rem;
                     font-size: 0.84rem;
+                    font-family: inherit;
+                    resize: vertical;
                 }
                 .inspector-field input[type="color"] {
                     width: 100%;

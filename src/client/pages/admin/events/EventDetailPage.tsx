@@ -6,13 +6,12 @@ import { useNotifications } from "@/stores/notifications";
 import {
   FaSolidChevronLeft, FaSolidTrashCan, FaSolidXmark,
   FaSolidCopy, FaSolidCloudArrowDown, FaSolidPoundSign,
-  FaSolidCalendarDays, FaSolidFileLines
+  FaSolidCalendarDays, FaSolidFileLines, FaSolidUsers
 } from 'solid-icons/fa';
-import { MdFillKayaking } from "solid-icons/md";
 import DetailsTab from "./tabs/DetailsTab";
 import FinanceTab from "./tabs/FinanceTab";
-import KitTab from "./tabs/KitTab";
 import FormsTab from "./tabs/FormsTab";
+import AttendeesTab from "./tabs/AttendeesTab";
 import Modal from "@/components/Modal";
 import { TabNav } from "@/widgets/TabNav";
 
@@ -28,8 +27,6 @@ export default function EventDetailPage() {
 
   const currentTab = () => searchParams.tab || 'details';
 
-  const [liveEvent, setLiveEvent] = createSignal<any>(null);
-
   const [data, { refetch }] = createResource(id, async (eventId) => {
     if (eventId === 'new') {
       const start = searchParams.start || '';
@@ -39,26 +36,26 @@ export default function EventDetailPage() {
         start,
         end,
         tags: [],
-        allow_kit_requests: true,
         requires_coach: true,
         costs_released: false
       };
-      setLiveEvent(initial);
       return {
         event: initial,
         rawEvent: {},
         allTags: [],
         globalDefaultUrl: '',
-        userPerms: []
+        userPerms: [],
+        canManageAttendees: false
       };
     }
 
-    const [event, rawEvent, allTagsRes, globalDefaultRes, userPermsRes] = await Promise.all([
+    const [event, rawEvent, allTagsRes, globalDefaultRes, userPermsRes, manageAccess] = await Promise.all([
       apiRequest('GET', `/api/admin/event/${eventId}`),
       apiRequest('GET', `/api/admin/event/${eventId}/raw`),
       apiRequest('GET', '/api/tags'),
       apiRequest('GET', '/api/globals/DefaultEventImage'),
-      apiRequest('GET', '/api/user/elements/permissions')
+      apiRequest('GET', '/api/user/elements/permissions'),
+      apiRequest('GET', `/api/admin/event/${eventId}/manage-access`)
     ]);
 
     const fullData = {
@@ -66,10 +63,10 @@ export default function EventDetailPage() {
       rawEvent,
       allTags: allTagsRes.data || [],
       globalDefaultUrl: globalDefaultRes.res?.DefaultEventImage?.data || '/api/files/1/download?view=true',
-      userPerms: userPermsRes.permissions || []
+      userPerms: userPermsRes.permissions || [],
+      canManageAttendees: Boolean(manageAccess.canManage)
     };
 
-    setLiveEvent(event);
     return fullData;
   });
 
@@ -167,14 +164,14 @@ export default function EventDetailPage() {
                 <button class="nav-item" classList={{ active: currentTab() === 'finance' }} onClick={() => setSearchParams({ tab: 'finance' })}>
                   <FaSolidPoundSign /> Finance
                 </button>
-                <Show when={liveEvent()?.allow_kit_requests}>
-                  <button class="nav-item" classList={{ active: currentTab() === 'kit' }} onClick={() => setSearchParams({ tab: 'kit' })}>
-                    <MdFillKayaking /> Kit Requests
-                  </button>
-                </Show>
                 <button class="nav-item" classList={{ active: currentTab() === 'forms' }} onClick={() => setSearchParams({ tab: 'forms' })}>
                   <FaSolidFileLines /> Forms
                 </button>
+                <Show when={res().canManageAttendees}>
+                  <button class="nav-item" classList={{ active: currentTab() === 'attendees' }} onClick={() => setSearchParams({ tab: 'attendees' })}>
+                    <FaSolidUsers /> Attendees
+                  </button>
+                </Show>
 
                 <div class="sidebar-spacer" style={{"border-top": "1px solid rgba(var(--pico-color-rgb), 0.1)", "margin": "0.5rem 0"}} />
 
@@ -198,22 +195,24 @@ export default function EventDetailPage() {
                   event={{ ...res().event, image_id: res().rawEvent.image_id }}
                   allTags={res().allTags}
                   globalDefaultUrl={res().globalDefaultUrl}
-                  onUpdate={setLiveEvent}
                 />
               </Show>
               <Show when={currentTab() === 'finance'}>
                 <FinanceTab
                   eventId={parseInt(id() || '0')}
-                  isOffsite={res().event.is_offsite}
                   costsReleased={res().event.costs_released}
                   userPerms={res().userPerms}
                 />
               </Show>
-              <Show when={currentTab() === 'kit'}>
-                <KitTab eventId={parseInt(id() || '0')} />
-              </Show>
               <Show when={currentTab() === 'forms'}>
                 <FormsTab eventId={parseInt(id() || '0')} />
+              </Show>
+              <Show when={currentTab() === 'attendees' && res().canManageAttendees}>
+                <AttendeesTab
+                  eventId={parseInt(id() || '0')}
+                  eventTitle={res().event.title}
+                  costsReleased={res().event.costs_released}
+                />
               </Show>
             </div>
           </main>

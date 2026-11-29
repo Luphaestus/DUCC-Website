@@ -1,47 +1,28 @@
 // todo clean up
-import { createSignal, createResource, For, Show, createMemo, from } from "solid-js";
+import { createSignal, createResource, For, Show, createMemo } from "solid-js";
 import { Portal } from "solid-js/web";
-import { useParams, useNavigate } from "@solidjs/router";
+import { useParams, useNavigate, useSearchParams } from "@solidjs/router";
 import { apiRequest } from "@/utils/api";
+import { notifyAccountBalanceChanged, saveImportantIssue } from "@/utils/importantIssues";
 import { useNotifications } from "@/stores/notifications";
 import { 
     FaSolidUsers, FaSolidPoundSign, FaSolidCircleInfo, 
     FaSolidXmark, FaSolidCalendarDays, FaSolidLocationDot,
     FaSolidClock, FaSolidFileLines, 
-    FaSolidGear, FaSolidChevronLeft 
+    FaSolidGear
 } from 'solid-icons/fa';
-import { MdFillKayaking } from "solid-icons/md";
 import { Tag } from '../widgets/Tag';
 import Avatar from "@/components/Avatar";
-import Modal from "@/components/Modal";
 import Markdown from "@/components/Markdown";
-
-interface KitVariant {
-    id: number;
-    name: string;
-}
-
-interface KitItem {
-    id: number;
-    name: string;
-    type: string;
-    variants: KitVariant[];
-}
-
-interface KitRequest {
-    id: number;
-    kit_item_id: number;
-    kit_variant_id: number | null;
-}
+import Modal from "@/components/Modal";
 
 export default function EventDetailPage() {
     const params = useParams();
     const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
     const { notify } = useNotifications();
     const eventId = () => params.id;
 
-    const [isKitModalOpen, setIsKitModalOpen] = createSignal(false);
-    const [activeKitItem, setActiveKitItem] = createSignal<KitItem | null>(null);
     const [isAttendeesExpanded, setIsAttendeesExpanded] = createSignal(false);
 
     const [eventData, { refetch: refetchEvent }] = createResource(eventId, async (id) => {
@@ -74,7 +55,7 @@ export default function EventDetailPage() {
         }
     });
 
-    const [userStatus] = createResource(async () => {
+    const [userStatus, { refetch: refetchUserStatus }] = createResource(async () => {
         try {
             const auth = await apiRequest('GET', '/api/auth/status', null, true).catch(() => ({ authenticated: false }));
             if (!auth.authenticated) return null;
@@ -85,25 +66,9 @@ export default function EventDetailPage() {
         }
     });
 
-    const [isOnWaitlist, { refetch: refetchWaitlist }] = createResource(
-        () => ({ id: eventId(), user: userStatus() }),
-        async ({ id, user }) => {
-            if (!id || !user) return false;
-            try {
-                const res = await apiRequest('GET', `/api/event/${id}/isOnWaitlist`, null, true);
-                return !!res.isOnWaitlist;
-            } catch (e) {
-                console.error("Failed to fetch waitlist status:", e);
-                return false;
-            }
-        }
-    );
-
-    const [debtLimit] = createResource(async () => {
-        try {
-            const res = await apiRequest('GET', '/api/globals/MinMoney');
-            return Number(res.res?.MinMoney?.data || -25);
-        } catch { return -25; }
+    const [debtStatus, { refetch: refetchDebtStatus }] = createResource(userStatus, async user => {
+        if (!user) return null;
+        return await apiRequest('GET', '/api/user/debt-status');
     });
 
     const [allowFreeSignupsInDebt] = createResource(async () => {
@@ -112,27 +77,91 @@ export default function EventDetailPage() {
             return Number(res.res?.AllowFreeSignupsInDebt?.data || 0) === 1;
         } catch { return false; }
     });
+    const [isDebtContactOpen, setIsDebtContactOpen] = createSignal(false);
+    const [debtContact, setDebtContact] = createSignal<any>(null);
+    const [debtContactMessage, setDebtContactMessage] = createSignal('');
+    const [isLoadingDebtContact, setIsLoadingDebtContact] = createSignal(false);
 
-    const [kitItems] = createResource(userStatus, async (status) => {
-        if (!status) return [];
+    const openDebtContact = async () => {
+        setIsLoadingDebtContact(true);
         try {
-            const res = await apiRequest('GET', '/api/kit', null, true);
-            return res || [];
-        } catch { return []; }
-    });
+            const contact = await apiRequest('GET', '/api/user/debt-contact');
+            setDebtContact(contact);
+            setDebtContactMessage(`Hi ${contact.first_name}, I'm currently over the club's debt limit. Could we discuss a realistic repayment plan and agree a timeline that works for both of us? Thank you.`);
+            setIsDebtContactOpen(true);
+        } catch (error: any) {
+            notify('Error', error.message || 'Could not load the finance contact.', 'error');
+        } finally {
+            setIsLoadingDebtContact(false);
+        }
+    };
 
-    const [userKitRequests, { refetch: refetchUserKit }] = createResource(
-        () => ({ id: eventId(), user: userStatus() }),
-        async ({ id, user }) => {
-            if (!id || !user) return [];
+    const whatsappUrl = () => {
+        const number = String(debtContact()?.phone_number || '').replace(/\D/g, '');
+        if (!number) return null;
+        const internationalNumber = number.startsWith('0') ? `44${number.slice(1)}` : number;
+        return `https://wa.me/${internationalNumber}?text=${encodeURIComponent(debtContactMessage())}`;
+    };
+
+    const [waitlistInfo, { refetch: refetchWaitlist }] = createResource(
+        eventId,
+        async id => {
+            if (!id) return { count: 0, isOnWaitlist: false };
             try {
-                const res = await apiRequest('GET', `/api/kit/event/${id}/my-request`, null, true);
-                return (res || []) as KitRequest[];
-            } catch { return []; }
+                return await apiRequest('GET', `/api/event/${id}/waitlist`, null, true);
+            } catch (e) {
+                console.error("Failed to fetch waitlist information:", e);
+                return { count: 0, isOnWaitlist: false };
+            }
         }
     );
+    const [isAcceptingOffer, setIsAcceptingOffer] = createSignal(false);
+    const acceptWaitlistOffer = async () => {
+        const token = typeof searchParams.waitlistToken === 'string' ? searchParams.waitlistToken : undefined;
+        if (!token && !waitlistInfo()?.offerPending) return;
+        setIsAcceptingOffer(true);
+        try {
+            await apiRequest('POST', `/api/event/${eventId()}/waitlist/accept`, token ? { token } : {});
+            const upfrontCost = Number(eventData()?.upfront_cost || 0);
+            if (upfrontCost > 0) notifyAccountBalanceChanged();
+            saveImportantIssue(Number(userStatus()?.id), {
+                id: `waitlist-accepted:${userStatus()?.id}:${eventId()}:${Date.now()}`,
+                tone: 'success',
+                title: 'Waitlist place accepted',
+                message: upfrontCost > 0
+                    ? `You are now attending ${eventData()?.title}. £${upfrontCost.toFixed(2)} was charged to your balance.`
+                    : `You are now attending ${eventData()?.title}.`,
+                actions: [
+                    { label: 'View event', path: `/event/${eventId()}` },
+                    ...(upfrontCost > 0 ? [{ label: 'View balance', path: '/profile/balance' }] : [])
+                ]
+            });
+            notify('Success', 'Offer accepted. You are now attending this event.', 'success');
+            setSearchParams({ waitlistToken: undefined });
+            refetchAttendees();
+            refetchEvent();
+            refetchCoachCount();
+            refetchWaitlist();
+            refetchUserStatus();
+        } catch (error: any) {
+            refetchWaitlist();
+            refetchEvent();
+            notify('Error', error.message || 'Could not accept the waitlist offer.', 'error');
+        } finally {
+            setIsAcceptingOffer(false);
+        }
+    };
+    const signInToAcceptOffer = () => {
+        try {
+            sessionStorage.setItem('redirect_after_login', `${window.location.pathname}${window.location.search}`);
+            navigate('/login');
+        } catch {
+            notify('Error', 'Could not save your offer link. Please sign in, then reopen the link from your email.', 'error');
+        }
+    };
 
     const canManage = createMemo(() => (userStatus()?.permissions?.length || 0) > 0);
+    const isOnWaitlist = createMemo(() => !!waitlistInfo()?.isOnWaitlist);
     const isAttending = createMemo(() => attendees()?.some((a: any) => a.id === userStatus()?.id && (a.is_attending === undefined || a.is_attending === 1)));
 
     const eventStatus = createMemo(() => {
@@ -192,29 +221,36 @@ export default function EventDetailPage() {
             };
         }
 
-        const limit = debtLimit() || -25;
         const upfrontCost = Number(event?.upfront_cost || 0);
-        if (user.balance - upfrontCost < limit) {
-            const allowFree = allowFreeSignupsInDebt();
-            if (!(allowFree && upfrontCost === 0)) {
+        const debtRestricted = !!debtStatus()?.restricted
+            && !(allowFreeSignupsInDebt() && upfrontCost === 0);
+        if (debtRestricted) {
+            return {
+                text: 'Banned',
+                disabled: true,
+                class: 'error',
+                message: 'Your debt grace period has expired. Contact the finance officer to discuss a repayment plan.'
+            };
+        }
+
+        if (waiting) {
+            if (waitlistInfo()?.offerPending) {
                 return {
-                    text: 'Top Up Balance',
-                    action: () => navigate('/profile/balance'),
-                    class: 'warning',
-                    message: `You need to top up your balance to join this event. Joining would put you below your debt limit of £${limit.toFixed(2)}.`
+                    text: 'Offer Sent',
+                    disabled: true,
+                    class: 'secondary outline',
+                    message: 'A place is being held for you. Accept it from the offer link or leave the waitlist.'
                 };
             }
+            return {
+                text: 'On Waitlist',
+                action: handleLeaveWaitlist,
+                class: 'secondary outline',
+                message: 'You are currently on the waitlist for this event.'
+            };
         }
 
         if (status === 'full') {
-            if (waiting) {
-                return {
-                    text: 'On Waitlist',
-                    action: handleLeaveWaitlist,
-                    class: 'secondary outline',
-                    message: 'You are currently on the waitlist for this event.'
-                };
-            }
             return {
                 text: 'Join Waitlist',
                 action: handleJoinWaitlist,
@@ -227,7 +263,9 @@ export default function EventDetailPage() {
             text: 'Join Event',
             action: handleAttend,
             class: 'primary',
-            message: refundPassed ? 'The refund deadline for this event has passed. If you join and then leave, you may not be refunded.' : null
+            message: debtStatus()?.overLimit
+                ? `Your balance is below the club debt limit. You have ${debtStatus()?.daysRemaining ?? 0} day(s) to agree a repayment plan.`
+                : refundPassed ? 'The refund deadline for this event has passed. If you join and then leave, you may not be refunded.' : null
         };
     });
 
@@ -238,11 +276,25 @@ export default function EventDetailPage() {
         }
         try {
             await apiRequest('POST', `/api/event/${eventId()}/attend`, {});
+            const upfrontCost = Number(eventData()?.upfront_cost || 0);
+            if (upfrontCost > 0) {
+                notifyAccountBalanceChanged();
+                saveImportantIssue(Number(userStatus()?.id), {
+                    id: `event-charge:${userStatus()?.id}:${eventId()}:${Date.now()}`,
+                    tone: 'info',
+                    title: 'Event payment charged',
+                    message: `£${upfrontCost.toFixed(2)} was charged for ${eventData()?.title}.`,
+                    actions: [
+                        { label: 'View event', path: `/event/${eventId()}` },
+                        { label: 'View balance', path: '/profile/balance' }
+                    ]
+                });
+            }
             notify('Success', 'Joined event!', 'success');
             refetchAttendees();
             refetchEvent();
-            refetchUserKit();
             refetchCoachCount();
+            refetchDebtStatus();
         } catch (e: any) {
             notify('Error', e.message, 'error');
         }
@@ -250,11 +302,31 @@ export default function EventDetailPage() {
 
     const handleLeave = async () => {
         try {
-            await apiRequest('POST', `/api/event/${eventId()}/leave`, {});
+            const leaveResult = await apiRequest('POST', `/api/event/${eventId()}/leave`, {});
+            const upfrontCost = Number(eventData()?.upfront_cost || 0);
+            const refundCutoff = eventData()?.upfront_refund_cutoff
+                ? new Date(eventData()?.upfront_refund_cutoff)
+                : null;
+            const refundPassed = !!refundCutoff && new Date() > refundCutoff;
+            if (upfrontCost > 0 && (leaveResult.refundReleased || refundPassed)) {
+                notifyAccountBalanceChanged();
+                const wasRefunded = leaveResult.refundReleased === true;
+                saveImportantIssue(Number(userStatus()?.id), {
+                    id: `event-payment-release:${userStatus()?.id}:${eventId()}:${Date.now()}`,
+                    tone: wasRefunded ? 'success' : 'warning',
+                    title: wasRefunded ? 'Event payment released' : 'Event payment was not refunded',
+                    message: wasRefunded
+                        ? `£${upfrontCost.toFixed(2)} for ${eventData()?.title} was returned to your balance.`
+                        : `You left ${eventData()?.title} after the refund deadline, so its £${upfrontCost.toFixed(2)} charge remains.`,
+                    actions: [
+                        { label: 'View balance', path: '/profile/balance' },
+                        { label: 'View event', path: `/event/${eventId()}` }
+                    ]
+                });
+            }
             notify('Success', 'Left event', 'success');
             refetchAttendees();
             refetchEvent();
-            refetchUserKit();
             refetchCoachCount();
         } catch (e: any) {
             notify('Error', e.message, 'error');
@@ -283,41 +355,6 @@ export default function EventDetailPage() {
         }
     };
 
-    const openVariantModal = (item: KitItem) => {
-        setActiveKitItem(item);
-        setIsKitModalOpen(true);
-    };
-
-    const handleSelectVariant = async (variantId: number | null) => {
-        const item = activeKitItem();
-        if (!item) return;
-
-        // Update locally first for snappiness if possible, but let's just use the API
-        const currentRequests = userKitRequests() || [];
-        const existing = currentRequests.find(r => r.kit_item_id === item.id);
-
-        let newSelections;
-        if (variantId === -1) {
-            // Deselect item
-            newSelections = currentRequests.filter(r => r.kit_item_id !== item.id)
-                .map(r => ({ kit_item_id: r.kit_item_id, kit_variant_id: r.kit_variant_id }));
-        } else {
-            const newSelection = { kit_item_id: item.id, kit_variant_id: variantId };
-            if (existing) {
-                newSelections = currentRequests.map(r => r.kit_item_id === item.id ? newSelection : { kit_item_id: r.kit_item_id, kit_variant_id: r.kit_variant_id });
-            } else {
-                newSelections = [...currentRequests.map(r => ({ kit_item_id: r.kit_item_id, kit_variant_id: r.kit_variant_id })), newSelection];
-            }
-        }
-
-        try {
-            await apiRequest('POST', '/api/kit/event-request', { event_id: eventId(), selections: newSelections });
-            notify('Success', 'Kit preference updated', 'success');
-            setIsKitModalOpen(false);
-            refetchUserKit();
-        } catch (e: any) { notify('Error', e.message, 'error'); }
-    };
-
     const handleBackdropClick = (e: MouseEvent) => {
         if (e.target === e.currentTarget) {
             navigate(-1);
@@ -344,6 +381,67 @@ export default function EventDetailPage() {
                                     </div>
                                 </div>
                                 <div class="event-modal-body">
+                                    <Show when={event().enable_waitlist &&
+                                        !isAttending() &&
+                                        !searchParams.waitlistToken &&
+                                        !waitlistInfo()?.offerPending &&
+                                        !waitlistInfo()?.offerExpired &&
+                                        (eventStatus() === 'full' || (isOnWaitlist() && Number(waitlistInfo()?.count || 0) > 0))}>
+                                        <div class="event-top-banner waitlist-open-banner">
+                                            <div>
+                                                <strong>
+                                                    {isOnWaitlist()
+                                                        ? `You are on the waitlist${waitlistInfo()?.position ? ` · position ${waitlistInfo()?.position}` : ''}`
+                                                        : 'This event is full — join the waitlist'}
+                                                </strong>
+                                                <p>
+                                                    {isOnWaitlist()
+                                                        ? 'If a place opens, invitations are sent in queue order. You will have a limited time to accept; if you miss it, you stay on the waitlist while the next person is invited.'
+                                                        : 'Join the waitlist below to be notified if a place opens. Offers have a time limit, then move to the next person without removing you from the queue.'}
+                                                </p>
+                                            </div>
+                                            <Show when={!isOnWaitlist() && !isAttending()}>
+                                                <button class="warning" onClick={() => userStatus() ? handleJoinWaitlist() : navigate('/login')}>Join waitlist</button>
+                                            </Show>
+                                        </div>
+                                    </Show>
+
+                                    <Show when={searchParams.waitlistToken || waitlistInfo()?.offerPending || waitlistInfo()?.offerExpired}>
+                                        <div class="event-top-banner waitlist-offer-banner" classList={{ expired: !!waitlistInfo()?.offerExpired }}>
+                                            <Show when={waitlistInfo()?.offerExpired} fallback={
+                                                <>
+                                                    <div>
+                                                        <strong>
+                                                            {waitlistInfo()?.offerPending
+                                                                ? 'A place has been offered to you'
+                                                                : 'Your waitlist offer link'}
+                                                        </strong>
+                                                        <p>
+                                                            {waitlistInfo()?.offerExpiresAt
+                                                                ? `Accept by ${new Date(waitlistInfo()?.offerExpiresAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}. If it expires, you remain on the waitlist and the next person is invited.`
+                                                                : 'You can accept this offer here or from your email before its deadline. If it expires, you remain on the waitlist and the next person is invited.'}
+                                                        </p>
+                                                        <p class="small-text">You will only be charged the upfront event cost after accepting.</p>
+                                                    </div>
+                                                    <Show when={searchParams.waitlistToken || waitlistInfo()?.offerPending}>
+                                                        <Show when={userStatus()} fallback={
+                                                            <a class="button primary" href="/login" onClick={event => { event.preventDefault(); signInToAcceptOffer(); }}>Sign in to accept</a>
+                                                        }>
+                                                            <button class="primary" onClick={acceptWaitlistOffer} disabled={isAcceptingOffer() || !waitlistInfo()?.offerPending}>
+                                                                {isAcceptingOffer() ? 'Accepting…' : 'Accept place'}
+                                                            </button>
+                                                        </Show>
+                                                    </Show>
+                                                </>
+                                            }>
+                                                <div>
+                                                    <strong>Your previous offer is no longer active, but you are still on the waitlist</strong>
+                                                    <p>The next person can be invited while you remain in queue, and you may be offered a place again if another one opens.</p>
+                                                </div>
+                                            </Show>
+                                        </div>
+                                    </Show>
+
                                     <div class="event-info-boxes">
                                         <div class="info-box">
                                             <span class="box-title"><FaSolidCalendarDays /> DATE</span>
@@ -365,9 +463,21 @@ export default function EventDetailPage() {
                                         </div>
                                         <div class="info-box">
                                             <span class="box-title"><FaSolidUsers /> CAPACITY</span>
-                                            <span class="box-value">{event().attendee_count || 0}/{event().max_attendees || '∞'}</span>
+                                            <span class="box-value">{event().max_attendees == 0? '∞': `${event().attendee_count || 0}/${event().max_attendees}`}</span>
                                         </div>
                                     </div>
+
+                                    <Show when={event().costs_released && isAttending()}>
+                                        <div class="liquid-container p-3 mt-3 flex-between align-center">
+                                            <div>
+                                                <strong>Event finances are ready</strong>
+                                                <p class="small-text text-muted m-0">View your charges and any reimbursements for this event.</p>
+                                            </div>
+                                            <button class="small-btn primary" onClick={() => navigate(`/settlement/${event().id}`)}>
+                                                <FaSolidPoundSign /> View breakdown
+                                            </button>
+                                        </div>
+                                    </Show>
 
                                     <div class="liquid-container event-details-content">
                                         <div class="description-section">
@@ -384,7 +494,15 @@ export default function EventDetailPage() {
                                                     {(a) => (
                                                         <div class="attendee-row">
                                                             <Avatar user={a} classes="mini" />
-                                                            <span class="attendee-name">{a.first_name} {a.last_name}</span>
+                                                            <div class="attendee-info">
+                                                                <span class="attendee-name">{a.first_name} {a.last_name}</span>
+                                                                <Show when={a.is_instructor}>
+                                                                    <span class="badge success">Coach</span>
+                                                                </Show>
+                                                                <Show when={canManage() && a.has_dietary_info && a.dietary_info_details}>
+                                                                    <span class="attendee-dietary-info">Dietary: {a.dietary_info_details}</span>
+                                                                </Show>
+                                                            </div>
                                                         </div>
                                                     )}
                                                 </For>
@@ -402,6 +520,24 @@ export default function EventDetailPage() {
 
 
                                     <div class="event-actions-container">
+                                        <Show when={event().enable_waitlist && Number(waitlistInfo()?.count || 0) > 0}>
+                                            <div class="action-notice waitlist-count-notice">
+                                                <FaSolidUsers />
+                                                <p>{waitlistInfo()?.count} {Number(waitlistInfo()?.count) === 1 ? 'person is' : 'people are'} on the waitlist.</p>
+                                                <Show when={isOnWaitlist() && waitlistInfo()?.position}>
+                                                    <p>You are #{waitlistInfo()?.position} in the queue.</p>
+                                                </Show>
+                                            </div>
+                                        </Show>
+                                        <Show when={debtStatus()?.restricted && !(allowFreeSignupsInDebt() && Number(event().upfront_cost) === 0)}>
+                                            <div class="liquid-container debt-restriction-notice">
+                                                <strong>Banned from joining events</strong>
+                                                <p>Your debt grace period has expired. Contact the finance officer to discuss a manageable repayment timeline.</p>
+                                                <button class="small-btn primary" disabled={isLoadingDebtContact()} onClick={openDebtContact}>
+                                                    {isLoadingDebtContact() ? 'Loading contact…' : 'Discuss a repayment plan'}
+                                                </button>
+                                            </div>
+                                        </Show>
                                         <Show when={joinButtonInfo().message}>
                                             <div class="action-notice">
                                                 <FaSolidCircleInfo />
@@ -425,12 +561,6 @@ export default function EventDetailPage() {
                                                 </button>
                                             </Show>
 
-                                            <Show when={isAttending() && event().is_offsite && eventStatus() === 'open'}>
-                                                <button class="secondary outline" onClick={() => setIsKitModalOpen(true)}>
-                                                    <MdFillKayaking /> Request Kit
-                                                </button>
-                                            </Show>
-
                                             <Show when={canManage()}>
                                                 <button class="secondary" onClick={() => navigate(`/admin/event/${event().id}`)}>
                                                     <FaSolidGear /> Edit
@@ -443,78 +573,27 @@ export default function EventDetailPage() {
                         )}
                     </Show>
 
-                    <Modal isOpen={isKitModalOpen()} onClose={() => { setIsKitModalOpen(false); setActiveKitItem(null); }} title="Request Kit">
-                        <Show when={!activeKitItem()} fallback={
-                            <div class="variant-selection">
-                                <button class="small-btn secondary" onClick={() => setActiveKitItem(null)}>
-                                    <FaSolidChevronLeft /> Back to Items
-                                </button>
-                                <p>Select a size or variant for {activeKitItem()?.name}:</p>
-                                <div class="item-list">
-                                    <For each={activeKitItem()?.variants || []}>
-                                        {(variant) => (
-                                            <button
-                                                class="list-item clickable"
-                                                onClick={() => handleSelectVariant(variant.id)}
-                                            >
-                                                <div class="item-details">
-                                                    <span class="item-title">{variant.name}</span>
-                                                </div>
-                                            </button>
-                                        )}
-                                    </For>
-                                    <button
-                                        class="list-item clickable"
-                                        onClick={() => handleSelectVariant(null)}
-                                    >
-                                        <div class="item-details">
-                                            <span class="item-title">Don't Know / Not Sure</span>
-                                            <span class="item-subtitle">We'll help you pick at the event</span>
-                                        </div>
-                                    </button>
-
-                                    <Show when={userKitRequests()?.some(r => r.kit_item_id === activeKitItem()?.id)}>
-                                        <button
-                                            class="list-item clickable danger-hover"
-                                            onClick={() => handleSelectVariant(-1)}
-                                            style="margin-top: 1rem; border-color: var(--error-color);"
-                                        >
-                                            <div class="item-details">
-                                                <span class="item-title" style="color: var(--error-color);">Remove Request</span>
-                                            </div>
-                                        </button>
-                                    </Show>
-                                </div>
-                            </div>
-                        }>
-                            <div class="kit-items-list item-list">
-                                <For each={kitItems() || []}>
-                                    {(item) => {
-                                        const request = createMemo(() => userKitRequests()?.find(r => r.kit_item_id === item.id));
-                                        const isSelected = () => !!request();
-                                        const variantName = () => {
-                                            const r = request();
-                                            if (!r) return '';
-                                            if (r.kit_variant_id === null) return ' (Not Sure)';
-                                            const v = item.variants.find((v: KitVariant) => v.id === r.kit_variant_id);
-                                            return v ? ` (${v.name})` : ' (Not Sure)';
-                                        };
-
-                                        return (
-                                            <button class="list-item clickable" onClick={() => setActiveKitItem(item)}>
-                                                <div class="item-details">
-                                                    <span class="item-title">{item.name}{variantName()}</span>
-                                                    <span class="item-subtitle">{isSelected() ? 'Selected' : 'Not Selected'}</span>
-                                                </div>
-                                            </button>
-                                        );
-                                    }}
-                                </For>
-                            </div>
-                        </Show>
-                    </Modal>
                 </div>
             </div>
+            <Modal isOpen={isDebtContactOpen()} onClose={() => setIsDebtContactOpen(false)} title="Contact the finance officer">
+                <Show when={debtContact()}>
+                    <div class="modern-form">
+                        <p>Message {debtContact()!.first_name} {debtContact()!.last_name} ({debtContact()!.role_name}) to agree a realistic timeline for repaying your balance.</p>
+                        <label>Edit your message
+                            <textarea rows={5} value={debtContactMessage()} onInput={event => setDebtContactMessage(event.currentTarget.value)} />
+                        </label>
+                        <Show when={whatsappUrl()} fallback={
+                            <a class="button primary full-width" href={`mailto:${debtContact()!.email}?subject=${encodeURIComponent('Debt repayment plan')}&body=${encodeURIComponent(debtContactMessage())}`}>
+                                Email {debtContact()!.first_name}
+                            </a>
+                        }>
+                            <a class="button primary full-width" href={whatsappUrl()!} target="_blank" rel="noopener noreferrer">
+                                Open WhatsApp
+                            </a>
+                        </Show>
+                    </div>
+                </Show>
+            </Modal>
         </Portal>
     );
 }

@@ -26,12 +26,16 @@ export default class ExecAPI {
          */
         this.app.get<{ Querystring: { admin?: string } }>('/api/exec', async (request, reply) => {
             const user = (request as any).user;
-            const includeHidden = request.query.admin === 'true' && 
-                                  user && 
+            const debugPreviewUserId = Number.isInteger((request as any).debugPreview?.userId)
+                ? (request as any).debugPreview.userId
+                : undefined;
+            const includeHidden = debugPreviewUserId === undefined &&
+                                  request.query.admin === 'true' &&
+                                  user &&
                                   await Permissions.hasPermission(this.db, user.id, 'user.manage');
             
-            const currentRes = await ExecDB.getCurrentExec(this.db, includeHidden);
-            const pastRes = await ExecDB.getPastExec(this.db);
+            const currentRes = await ExecDB.getCurrentExec(this.db, includeHidden, debugPreviewUserId);
+            const pastRes = await ExecDB.getPastExec(this.db, debugPreviewUserId);
 
             if (currentRes.isError()) return currentRes.getResponse(reply);
             if (pastRes.isError()) return pastRes.getResponse(reply);

@@ -136,13 +136,13 @@ function toSqlDate(val: any): string | null {
 export async function migrateLegacyDatabase(
     oldDb: DatabaseWrapper,
     newDb: DatabaseWrapper,
-    decryptHealthField: (val: string | null) => string | null = (v) => v
+    decryptHealthField: (val: string | null) => string | null = (v) => v,
+    seedUpcomingWeek: boolean = true
 ) {
     Logger.info('Starting migration from legacy CanoeWebsite database...');
 
     const userLogonToId = new Map<string, number>();
     const oldEventToNewId = new Map<number, number>();
-    const oldTransportToCarId = new Map<number, number>();
     const usedEmails = new Set<string>();
 
     // Preload existing emails in newDb to prevent UNIQUE collisions
@@ -192,7 +192,7 @@ export async function migrateLegacyDatabase(
         const keepHealth = health?.keep ? 1 : 0;
         const createdAt = toSqlDateTime(u.user_last_access, new Date());
 
-        const hashedPassword = email === 'zak.rosin@durham.ac.uk' ? testPasswordHash : null;
+        const hashedPassword = email === 'zak.rosin@durham.ac.uk' ? null : null;
 
         const res = await newDb.run(
             `INSERT INTO users (
@@ -236,6 +236,13 @@ export async function migrateLegacyDatabase(
             `INSERT IGNORE INTO user_emails (user_id, email, is_verified, is_primary, created_at)
              VALUES (?, ?, 1, 1, ?)`,
             [res.lastID, email, createdAt]
+        );
+
+        await newDb.run(
+            `INSERT IGNORE INTO user_notification_settings (
+                user_id, email_payments, email_events, email_news, email_event_reminders
+             ) VALUES (?, 0, 0, 0, 0)`,
+            [res.lastID]
         );
 
         userLogonToId.set(logon, res.lastID);
@@ -421,8 +428,8 @@ export async function migrateLegacyDatabase(
         const res = await newDb.run(
             `INSERT INTO events (
                 title, description, location, start, end, difficulty_level,
-                max_attendees, signup_required, is_offsite, created_at, updated_at, enable_waitlist, allow_kit_requests
-            ) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, 1, 0)`,
+                max_attendees, signup_required, is_offsite, created_at, updated_at, enable_waitlist
+            ) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, 1)`,
             [
                 ev.name,
                 descParts.join('\n\n') || null,
@@ -461,22 +468,9 @@ export async function migrateLegacyDatabase(
     }
     await newDb.exec('COMMIT');
 
-    // 5. Migrate Transport -> Cars
-    const oldTransports = await oldDb.all('SELECT * FROM transport');
-    for (const t of oldTransports) {
-        const userId = userLogonToId.get(t.user_logon);
-        if (!userId) continue;
-        const res = await newDb.run(
-            'INSERT INTO cars (user_id, name, seats, boats, is_global) VALUES (?, ?, ?, ?, 0)',
-            [userId, t.registration || `Car #${t.id}`, t.passengers ?? 4, t.boats ?? 0]
-        );
-        oldTransportToCarId.set(t.id, res.lastID);
-    }
-
-    // 6. Migrate Signups -> Event Attendees & Drivers
+    // 5. Migrate Signups -> Event Attendees
     const oldSignups = await oldDb.all('SELECT * FROM signup ORDER BY id ASC');
     const activeAttendanceSet = new Set<string>();
-    const eventTripMap = new Map<number, number>();
 
     await newDb.exec('START TRANSACTION');
     for (const s of oldSignups) {
@@ -497,19 +491,6 @@ export async function migrateLegacyDatabase(
             [eventId, userId, isAttending, toSqlDateTime(s.entered, new Date()), toSqlDateTime(s.withdrew)]
         );
 
-        if (s.driver && oldTransportToCarId.has(s.driver)) {
-            let tripId = eventTripMap.get(eventId);
-            if (!tripId) {
-                const tripRes = await newDb.run('INSERT INTO trips (event_id, name) VALUES (?, ?)', [eventId, 'Trip']);
-                tripId = tripRes.lastID;
-                eventTripMap.set(eventId, tripId);
-            }
-            await newDb.run(
-                `INSERT INTO event_drivers (trip_id, user_id, car_id, status)
-                 VALUES (?, ?, ?, 'accepted')`,
-                [tripId, userId, oldTransportToCarId.get(s.driver)]
-            );
-        }
     }
     await newDb.exec('COMMIT');
 
@@ -565,14 +546,14 @@ export async function migrateLegacyDatabase(
             await newDb.run(
                 `INSERT INTO transactions (user_id, amount, description, status, created_at)
                  VALUES (?, ?, ?, 'completed', ?)`,
-                [userId, -Math.abs(Number(tx.charge)), `${label} (Charge)`, createdAt]
+                [userId, -Math.abs(Number(tx.charge)) / 100, `${label} (Charge)`, createdAt]
             );
         }
         if (Number(tx.contribution) !== 0) {
             await newDb.run(
                 `INSERT INTO transactions (user_id, amount, description, status, created_at)
                  VALUES (?, ?, ?, 'completed', ?)`,
-                [userId, Math.abs(Number(tx.contribution)), `${label} (Payment)`, createdAt]
+                [userId, Math.abs(Number(tx.contribution)) / 100, `${label} (Payment)`, createdAt]
             );
         }
     }
@@ -610,6 +591,7 @@ export async function migrateLegacyDatabase(
     // 11. Download & Import Default Homepage Slides
     const SlidesDB = (await import('../../slidesDB.js')).default;
     const slideBaseUrl = 'https://durhamunicanoe.co.uk/slides';
+    const seededSlideFileIds: number[] = [];
 
     for (let i = 1; i <= 6; i++) {
         const slideFilename = `slide-0${i}.jpg`;
@@ -649,10 +631,533 @@ export async function migrateLegacyDatabase(
                 fileId = fileRes.lastID;
             }
 
+            seededSlideFileIds.push(fileId);
             await SlidesDB.addSlide(newDb, fileId);
         } catch (err) {
             Logger.warn(`[Migration] Error downloading/importing ${slideUrl}:`, err);
         }
+    }
+
+    // 12. Optional: Seed Live Upcoming Week Events & Random Signups (matching development.ts)
+    if (seedUpcomingWeek) {
+        Logger.info('[Migration] Seeding upcoming week events and random live signups...');
+
+        // Ensure 'ergs' tag exists (development.ts uses 'ergs' while legacy rules used 'fitness')
+        const ergsTagRow = await newDb.get("SELECT id FROM tags WHERE name = 'ergs'");
+        if (ergsTagRow) {
+            tagIds.set('ergs', ergsTagRow.id);
+        } else {
+            const ergsRes = await newDb.run(
+                'INSERT INTO tags (name, color, priority, join_policy) VALUES (?, ?, ?, ?)',
+                ['ergs', '#f58231', 5, 'open']
+            );
+            tagIds.set('ergs', ergsRes.lastID);
+        }
+
+        const now = new Date();
+        const endDate = new Date(now);
+        endDate.setDate(now.getDate() + 7);
+
+        const tomorrow = new Date(now);
+        tomorrow.setDate(now.getDate() + 1);
+
+        const refundTestDate = new Date(now);
+        refundTestDate.setDate(now.getDate() + 2);
+
+        const specialDate = new Date(now);
+        specialDate.setDate(now.getDate() + 3);
+
+        const topicalNames = ['Pub Night', 'Board Games', 'Quiz Night', 'Karaoke', 'Bar Crawl'];
+        const ergTypes = ['polo', 'white water', 'slalom'];
+
+        const formatDate = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
+        const setTime = (date: Date, h: number, m: number) => {
+            const d = new Date(date);
+            d.setHours(h, m, 0, 0);
+            return formatDate(d);
+        };
+
+        const createSeededEvent = async (data: any) => {
+            const res = await newDb.run(
+                `INSERT INTO events (title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, upfront_refund_cutoff, image_id, is_canceled, enable_waitlist)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [
+                    data.title,
+                    data.description,
+                    data.location,
+                    data.start,
+                    data.end,
+                    data.difficulty_level || 1,
+                    data.max_attendees !== undefined ? data.max_attendees : 20,
+                    data.upfront_cost,
+                    data.upfront_refund_cutoff || null,
+                    data.image_id || null,
+                    data.is_canceled ? 1 : 0,
+                    data.enable_waitlist !== undefined ? (data.enable_waitlist ? 1 : 0) : 1
+                ]
+            );
+            if (data.tags) {
+                for (const tagId of data.tags) {
+                    if (tagId) {
+                        await newDb.run('INSERT IGNORE INTO event_tags (event_id, tag_id) VALUES (?, ?)', [res.lastID, tagId]);
+                    }
+                }
+            }
+            return res.lastID;
+        };
+
+        const joinSeededEvent = async (eventId: number, userId: number, upfrontCost: number, title: string) => {
+            let transactionId: number | null = null;
+            if (upfrontCost > 0) {
+                const txRes = await newDb.run(
+                    'INSERT INTO transactions (user_id, amount, description, created_at, event_id) VALUES (?, ?, ?, ?, ?)',
+                    [userId, -upfrontCost, `Joined Event: ${title}`, formatDate(new Date()), eventId]
+                );
+                transactionId = txRes.lastID;
+            }
+            await newDb.run(
+                'INSERT IGNORE INTO event_attendees (event_id, user_id, is_attending, payment_transaction_id) VALUES (?, ?, 1, ?)',
+                [eventId, userId, transactionId]
+            );
+        };
+
+        const allUsers = await newDb.all('SELECT id FROM users');
+        const instructors = await newDb.all('SELECT id FROM users WHERE is_instructor = 1');
+
+        let currentDate = new Date(now);
+        await newDb.exec('START TRANSACTION');
+
+        while (currentDate <= endDate) {
+            const day = currentDate.getDay();
+            const imageId = seededSlideFileIds.length > 0
+                ? seededSlideFileIds[Math.floor(Math.random() * seededSlideFileIds.length)]
+                : null;
+
+            const isToday = currentDate.getDate() === now.getDate() &&
+                currentDate.getMonth() === now.getMonth() &&
+                currentDate.getFullYear() === now.getFullYear();
+
+            const isTomorrow = currentDate.getDate() === tomorrow.getDate() &&
+                currentDate.getMonth() === tomorrow.getMonth() &&
+                currentDate.getFullYear() === tomorrow.getFullYear();
+
+            const isRefundTestDay = currentDate.getDate() === refundTestDate.getDate() &&
+                currentDate.getMonth() === refundTestDate.getMonth() &&
+                currentDate.getFullYear() === refundTestDate.getFullYear();
+
+            const isSpecialDay = currentDate.getDate() === specialDate.getDate() &&
+                currentDate.getMonth() === specialDate.getMonth() &&
+                currentDate.getFullYear() === specialDate.getFullYear();
+
+            if (isToday) {
+                const event1Start = new Date(now);
+                event1Start.setHours(now.getHours() - 1);
+                const event1End = new Date(now);
+                event1End.setMinutes(now.getMinutes() + 30);
+
+                const event2Start = new Date(now);
+                event2Start.setHours(now.getHours() + 1);
+                const event2End = new Date(now);
+                event2End.setHours(now.getHours() + 2);
+
+                const ev1Id = await createSeededEvent({
+                    title: 'Ongoing Event',
+                    description: 'This event started an hour ago and ends in 30 minutes. It features shared expenses.',
+                    location: 'Tees Barrage',
+                    start: formatDate(event1Start),
+                    end: formatDate(event1End),
+                    upfront_cost: 5.00,
+                    tags: [tagIds.get('white water')],
+                    image_id: imageId
+                });
+                await newDb.run('UPDATE events SET is_offsite = 1 WHERE id = ?', [ev1Id]);
+
+                const ev2Id = await createSeededEvent({
+                    title: 'Upcoming Event',
+                    description: 'This event starts in an hour and lasts for an hour.',
+                    location: 'Wear Weir',
+                    start: formatDate(event2Start),
+                    end: formatDate(event2End),
+                    upfront_cost: 10.00,
+                    tags: [tagIds.get('polo')],
+                    image_id: imageId
+                });
+                await newDb.run('UPDATE events SET is_offsite = 1 WHERE id = ?', [ev2Id]);
+
+                const primaryUser = (await newDb.get("SELECT id FROM users WHERE email = 'zak.rosin@durham.ac.uk'"))
+                    || (await newDb.get("SELECT id FROM users WHERE email = 'admin@durham.ac.uk'"))
+                    || allUsers[0];
+
+                if (primaryUser && allUsers.length >= 7) {
+                    const otherUsers = allUsers.filter(u => u.id !== primaryUser.id).slice(0, 10).map(u => u.id);
+                    const attendees = [primaryUser.id, ...otherUsers];
+                    for (const ev of [{ id: ev1Id, title: 'Ongoing Event', cost: 5.00 }, { id: ev2Id, title: 'Upcoming Event', cost: 10.00 }]) {
+                        for (const userId of attendees) {
+                            await joinSeededEvent(ev.id, userId, ev.cost, ev.title);
+                        }
+
+                        const foodExpense = await newDb.run(
+                            'INSERT INTO event_expenses (event_id, user_id, amount, description, receipt_file_id) VALUES (?, ?, ?, ?, ?)',
+                            [ev.id, primaryUser.id, 45.00, 'Post-paddle Pizza', seededSlideFileIds[0] ?? null]
+                        );
+                        await newDb.run('INSERT INTO expense_exclusions (expense_id, user_id) VALUES (?, ?)', [foodExpense.lastID, attendees[5]]);
+                        await newDb.run('INSERT INTO expense_exclusions (expense_id, user_id) VALUES (?, ?)', [foodExpense.lastID, attendees[6]]);
+                    }
+                }
+
+                currentDate.setDate(currentDate.getDate() + 1);
+                continue;
+            }
+
+            if (isTomorrow) {
+                const ev1 = await createSeededEvent({
+                    title: 'Pub Social',
+                    description: 'A social at the pub.',
+                    location: 'The Swan',
+                    start: setTime(currentDate, 19, 0),
+                    end: setTime(currentDate, 22, 0),
+                    upfront_cost: 0,
+                    tags: [tagIds.get('socials')],
+                    image_id: imageId
+                });
+                const ev2 = await createSeededEvent({
+                    title: 'Morning Ergs',
+                    description: 'Morning ergs session.',
+                    location: 'Boathouse Gym',
+                    start: setTime(currentDate, 7, 0),
+                    end: setTime(currentDate, 8, 30),
+                    upfront_cost: 0,
+                    tags: [tagIds.get('ergs')],
+                    image_id: imageId
+                });
+                const ev3 = await createSeededEvent({
+                    title: 'Chill Paddle',
+                    description: 'Chill paddle session.',
+                    location: 'Boathouse',
+                    start: setTime(currentDate, 12, 0),
+                    end: setTime(currentDate, 13, 30),
+                    upfront_cost: 0,
+                    tags: [tagIds.get('chill')],
+                    image_id: imageId
+                });
+
+                if (instructors.length > 0) {
+                    await joinSeededEvent(ev1, instructors[0].id, 0, 'Pub Social');
+                    await joinSeededEvent(ev2, instructors[0].id, 0, 'Morning Ergs');
+                    await joinSeededEvent(ev3, instructors[0].id, 0, 'Chill Paddle');
+                }
+
+                currentDate.setDate(currentDate.getDate() + 1);
+                continue;
+            }
+
+            if (isRefundTestDay) {
+                const ev1 = await createSeededEvent({
+                    title: 'Refund Test (No Deadline)',
+                    description: 'Event costing £5 with no refund deadline.',
+                    location: 'River Wear',
+                    start: setTime(currentDate, 14, 0),
+                    end: setTime(currentDate, 16, 0),
+                    upfront_cost: 5,
+                    upfront_refund_cutoff: null,
+                    image_id: imageId
+                });
+
+                const passedDeadline = new Date(now);
+                passedDeadline.setHours(now.getHours() - 1);
+
+                const ev2 = await createSeededEvent({
+                    title: 'Refund Test (Deadline Passed)',
+                    description: 'Event costing £6 with a deadline that has already passed.',
+                    location: 'River Wear',
+                    start: setTime(currentDate, 16, 0),
+                    end: setTime(currentDate, 18, 0),
+                    upfront_cost: 6,
+                    upfront_refund_cutoff: formatDate(passedDeadline),
+                    image_id: imageId
+                });
+
+                if (instructors.length > 0) {
+                    await joinSeededEvent(ev1, instructors[0].id, 5, 'Refund Test (No Deadline)');
+                    await joinSeededEvent(ev2, instructors[0].id, 6, 'Refund Test (Deadline Passed)');
+                }
+
+                currentDate.setDate(currentDate.getDate() + 1);
+                continue;
+            }
+
+            if (isSpecialDay) {
+                const ev1 = await createSeededEvent({
+                    title: 'Elite Slalom Training',
+                    description: 'Advanced training for the team.',
+                    location: 'Tees Barrage',
+                    start: setTime(currentDate, 10, 0),
+                    end: setTime(currentDate, 13, 0),
+                    difficulty_level: 3,
+                    max_attendees: 10,
+                    upfront_cost: 0,
+                    tags: [tagIds.get('slalom-team')],
+                    image_id: imageId
+                });
+
+                const ev2 = await createSeededEvent({
+                    title: 'Canceled Social',
+                    description: 'This event has been canceled.',
+                    location: 'The Pub',
+                    start: setTime(currentDate, 18, 0),
+                    end: setTime(currentDate, 20, 0),
+                    difficulty_level: 1,
+                    max_attendees: 20,
+                    upfront_cost: 0,
+                    tags: [tagIds.get('socials')],
+                    image_id: imageId,
+                    is_canceled: true
+                });
+
+                const waitlistEventId = await createSeededEvent({
+                    title: 'Popular Workshop (Waitlist)',
+                    description: 'This event is full, join the waitlist!',
+                    location: 'Classroom',
+                    start: setTime(currentDate, 14, 0),
+                    end: setTime(currentDate, 15, 0),
+                    difficulty_level: 1,
+                    max_attendees: 5,
+                    upfront_cost: 5,
+                    image_id: imageId
+                });
+                for (let k = 0; k < Math.min(5, allUsers.length); k++) {
+                    await joinSeededEvent(waitlistEventId, allUsers[k].id, 5, 'Popular Workshop (Waitlist)');
+                }
+                for (let k = 5; k < Math.min(8, allUsers.length); k++) {
+                    await newDb.run('INSERT INTO event_waiting_list (event_id, user_id) VALUES (?, ?)', [waitlistEventId, allUsers[k].id]);
+                }
+
+                const noWaitlistEventId = await createSeededEvent({
+                    title: 'Exclusive Session (No Waitlist)',
+                    description: 'Full and no waitlist available.',
+                    location: 'Private Room',
+                    start: setTime(currentDate, 16, 0),
+                    end: setTime(currentDate, 17, 0),
+                    difficulty_level: 2,
+                    max_attendees: 5,
+                    upfront_cost: 10,
+                    image_id: imageId,
+                    enable_waitlist: false
+                });
+                for (let k = 0; k < 5 && k + 10 < allUsers.length; k++) {
+                    await joinSeededEvent(noWaitlistEventId, allUsers[k + 10].id, 10, 'Exclusive Session (No Waitlist)');
+                }
+
+                await createSeededEvent({
+                    title: 'No Coach Attending',
+                    description: 'An event with nobody attending.',
+                    location: 'River Wear',
+                    start: setTime(currentDate, 8, 0),
+                    end: setTime(currentDate, 9, 0),
+                    difficulty_level: 1,
+                    max_attendees: 10,
+                    upfront_cost: 0,
+                    image_id: imageId
+                });
+
+                if (instructors.length > 0) {
+                    await joinSeededEvent(ev1, instructors[0].id, 0, 'Elite Slalom Training');
+                    await joinSeededEvent(ev2, instructors[0].id, 0, 'Canceled Social');
+                    await joinSeededEvent(waitlistEventId, instructors[0].id, 5, 'Popular Workshop (Waitlist)');
+                    await joinSeededEvent(noWaitlistEventId, instructors[0].id, 10, 'Exclusive Session (No Waitlist)');
+                }
+
+                currentDate.setDate(currentDate.getDate() + 1);
+                continue;
+            }
+
+            // Remaining days in the upcoming week: regular schedule + random live signups
+            const seedEventAttendanceAndTrips = async (seededEventId: number, title: string, cost: number, eventMaxAttendees: number) => {
+                const isOffsite = [4, 6].includes(day) || Math.random() > 0.8;
+                if (isOffsite) await newDb.run('UPDATE events SET is_offsite = 1 WHERE id = ?', [seededEventId]);
+
+                let numAttendees = 0;
+                const isPopular = Math.random() > 0.8;
+
+                if (eventMaxAttendees === 0) {
+                    numAttendees = Math.floor(Math.random() * 15) + (isPopular ? 20 : 0);
+                } else if (eventMaxAttendees === 5) {
+                    numAttendees = isPopular ? 5 + Math.floor(Math.random() * 3) : Math.floor(Math.random() * 4);
+                } else {
+                    numAttendees = isPopular ? 20 + Math.floor(Math.random() * 5) : Math.floor(Math.random() * 10);
+                }
+
+                const shuffledUsers = [...allUsers].sort(() => 0.5 - Math.random());
+
+                if (instructors.length > 0 && Math.random() > 0.2) {
+                    await joinSeededEvent(seededEventId, instructors[0].id, cost, title);
+                }
+
+                let currentCount = 1;
+                const attendeeIds: number[] = [];
+                for (const user of shuffledUsers) {
+                    if (user.id === (instructors[0] ? instructors[0].id : -1)) continue;
+
+                    if (eventMaxAttendees === 0 || currentCount < eventMaxAttendees) {
+                        if (currentCount < numAttendees) {
+                            await joinSeededEvent(seededEventId, user.id, cost, title);
+                            attendeeIds.push(user.id);
+                            currentCount++;
+                        }
+                    } else if (currentCount < numAttendees) {
+                        await newDb.run('INSERT INTO event_waiting_list (event_id, user_id) VALUES (?, ?)', [seededEventId, user.id]);
+                        currentCount++;
+                    }
+                }
+
+                if (isOffsite && attendeeIds.length > 0) {
+                    const expensePayerId = attendeeIds[Math.floor(Math.random() * attendeeIds.length)];
+                    await newDb.run(
+                        'INSERT INTO event_expenses (event_id, user_id, amount, description) VALUES (?, ?, ?, ?)',
+                        [seededEventId, expensePayerId, (Math.random() * 20 + 5).toFixed(2), 'Misc Group Expense']
+                    );
+                }
+            };
+
+            const plannedEvents: { title: string; cost: number; maxAttendees: number; eventId: number }[] = [];
+
+            if (day === 2) {
+                const tuesdayErgType = ergTypes[Math.floor(Math.random() * ergTypes.length)];
+                const tuesdayErgsTitle = `${tuesdayErgType.toUpperCase()} Ergs`;
+                const tuesdayErgsId = await createSeededEvent({
+                    title: tuesdayErgsTitle,
+                    description: 'Morning ergs session.',
+                    location: 'Boathouse Gym',
+                    start: setTime(currentDate, 7, 0),
+                    end: setTime(currentDate, 8, 0),
+                    upfront_cost: 0,
+                    max_attendees: 5,
+                    tags: [tagIds.get('ergs'), tagIds.get(tuesdayErgType)],
+                    image_id: imageId
+                });
+                plannedEvents.push({ title: tuesdayErgsTitle, cost: 0, maxAttendees: 5, eventId: tuesdayErgsId });
+
+                const poloTheoryId = await createSeededEvent({
+                    title: 'Polo Theory',
+                    description: 'Tactics, positioning, and game review.',
+                    location: 'Club Room',
+                    start: setTime(currentDate, 19, 45),
+                    end: setTime(currentDate, 20, 45),
+                    upfront_cost: 0,
+                    max_attendees: 20,
+                    tags: [tagIds.get('polo')],
+                    image_id: imageId
+                });
+                plannedEvents.push({ title: 'Polo Theory', cost: 0, maxAttendees: 20, eventId: poloTheoryId });
+            } else if (day === 3) {
+                const chillSessionId = await createSeededEvent({
+                    title: 'Chill Paddle Session',
+                    description: 'Low-pressure paddling and technique refresh.',
+                    location: 'Boathouse',
+                    start: setTime(currentDate, 13, 30),
+                    end: setTime(currentDate, 15, 30),
+                    upfront_cost: 0,
+                    max_attendees: 20,
+                    tags: [tagIds.get('chill')],
+                    image_id: imageId
+                });
+                plannedEvents.push({ title: 'Chill Paddle Session', cost: 0, maxAttendees: 20, eventId: chillSessionId });
+
+                const socialTitle = `Social: ${topicalNames[Math.floor(Math.random() * topicalNames.length)]}`;
+                const socialId = await createSeededEvent({
+                    title: socialTitle,
+                    description: 'A fun social event.',
+                    location: 'The Pub',
+                    start: setTime(currentDate, 20, 0),
+                    end: setTime(currentDate, 23, 0),
+                    upfront_cost: 0,
+                    max_attendees: 0,
+                    tags: [tagIds.get('socials')],
+                    image_id: imageId
+                });
+                plannedEvents.push({ title: socialTitle, cost: 0, maxAttendees: 0, eventId: socialId });
+            } else if (day === 4) {
+                const thursdayErgType = ergTypes[Math.floor(Math.random() * ergTypes.length)];
+                const thursdayErgsTitle = `${thursdayErgType.toUpperCase()} Ergs`;
+                const thursdayErgsId = await createSeededEvent({
+                    title: thursdayErgsTitle,
+                    description: 'Evening ergs session.',
+                    location: 'Boathouse Gym',
+                    start: setTime(currentDate, 20, 0),
+                    end: setTime(currentDate, 21, 0),
+                    upfront_cost: 0,
+                    max_attendees: 5,
+                    tags: [tagIds.get('ergs'), tagIds.get(thursdayErgType)],
+                    image_id: imageId
+                });
+                plannedEvents.push({ title: thursdayErgsTitle, cost: 0, maxAttendees: 5, eventId: thursdayErgsId });
+            } else if (day === 5) {
+                const fiveKmId = await createSeededEvent({
+                    title: '5km Session',
+                    description: 'Morning 5km effort and pacing work.',
+                    location: 'River Wear',
+                    start: setTime(currentDate, 7, 0),
+                    end: setTime(currentDate, 8, 30),
+                    upfront_cost: 0,
+                    max_attendees: 20,
+                    tags: [tagIds.get('chill')],
+                    image_id: imageId
+                });
+                plannedEvents.push({ title: '5km Session', cost: 0, maxAttendees: 20, eventId: fiveKmId });
+
+                const poolSessionId = await createSeededEvent({
+                    title: 'Polo Pool Session',
+                    description: 'Pool-based polo training.',
+                    location: "Freeman's Quay",
+                    start: setTime(currentDate, 17, 0),
+                    end: setTime(currentDate, 18, 30),
+                    upfront_cost: 6,
+                    max_attendees: 20,
+                    tags: [tagIds.get('polo')],
+                    image_id: imageId
+                });
+                plannedEvents.push({ title: 'Polo Pool Session', cost: 6, maxAttendees: 20, eventId: poolSessionId });
+            } else if (day === 0) {
+                const sundayPoloId = await createSeededEvent({
+                    title: 'Polo Session',
+                    description: 'Sunday polo session.',
+                    location: "Freeman's Quay",
+                    start: setTime(currentDate, 10, 0),
+                    end: setTime(currentDate, 12, 0),
+                    upfront_cost: 0,
+                    max_attendees: 20,
+                    tags: [tagIds.get('polo')],
+                    image_id: imageId
+                });
+                plannedEvents.push({ title: 'Polo Session', cost: 0, maxAttendees: 20, eventId: sundayPoloId });
+            }
+
+            if ([1, 6].includes(day) && Math.random() < 0.5) {
+                const extraErgType = ergTypes[Math.floor(Math.random() * ergTypes.length)];
+                const extraErgTitle = `${extraErgType.toUpperCase()} Ergs (Extra)`;
+                const extraErgId = await createSeededEvent({
+                    title: extraErgTitle,
+                    description: 'Additional ergs session.',
+                    location: 'Boathouse Gym',
+                    start: setTime(currentDate, 7, 0),
+                    end: setTime(currentDate, 8, 0),
+                    upfront_cost: 0,
+                    max_attendees: 5,
+                    tags: [tagIds.get('ergs'), tagIds.get(extraErgType)],
+                    image_id: imageId
+                });
+                plannedEvents.push({ title: extraErgTitle, cost: 0, maxAttendees: 5, eventId: extraErgId });
+            }
+
+            for (const planned of plannedEvents) {
+                await seedEventAttendanceAndTrips(planned.eventId, planned.title, planned.cost, planned.maxAttendees);
+            }
+
+            currentDate.setDate(currentDate.getDate() + 1);
+        }
+
+        await newDb.exec('COMMIT');
+        Logger.info('[Migration] Upcoming week events seeded successfully.');
     }
 
     Logger.info('Legacy database migration completed successfully.');

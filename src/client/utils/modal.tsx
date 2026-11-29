@@ -33,6 +33,7 @@ export async function showAlertModal(title: string, message: string): Promise<vo
                 title={title}
                 isOpen={isOpen()}
                 onClose={close}
+                maxWidth="500px"
                 footer={
                     <div class="btn-group full-width">
                         <GlassButtonSmall
@@ -81,6 +82,7 @@ export async function showConfirmModal(title: string, message: string): Promise<
                 title={title}
                 isOpen={isOpen()}
                 onClose={() => close(false)}
+                maxWidth="500px"
                 footer={
                     <>
                         <button

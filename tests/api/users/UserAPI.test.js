@@ -69,6 +69,14 @@ describe('api/users/UserAPI', () => {
             expect(user.phone_number).toBe('+44 7123 456789');
         });
 
+        test('Blocked: personal phone number cannot be cleared', async () => {
+            const res = await world.as('user').post('/api/user/elements', {
+                phone_number: ''
+            });
+            expect(res.statusCode).toBe(400);
+            expect(JSON.parse(res.body).errors).toHaveProperty('phone_number');
+        });
+
         test('Blocked: validation fail for non-Durham email', async () => {
             const res = await world.as('user').post('/api/user/elements', {
                 email: 'not.durham@gmail.com'

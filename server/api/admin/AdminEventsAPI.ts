@@ -11,6 +11,9 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { DatabaseWrapper } from '../../db/db.js';
 import { EmailManager } from '../../emails/EmailManager.js';
 import Logger from '../../misc/Logger.js';
+import AttendanceDB from '../../db/attendanceDB.js';
+import WaitlistDB from '../../db/waitlistDB.js';
+import { offerNextWaitlistPlace } from '../../misc/waitlistOffers.js';
 
 export default class AdminEvents {
     app: FastifyInstance;
@@ -84,6 +87,182 @@ export default class AdminEvents {
             }
         });
 
+        this.app.get<{ Params: { id: string } }>('/api/admin/event/:id/manage-access', { preHandler: [check('perm:event.read.all | perm:event.manage.all | perm:event.read.scoped | perm:event.manage.scoped')] }, async (request: any, reply) => {
+            const eventId = parseInt(request.params.id, 10);
+            if (!Number.isInteger(eventId)) return reply.status(400).send({ message: 'Event ID must be an integer.' });
+            return reply.send({ canManage: await Permissions.canManageEvent(this.db, request.user.id, eventId) });
+        });
+
+        this.app.get<{ Params: { id: string } }>('/api/admin/event/:id/attendees', { preHandler: [check('perm:event.manage.all | perm:event.manage.scoped')] }, async (request: any, reply) => {
+            const eventId = parseInt(request.params.id, 10);
+            if (!Number.isInteger(eventId)) return reply.status(400).send({ message: 'Event ID must be an integer.' });
+            if (!await Permissions.canManageEvent(this.db, request.user.id, eventId)) {
+                return reply.status(403).send({ message: 'You cannot manage this event.' });
+            }
+
+            const status = await AttendanceDB.get_admin_event_attendees(this.db, eventId);
+            if (status.isError()) return status.getResponse(reply);
+            return reply.send({ attendees: status.getData() });
+        });
+
+        this.app.get<{ Params: { id: string } }>('/api/admin/event/:id/attendee-candidates', { preHandler: [check('perm:event.manage.all | perm:event.manage.scoped')] }, async (request: any, reply) => {
+            const eventId = parseInt(request.params.id, 10);
+            if (!Number.isInteger(eventId)) return reply.status(400).send({ message: 'Event ID must be an integer.' });
+            if (!await Permissions.canManageEvent(this.db, request.user.id, eventId)) {
+                return reply.status(403).send({ message: 'You cannot manage this event.' });
+            }
+
+            const status = await AttendanceDB.get_available_admin_attendees(this.db, eventId);
+            if (status.isError()) return status.getResponse(reply);
+            return reply.send({ users: status.getData() });
+        });
+
+        this.app.get<{ Params: { id: string } }>('/api/admin/event/:id/waitlist', { preHandler: [check('perm:event.manage.all | perm:event.manage.scoped')] }, async (request: any, reply) => {
+            const eventId = parseInt(request.params.id, 10);
+            if (!Number.isInteger(eventId)) return reply.status(400).send({ message: 'Event ID must be an integer.' });
+            if (!await Permissions.canManageEvent(this.db, request.user.id, eventId)) {
+                return reply.status(403).send({ message: 'You cannot manage this event.' });
+            }
+            const status = await WaitlistDB.get_waiting_list(this.db, eventId);
+            if (status.isError()) return status.getResponse(reply);
+            return reply.send({ waitlist: status.getData() });
+        });
+
+        this.app.get<{ Params: { id: string } }>('/api/admin/event/:id/waitlist-candidates', { preHandler: [check('perm:event.manage.all | perm:event.manage.scoped')] }, async (request: any, reply) => {
+            const eventId = parseInt(request.params.id, 10);
+            if (!Number.isInteger(eventId)) return reply.status(400).send({ message: 'Event ID must be an integer.' });
+            if (!await Permissions.canManageEvent(this.db, request.user.id, eventId)) {
+                return reply.status(403).send({ message: 'You cannot manage this event.' });
+            }
+            const users = await this.db.all(`
+                SELECT u.id, u.first_name, u.last_name, u.is_instructor
+                FROM users u
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM event_attendees ea
+                    WHERE ea.event_id = ? AND ea.user_id = u.id AND ea.is_attending = 1
+                )
+                AND NOT EXISTS (
+                    SELECT 1 FROM event_waiting_list wl
+                    WHERE wl.event_id = ? AND wl.user_id = u.id
+                )
+                ORDER BY u.last_name ASC, u.first_name ASC
+                LIMIT 1000
+            `, [eventId, eventId]);
+            return reply.send({ users });
+        });
+
+        this.app.post<{ Params: { id: string }; Body: { userId: number } }>('/api/admin/event/:id/waitlist', { preHandler: [check('perm:event.manage.all | perm:event.manage.scoped')] }, async (request: any, reply) => {
+            const eventId = parseInt(request.params.id, 10);
+            const userId = Number(request.body?.userId);
+            if (!Number.isInteger(eventId) || !Number.isInteger(userId) || userId <= 0) {
+                return reply.status(400).send({ message: 'Event and member IDs must be valid integers.' });
+            }
+            if (!await Permissions.canManageEvent(this.db, request.user.id, eventId)) {
+                return reply.status(403).send({ message: 'You cannot manage this event.' });
+            }
+            const status = await WaitlistDB.add_user(this.db, eventId, userId);
+            if (!status.isError()) await offerNextWaitlistPlace(this.db, eventId);
+            return status.getResponse(reply);
+        });
+
+        this.app.delete<{ Params: { id: string; userId: string } }>('/api/admin/event/:id/waitlist/:userId', { preHandler: [check('perm:event.manage.all | perm:event.manage.scoped')] }, async (request: any, reply) => {
+            const eventId = parseInt(request.params.id, 10);
+            const userId = parseInt(request.params.userId, 10);
+            if (!Number.isInteger(eventId) || !Number.isInteger(userId)) {
+                return reply.status(400).send({ message: 'Event and member IDs must be valid integers.' });
+            }
+            if (!await Permissions.canManageEvent(this.db, request.user.id, eventId)) {
+                return reply.status(403).send({ message: 'You cannot manage this event.' });
+            }
+            const status = await WaitlistDB.remove_user(this.db, eventId, userId);
+            if (!status.isError()) await offerNextWaitlistPlace(this.db, eventId);
+            return status.getResponse(reply);
+        });
+
+        this.app.put<{ Params: { id: string }; Body: { userIds: number[] } }>('/api/admin/event/:id/waitlist/order', { preHandler: [check('perm:event.manage.all | perm:event.manage.scoped')] }, async (request: any, reply) => {
+            const eventId = parseInt(request.params.id, 10);
+            const userIds = request.body?.userIds;
+            if (!Number.isInteger(eventId) || !Array.isArray(userIds) || userIds.some(id => !Number.isInteger(id) || id <= 0)) {
+                return reply.status(400).send({ message: 'A valid event ID and ordered member IDs are required.' });
+            }
+            if (!await Permissions.canManageEvent(this.db, request.user.id, eventId)) {
+                return reply.status(403).send({ message: 'You cannot manage this event.' });
+            }
+            const status = await WaitlistDB.reorder_users(this.db, eventId, userIds);
+            return status.getResponse(reply);
+        });
+
+        this.app.post<{ Params: { id: string }; Body: { userId: number } }>('/api/admin/event/:id/attendees', { preHandler: [check('perm:event.manage.all | perm:event.manage.scoped')] }, async (request: any, reply) => {
+            const eventId = parseInt(request.params.id, 10);
+            const userId = Number(request.body?.userId);
+            if (!Number.isInteger(eventId) || !Number.isInteger(userId) || userId <= 0) {
+                return reply.status(400).send({ message: 'Event and member IDs must be valid integers.' });
+            }
+            if (!await Permissions.canManageEvent(this.db, request.user.id, eventId)) {
+                return reply.status(403).send({ message: 'You cannot manage this event.' });
+            }
+            const status = await AttendanceDB.admin_add_attendee(this.db, eventId, userId);
+            if (!status.isError()) await WaitlistDB.close_offers_if_full(this.db, eventId);
+            return status.getResponse(reply);
+        });
+
+        this.app.delete<{ Params: { id: string; userId: string } }>('/api/admin/event/:id/attendees/:userId', { preHandler: [check('perm:event.manage.all | perm:event.manage.scoped')] }, async (request: any, reply) => {
+            const eventId = parseInt(request.params.id, 10);
+            const userId = parseInt(request.params.userId, 10);
+            if (!Number.isInteger(eventId) || !Number.isInteger(userId)) {
+                return reply.status(400).send({ message: 'Event and member IDs must be valid integers.' });
+            }
+            if (!await Permissions.canManageEvent(this.db, request.user.id, eventId)) {
+                return reply.status(403).send({ message: 'You cannot manage this event.' });
+            }
+            const status = await AttendanceDB.admin_remove_attendee(this.db, eventId, userId);
+            if (!status.isError()) await offerNextWaitlistPlace(this.db, eventId, true);
+            return status.getResponse(reply);
+        });
+
+        this.app.post<{ Params: { id: string }; Body: { subject: string; content: string } }>('/api/admin/event/:id/announcement', { preHandler: [check('perm:event.manage.all | perm:event.manage.scoped')] }, async (request: any, reply) => {
+            const eventId = parseInt(request.params.id, 10);
+            const { subject, content } = request.body || {};
+            if (!Number.isInteger(eventId) || !subject?.trim() || !content?.replace(/<[^>]*>/g, '').trim()) {
+                return reply.status(400).send({ message: 'A valid event ID, subject, and message are required.' });
+            }
+            if (!await Permissions.canManageEvent(this.db, request.user.id, eventId)) {
+                return reply.status(403).send({ message: 'You cannot manage this event.' });
+            }
+
+            try {
+                const event = await this.db.get('SELECT title FROM events WHERE id = ?', [eventId]);
+                if (!event) return reply.status(404).send({ message: 'Event not found.' });
+                const recipients = await this.db.all(`
+                    SELECT u.email
+                    FROM users u
+                    JOIN event_attendees ea ON ea.user_id = u.id
+                    WHERE ea.event_id = ? AND ea.is_attending = 1
+                      AND u.email IS NOT NULL AND u.is_verified = 1
+                `, [eventId]);
+                const finalSubject = subject.trim().endsWith(' - DUCC') ? subject.trim() : `${subject.trim()} - DUCC`;
+                const emailManager = EmailManager.getInstance();
+
+                Promise.all(recipients.map(async (recipient: { email: string }) => {
+                    try {
+                        await emailManager.sendTemplatedEmail(
+                            recipient.email,
+                            finalSubject,
+                            'announcement',
+                            { content, eventTitle: event.title }
+                        );
+                    } catch (error) {
+                        Logger.error('Failed to send event announcement email', error);
+                    }
+                })).then(() => Logger.info(`Event announcement for ${eventId} sent to ${recipients.length} attendees.`));
+
+                return reply.send({ message: `Announcement sending started for ${recipients.length} current attendees.` });
+            } catch (error) {
+                Logger.error(`Failed to send event announcement for event ${eventId}`, error);
+                return reply.status(500).send({ message: 'Failed to send event announcement.' });
+            }
+        });
+
         /**
          * Export event attendees as CSV.
          */
@@ -139,7 +318,6 @@ export default class AdminEvents {
                     start: request.body?.start || rawOriginal.start,
                     end: request.body?.end || rawOriginal.end,
                     image_id: rawOriginal.image_id,
-                    allow_kit_requests: rawOriginal.allow_kit_requests,
                     tags: original.tags.map((t: any) => t.id)
                 };
                 delete newData.id;
@@ -172,7 +350,12 @@ export default class AdminEvents {
                 
                 const sSun = new Date(sMon); sSun.setDate(sMon.getDate() + 6); sSun.setHours(23,59,59,999);
                 
-                const eventsToCopy = await this.db.all("SELECT * FROM events WHERE start BETWEEN ? AND ? AND is_canceled = 0", [sMon, sSun]);
+                const eventsToCopy = await this.db.all(
+                    `SELECT * FROM events e
+                     WHERE e.start BETWEEN ? AND ? AND e.is_canceled = 0
+                       AND NOT EXISTS (SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = e.id)`,
+                    [sMon, sSun]
+                );
                 
                 const weekDiff = tMon.getTime() - sMon.getTime();
                 let count = 0;

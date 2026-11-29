@@ -14,10 +14,9 @@ export default function AdminNavBar(props: AdminNavBarProps) {
     const perms = () => props.permissions || [];
     const isPresident = () => props.isPresident;
 
-    const visibleModules = createMemo(() => 
+    const visibleModules = createMemo(() =>
         ADMIN_MODULES.filter(m => m.isVisible(perms(), isPresident()))
     );
-
     const isActive = (path: string) => location.pathname.startsWith(path);
 
     return (

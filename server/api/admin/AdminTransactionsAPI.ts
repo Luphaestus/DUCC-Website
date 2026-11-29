@@ -11,6 +11,7 @@ import { DatabaseWrapper } from '../../db/db.js';
 import { EmailManager } from '../../emails/EmailManager.js';
 import UserDB from '../../db/userDB.js';
 import Logger from '../../misc/Logger.js';
+import SharedFinanceDB from '../../db/sharedFinanceDB.js';
 
 export default class AdminTransactions {
     app: FastifyInstance;
@@ -29,6 +30,43 @@ export default class AdminTransactions {
      * Registers all admin routes for transaction auditing and management.
      */
     registerRoutes() {
+        this.app.get('/api/admin/finance/shared', { preHandler: [check('perm:transaction.manage')] }, async (_request, reply) => {
+            const result = await SharedFinanceDB.getAll(this.db);
+            return result.getResponse(reply);
+        });
+
+        this.app.post<{ Body: { title: string, description?: string, amount: number, shareType: 'shared' | 'per_person', userIds: number[] } }>(
+            '/api/admin/finance/shared',
+            { preHandler: [check('perm:transaction.manage')] },
+            async (request, reply) => {
+                const title = request.body.title?.trim();
+                const amount = Number(request.body.amount);
+                const shareType = request.body.shareType;
+                const userIds = request.body.userIds;
+                if (!title || title.length > 255 || !Number.isFinite(amount) || amount <= 0
+                    || !['shared', 'per_person'].includes(shareType)
+                    || !Array.isArray(userIds) || userIds.some(id => !Number.isInteger(Number(id)) || Number(id) <= 0)) {
+                    return reply.status(400).send({ message: 'Enter a title, a positive amount, a valid share type, and at least one member.' });
+                }
+                const result = await SharedFinanceDB.create(this.db, {
+                    title,
+                    description: request.body.description?.trim(),
+                    amount: Math.round(amount * 100) / 100,
+                    shareType,
+                    userIds: userIds.map(Number),
+                    createdBy: (request as any).user.id
+                });
+                if (!result.isError()) {
+                    const EventHub = (await import('../../misc/EventHub.js')).default;
+                    for (const userId of [...new Set(userIds.map(Number))]) {
+                        EventHub.sendToUser(userId, 'balance_update', { userId });
+                        EventHub.broadcast('admin_transaction_update', { userId });
+                    }
+                }
+                return result.getResponse(reply);
+            }
+        );
+
         /**
          * Fetch full transaction history for a specific user.
          */
@@ -50,11 +88,18 @@ export default class AdminTransactions {
             if (isNaN(userId)) {
                 return reply.status(400).send({ message: 'Invalid user ID' });
             }
-            const result = await transactionsDB.add_transaction(this.db, userId, request.body.amount, request.body.description);
+            const amount = Number(request.body.amount);
+            const description = request.body.description?.trim();
+            if (!Number.isFinite(amount) || amount === 0 || !description) {
+                return reply.status(400).send({ message: 'A non-zero amount and description are required.' });
+            }
+            const user = await this.db.get('SELECT id FROM users WHERE id = ?', [userId]);
+            if (!user) return reply.status(404).send({ message: 'User not found.' });
+            const result = await transactionsDB.add_transaction(this.db, userId, amount, description, null);
             
             if (!result.isError()) {
                 const EventHub = (await import('../../misc/EventHub.js')).default;
-                EventHub.sendToUser(userId, 'balance_update', { userId, amount: request.body.amount });
+                EventHub.sendToUser(userId, 'balance_update', { userId, amount });
                 EventHub.broadcast('admin_transaction_update', { userId });
             }
 

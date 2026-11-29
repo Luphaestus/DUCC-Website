@@ -49,14 +49,16 @@ const AdminRolesPage = lazy(() => import("./pages/admin/roles/RolesPage"));
 const AdminRoleDetailPage = lazy(() => import("./pages/admin/roles/RoleDetailPage"));
 const AdminSlidesPage = lazy(() => import("./pages/admin/slides/SlidesPage"));
 const AdminGlobalsPage = lazy(() => import("./pages/admin/globals/GlobalsPage"));
-const AdminKitPage = lazy(() => import("./pages/admin/kit/KitPage"));
 const AdminStatsPage = lazy(() => import("./pages/admin/stats/StatsPage"));
+const AdminFinancePage = lazy(() => import("./pages/admin/FinancePage"));
 const AdminDashboardPage = lazy(() => import("./pages/admin/DashboardPage"));
 const AdminFormsPage = lazy(() => import("./pages/admin/forms/FormsPage"));
 const AdminFormEditor = lazy(() => import("./pages/admin/forms/FormEditor"));
 const AdminEmailsPage = lazy(() => import("./pages/admin/emails/EmailsPage"));
 const AdminElectionsPage = lazy(() => import("./pages/admin/ElectionsPage"));
 const ElectionPage = lazy(() => import("./pages/ElectionPage"));
+const DebugLabPage = lazy(() => import("./pages/DebugLabPage"));
+const DebugPreviewPage = lazy(() => import("./pages/DebugPreviewPage"));
 
 const root = document.getElementById("root");
 
@@ -86,7 +88,7 @@ if (root) {
           <Route path="/set-password" component={SetPasswordPage} />
           <Route path="/email-sent" component={EmailSentPage} />
           <Route path="/email-verified" component={EmailVerifiedPage} />
-          <Route path="/settlement" component={SettlementPage} />
+          <Route path="/settlement/:id" component={SettlementPage} />
 
           <Route path="/events" component={EventsPage}>
             <Route path="/" component={() => null} />
@@ -100,6 +102,8 @@ if (root) {
 
           <Route path="/elections" component={ElectionPage} />
           <Route path="/elections/:id" component={ElectionPage} />
+          <Route path="/debug/preview" component={DebugPreviewPage} />
+          <Route path="/debug" component={DebugLabPage} />
 
           <Route path="/admin" component={AdminLayout}>
             <Route path="/" component={AdminDashboardPage} />
@@ -119,8 +123,8 @@ if (root) {
             <Route path="/role/:id" component={AdminRoleDetailPage} />
             <Route path="/slides" component={AdminSlidesPage} />
             <Route path="/globals" component={AdminGlobalsPage} />
-            <Route path="/kit" component={AdminKitPage} />
             <Route path="/stats" component={AdminStatsPage} />
+            <Route path="/finance" component={AdminFinancePage} />
             <Route path="/forms" component={AdminFormsPage} />
             <Route path="/forms/:id" component={AdminFormEditor} />
             <Route path="/elections" component={AdminElectionsPage} />

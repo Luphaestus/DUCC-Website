@@ -33,8 +33,15 @@ export default class ExecDB extends BaseDB {
      * Get the current executive committee members.
      * @param {boolean} includeHidden - If true, returns hidden members too (for admin).
      */
-    static async getCurrentExec(db: DatabaseWrapper, includeHidden: boolean = false): Promise<statusObject> {
+    static async getCurrentExec(
+        db: DatabaseWrapper,
+        includeHidden: boolean = false,
+        debugUserId?: number
+    ): Promise<statusObject> {
         const hiddenFilter = includeHidden ? '' : 'AND ec.is_hidden = 0';
+        const fixtureFilter = debugUserId === undefined
+            ? 'AND NOT EXISTS (SELECT 1 FROM debug_scenario_users dsu WHERE dsu.user_id = ec.user_id)'
+            : 'AND (NOT EXISTS (SELECT 1 FROM debug_scenario_users dsu WHERE dsu.user_id = ec.user_id) OR ec.user_id = ?)';
         return this.wrap(async () => {
             const rows = await db.all(`
                 SELECT ec.*, 
@@ -62,9 +69,9 @@ export default class ExecDB extends BaseDB {
                 LEFT JOIN files f_override ON ec.profile_picture_override_id = f_override.id
                 LEFT JOIN files f_user ON u.profile_picture_id = f_user.id
                 LEFT JOIN files f_manifesto ON ec.manifesto_file_id = f_manifesto.id
-                WHERE ec.is_current = 1 ${hiddenFilter}
+                WHERE ec.is_current = 1 ${hiddenFilter} ${fixtureFilter}
                 ORDER BY ec.display_order ASC
-            `);
+            `, debugUserId === undefined ? [] : [debugUserId]);
             return new statusObject(200, null, rows);
         });
     }
@@ -161,7 +168,10 @@ export default class ExecDB extends BaseDB {
     /**
      * Get past executive committee members.
      */
-    static async getPastExec(db: DatabaseWrapper): Promise<statusObject> {
+    static async getPastExec(db: DatabaseWrapper, debugUserId?: number): Promise<statusObject> {
+        const fixtureFilter = debugUserId === undefined
+            ? 'AND NOT EXISTS (SELECT 1 FROM debug_scenario_users dsu WHERE dsu.user_id = ec.user_id)'
+            : 'AND (NOT EXISTS (SELECT 1 FROM debug_scenario_users dsu WHERE dsu.user_id = ec.user_id) OR ec.user_id = ?)';
         return this.wrap(async () => {
             const rows = await db.all(`
                 SELECT ec.*, 
@@ -188,9 +198,9 @@ export default class ExecDB extends BaseDB {
                 LEFT JOIN files f_override ON ec.profile_picture_override_id = f_override.id
                 LEFT JOIN files f_user ON u.profile_picture_id = f_user.id
                 LEFT JOIN files f_manifesto ON ec.manifesto_file_id = f_manifesto.id
-                WHERE ec.is_current = 0
+                WHERE ec.is_current = 0 ${fixtureFilter}
                 ORDER BY ec.term_end DESC, ec.display_order ASC
-            `);
+            `, debugUserId === undefined ? [] : [debugUserId]);
             return new statusObject(200, null, rows);
         });
     }

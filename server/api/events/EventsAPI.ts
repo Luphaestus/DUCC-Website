@@ -153,6 +153,30 @@ export default class EventsAPI {
         });
 
         /**
+         * Fetch events within an explicit start and end date range.
+        */
+        this.app.get('/api/events/range', async (request: any, reply: FastifyReply) => {
+            const userId = request.user ? request.user.id : null;
+            const { start, end } = request.query as { start?: string; end?: string };
+
+            if (!start || !end) {
+                return reply.status(400).send({ message: 'Both start and end query parameters are required' });
+            }
+
+            const startDate = new Date(start);
+            const endDate = new Date(end);
+
+            if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+                return reply.status(400).send({ message: 'Invalid start or end date' });
+            }
+
+            const events = await EventsDB.get_events_in_range(this.db, startDate, endDate, userId);
+            if (events.isError()) return events.getResponse(reply);
+
+            return reply.send({ events: events.getData() });
+        });
+
+        /**
          * Calculate fallback image for an event based on tag IDs.
          */
         this.app.post<{ Body: { tagIds: number[] } }>('/api/admin/events/calculate-fallback-image', { preHandler: [check('perm:event.manage.all | perm:event.manage.scoped')] }, async (request, reply) => {

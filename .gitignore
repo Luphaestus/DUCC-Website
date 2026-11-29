@@ -153,7 +153,7 @@ database.db
 data/
 .data/
 
-deploy_bundle.tar.gz
+*.gz
 
 # Local reference captures and saved pages (not source)
 shots/

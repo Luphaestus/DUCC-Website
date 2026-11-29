@@ -1,4 +1,4 @@
-import { createMemo, For, createResource } from "solid-js";
+import { createMemo, For, createResource, Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { A } from "@solidjs/router";
 import { useAuth } from "@/stores/auth";
@@ -19,9 +19,11 @@ export default function DashboardPage() {
     const perms = createMemo(() => user()?.permissions || []);
     const isPresident = () => !!globals();
 
-    const visibleModules = createMemo(() => 
+    const visibleModules = createMemo(() =>
         ADMIN_MODULES.filter(m => m.isVisible(perms(), isPresident()))
     );
+    const standardModules = createMemo(() => visibleModules().filter(module => !module.advanced));
+    const advancedModules = createMemo(() => visibleModules().filter(module => module.advanced));
 
     const Card = (props: { title: string, desc: string, icon: any, href: string }) => (
         <A href={props.href} class="dashboard-card panel-transparent" style={{ "border-radius": "32px" }}>
@@ -38,10 +40,21 @@ export default function DashboardPage() {
     return (
         <div class="glass-layout">
             <div class="dashboard-grid">
-                <For each={visibleModules()}>
+                <For each={standardModules()}>
                     {m => <Card title={m.title} desc={m.desc} icon={m.icon} href={m.href} />}
                 </For>
             </div>
+            <Show when={advancedModules().length > 0}>
+                <section class="dashboard-advanced-section">
+                    <h2>Advanced</h2>
+                    <p>Less frequently used administration tools and settings.</p>
+                    <div class="dashboard-grid">
+                        <For each={advancedModules()}>
+                            {m => <Card title={m.title} desc={m.desc} icon={m.icon} href={m.href} />}
+                        </For>
+                    </div>
+                </section>
+            </Show>
         </div>
     );
 }

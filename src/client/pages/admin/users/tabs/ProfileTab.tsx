@@ -1,5 +1,5 @@
 // todo clean up
-import { createSignal, Show, createResource, For } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { apiRequest } from "@/utils/api";
 import { useNotifications } from "@/stores/notifications";
 import {
@@ -8,7 +8,6 @@ import {
     FaSolidFileContract, FaSolidHouse, FaSolidTruckMedical, FaSolidBriefcaseMedical,
     FaSolidFloppyDisk
 } from 'solid-icons/fa';
-import { MdFillKayaking } from "solid-icons/md";
 import Panel from "@/components/Panel";
 import LiquidButton from "@/components/LiquidButton";
 
@@ -20,34 +19,6 @@ export default function ProfileTab(props: { user: any, permissions: string[], ca
 
     const isSigned = () => !!props.user.filled_legal_info;
 
-    const [kitItems] = createResource(async () => {
-        try {
-            const res = await apiRequest('GET', '/api/kit');
-            return res || [];
-        } catch { return []; }
-    });
-
-    const [userKitPrefs, { refetch: refetchKitPrefs }] = createResource(() => props.user.id, async (id) => {
-        try {
-            const res = await apiRequest('GET', `/api/kit/preferences/${id}`);
-            return (res || []) as any[];
-        } catch { return []; }
-    });
-
-    const handleUpdateKitPrefs = async (e: Event) => {
-        e.preventDefault();
-        const form = e.target as HTMLFormElement;
-        const selected = Array.from(form.querySelectorAll('input[type="checkbox"]:checked')).map(cb => parseInt((cb as HTMLInputElement).value));
-        try {
-            await apiRequest('POST', `/api/kit/preferences/${props.user.id}`, { itemIds: selected });
-            notify('Success', 'Kit preferences updated.', 'success');
-            setIsDirty(false);
-            refetchKitPrefs();
-        } catch (err: any) {
-            notify('Error', err.message, 'error');
-        }
-    };
-
     const handleSaveProfile = async (e: Event) => {
         e.preventDefault();
         const form = e.target as HTMLFormElement;
@@ -55,6 +26,7 @@ export default function ProfileTab(props: { user: any, permissions: string[], ca
         const data: any = Object.fromEntries(formData.entries());
         // Simple conversion for checkboxes
         data.is_member = !!formData.get('is_member');
+        data.is_permanent_member = !!formData.get('is_permanent_member');
         data.is_instructor = !!formData.get('is_instructor');
 
         try {
@@ -124,7 +96,7 @@ export default function ProfileTab(props: { user: any, permissions: string[], ca
                     icon={FaSolidUser}
                     class="no-margin"
                     action={
-                        <Show when={props.permissions.includes('user.manage.advanced')}>
+                        <Show when={props.permissions.includes('user.manage.advanced') || props.permissions.includes('user.manage')}>
                             <LiquidButton
                                 class="small-btn secondary"
                                 onClick={() => setIsEditing(!isEditing())}
@@ -185,6 +157,7 @@ export default function ProfileTab(props: { user: any, permissions: string[], ca
                                     <label>Swims (Total) <input type="number" name="swims" value={props.user.swims} /></label>
                                 </div>
                                 <label><input type="checkbox" name="is_member" checked={props.user.is_member} /> Is Member</label>
+                                <label><input type="checkbox" name="is_permanent_member" checked={props.user.is_permanent_member} /> Lifetime Membership</label>
                             </Show>
                             <div class="form-actions">
                                 <LiquidButton type="button" class="small-btn secondary outline full-width" onClick={() => { setIsEditing(false); setIsDirty(false); }} borderRadius={12}>Cancel</LiquidButton>
@@ -194,34 +167,6 @@ export default function ProfileTab(props: { user: any, permissions: string[], ca
                 </Panel>
             </div>
 
-            <Panel
-                title="Default Kit Requirements"
-                icon={MdFillKayaking}
-                class="mt-4"
-            >
-                <p>Manage the equipment this user usually needs to borrow from the club for trips.</p>
-
-                <form id="kit-prefs-form" onSubmit={handleUpdateKitPrefs} class="modern-form">
-                    <div class="kit-selection-grid">
-                        <For each={kitItems()} fallback={<p class="text-muted">No kit items available.</p>}>
-                            {(item) => (
-                                <label class="kit-grid-item">
-                                    <div class="item-details">
-                                        <span class="item-title">{item.name}</span>
-                                        <span class="item-subtitle">{item.type} • {item.size}</span>
-                                    </div>
-                                    <input
-                                        type="checkbox"
-                                        value={item.id}
-                                        checked={userKitPrefs()?.some((p: any) => p.kit_item_id === item.id)}
-                                    />
-                                </label>
-                            )}
-                        </For>
-                    </div>
-                </form>
-            </Panel>
-
             <Show when={isDirty()}>
                 <div class="floating-action-container">
                     <button
@@ -229,11 +174,8 @@ export default function ProfileTab(props: { user: any, permissions: string[], ca
                         class="floating-save-btn prominent-btn"
                         title="Save Changes"
                         onClick={() => {
-                            const profileForm = document.querySelector('form.modern-form:not(#kit-prefs-form)') as HTMLFormElement;
+                            const profileForm = document.querySelector('form.modern-form') as HTMLFormElement;
                             if (profileForm) profileForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
-
-                            const kitForm = document.getElementById('kit-prefs-form') as HTMLFormElement;
-                            if (kitForm) kitForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
                         }}
                     >
                         <FaSolidFloppyDisk />

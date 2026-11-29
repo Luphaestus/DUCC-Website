@@ -59,10 +59,11 @@ export async function initSchemaAndClean() {
         try {
             await conn.query('SET FOREIGN_KEY_CHECKS = 0');
             const tablesToDrop = [
-                'kit_items', 'kit_variants', 'user_kit_preferences', 'event_kit_requests',
+                'debug_preview_tokens', 'debug_scenario_users', 'debug_scenarios',
                 'authenticators', 'exec_committee', 'event_attendees', 'event_waiting_list',
-                'transactions', 'swim_history', 'quotes', 'cars', 'event_drivers', 'trips',
-                'event_expenses', 'trip_exclusions', 'expense_exclusions', 'user_managed_tags',
+                'shared_finance_members', 'shared_finance_records',
+                'transactions', 'swim_history', 'quotes',
+                'event_expenses', 'expense_exclusions', 'user_managed_tags',
                 'user_permissions', 'user_roles', 'tag_whitelists', 'role_managed_tags',
                 'role_permissions', 'roles', 'tags', 'event_tags', 'password_resets', 'user_emails',
                 'user_invitations', 'key_logs', '`keys`', 'system_metrics',
@@ -90,10 +91,11 @@ export async function initSchemaAndClean() {
         await conn.query('SET FOREIGN_KEY_CHECKS = 0');
 
         const tablesToClean = [
-            'kit_items', 'kit_variants', 'user_kit_preferences', 'event_kit_requests',
+            'debug_preview_tokens', 'debug_scenario_users', 'debug_scenarios',
             'authenticators', 'exec_committee', 'event_attendees', 'event_waiting_list',
-            'transactions', 'swim_history', 'quotes', 'cars', 'event_drivers', 'trips',
-            'event_expenses', 'trip_exclusions', 'expense_exclusions', 'user_managed_tags',
+            'shared_finance_members', 'shared_finance_records',
+            'transactions', 'swim_history', 'quotes',
+            'event_expenses', 'expense_exclusions', 'user_managed_tags',
             'user_permissions', 'user_roles', 'tag_whitelists', 'role_managed_tags',
             'role_permissions', 'roles', 'tags', 'event_tags', 'password_resets', 'user_emails',
             'user_invitations', 'key_logs', '`keys`', 'system_metrics',

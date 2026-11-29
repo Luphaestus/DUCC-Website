@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import TestWorld from '../../utils/TestWorld.js';
 import AdminStatsAPI from '../../../server/api/admin/AdminStatsAPI.js';
+import AdminTransactionsAPI from '../../../server/api/admin/AdminTransactionsAPI.js';
+import { ensureSchema } from '../../../server/db/init/tables.js';
 
 describe('api/admin/AdminStatsAPI', () => {
     let world;
@@ -10,6 +12,7 @@ describe('api/admin/AdminStatsAPI', () => {
         await world.setUp();
         
         new AdminStatsAPI(world.app, world.db).registerRoutes();
+        new AdminTransactionsAPI(world.app, world.db).registerRoutes();
         await world.app.ready();
 
         // Setup initial data for stats
@@ -40,12 +43,65 @@ describe('api/admin/AdminStatsAPI', () => {
     });
 
     it('GET /api/admin/stats/finance - Returns finance data', async () => {
+        const eventId = world.data.events['Past Event'];
+        const userId = world.data.users.user;
+        const fee = await world.db.run(
+            "INSERT INTO transactions (user_id, amount, description, status) VALUES (?, ?, ?, 'completed')",
+            [userId, -10, 'Upfront event fee']
+        );
+        await world.db.run(
+            'UPDATE event_attendees SET payment_transaction_id = ? WHERE event_id = ? AND user_id = ?',
+            [fee.lastID, eventId, userId]
+        );
+        await world.db.run(
+            'INSERT INTO event_expenses (event_id, user_id, amount, description) VALUES (?, NULL, ?, ?)',
+            [eventId, 5, 'Food']
+        );
+        await world.db.run(
+            'INSERT INTO event_expenses (event_id, user_id, amount, description) VALUES (?, ?, ?, ?)',
+            [eventId, userId, 9, 'Food reimbursement']
+        );
+        const sharedRecord = await world.db.run(
+            "INSERT INTO shared_finance_records (title, description, amount, share_type, created_by) VALUES ('Dry bags', '', 4, 'shared', ?)",
+            [world.data.users.admin]
+        );
+        const sharedCharge = await world.db.run(
+            "INSERT INTO transactions (user_id, amount, description, status) VALUES (?, -4, 'Shared finance: Dry bags', 'completed')",
+            [userId]
+        );
+        await world.db.run(
+            'INSERT INTO shared_finance_members (finance_record_id, user_id, share_amount, transaction_id) VALUES (?, ?, 4, ?)',
+            [sharedRecord.lastID, userId, sharedCharge.lastID]
+        );
+
         const res = await world.as('admin').get('/api/admin/stats/finance');
         expect(res.statusCode).toBe(200);
         const body = JSON.parse(res.body);
         expect(body).toHaveProperty('monthly');
         expect(body).toHaveProperty('categories');
         expect(Array.isArray(body.monthly)).toBe(true);
+        const currentMonth = new Date().toISOString().slice(0, 7);
+        expect(body.monthly.find(month => month.month === currentMonth)).toMatchObject({
+            income: 19,
+            expense: 9
+        });
+        const foodCategory = body.categories.find(category => category.category === 'Food');
+        expect(Number(foodCategory?.total)).toBe(5);
+        const otherCategory = body.categories.find(category => category.category === 'Other');
+        expect(Number(otherCategory?.total)).toBe(4);
+    });
+
+    it('recreates missing shared-finance tables before finance endpoints query them', async () => {
+        await world.db.run('DROP TABLE shared_finance_members');
+        await world.db.run('DROP TABLE shared_finance_records');
+
+        await ensureSchema(world.db);
+
+        const statsResponse = await world.as('admin').get('/api/admin/stats/finance');
+        expect(statsResponse.statusCode).toBe(200);
+        const sharedFinanceResponse = await world.as('admin').get('/api/admin/finance/shared');
+        expect(sharedFinanceResponse.statusCode).toBe(200);
+        expect(JSON.parse(sharedFinanceResponse.body).data).toEqual([]);
     });
 
     it('GET /api/admin/stats/attendance - Returns attendance data', async () => {
@@ -64,7 +120,6 @@ describe('api/admin/AdminStatsAPI', () => {
         expect(body).toHaveProperty('finance');
         expect(body.finance.total_spent).toBe(10);
         expect(body.finance.avg_cost_per_event).toBe(10);
-        expect(body.finance.total_fuel_cost).toBe(0);
         expect(body.attendance.total_events).toBe(1);
         expect(body.attendance.attendance_rate).toBe(100);
         expect(body.attendance.late_unsigns).toBe(0);

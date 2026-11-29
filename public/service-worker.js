@@ -1,6 +1,6 @@
 // Service Worker for DUCC PWA
 
-const CACHE_NAME = 'ducc-v9';
+const CACHE_NAME = 'ducc-v10';
 const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', (event) => {

@@ -8,7 +8,7 @@
 import 'dotenv/config';
 import mysql from 'mysql2/promise';
 import { connect } from '../db.js';
-import { createTables } from './tables.js';
+import { createTables, ensureSchema } from './tables.js';
 import { seedData } from './seed.js';
 import config from '../../config.js';
 import Logger from '../../misc/Logger.js';
@@ -133,7 +133,9 @@ Logger.info(`Running in ${env} mode` + (fullReseed ? ' (Full Reseed)' : (shouldW
         'push_subscriptions', 'user_notification_settings', 
         'form_answers', 'form_submissions', 'form_questions', 'forms',
         'votes', 'nominations', 'election_roles', 'elections',
-        'event_attendees', 'event_waiting_list', 'transactions', 'swim_history',
+        'event_attendees', 'event_waiting_list', 'shared_finance_members',
+        'debug_preview_tokens', 'debug_scenario_users', 'debug_scenarios',
+        'shared_finance_records', 'transactions', 'swim_history',
         'quotes', 'cars', 'trips', 'event_drivers', 'event_expenses', 'trip_exclusions',
         'expense_exclusions', 'user_managed_tags', 'user_permissions', 'user_roles',
         'tag_whitelists', 'role_managed_tags', 'roles', 'tags', 'password_resets',
@@ -152,7 +154,7 @@ Logger.info(`Running in ${env} mode` + (fullReseed ? ' (Full Reseed)' : (shouldW
 
     Logger.info('Initializing database schema...');
 
-    const newlyCreatedTables = await createTables(db);
+    const newlyCreatedTables = await ensureSchema(db);
 
     // Ensure sessions table is correct (it might exist but with wrong columns from previous versions)
     try {
@@ -165,7 +167,7 @@ Logger.info(`Running in ${env} mode` + (fullReseed ? ' (Full Reseed)' : (shouldW
     } catch (e) {}
 
     const tablesToForceSeed = shouldWipe ? [
-      'users', 'events', 'tags', 'roles', 'slides', 'quotes', 'cars', 'swim_history', 'exec_committee', 'elections'
+      'users', 'events', 'tags', 'roles', 'slides', 'quotes', 'swim_history', 'exec_committee', 'elections'
     ] : [];
     
     await seedData(db, env, [...new Set(newlyCreatedTables.concat(tablesToForceSeed))]);

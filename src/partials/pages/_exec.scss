@@ -46,33 +46,6 @@
     margin-bottom: 3rem;
 }
 
-@keyframes border-glow {
-    0% { border-color: rgba(var(--pico-primary-rgb), 0.2); box-shadow: 0 0 5px rgba(var(--pico-primary-rgb), 0.1); }
-    50% { border-color: rgba(var(--pico-primary-rgb), 0.6); box-shadow: 0 0 15px rgba(var(--pico-primary-rgb), 0.3); }
-    100% { border-color: rgba(var(--pico-primary-rgb), 0.2); box-shadow: 0 0 5px rgba(var(--pico-primary-rgb), 0.1); }
-}
-
-@keyframes gold-glow {
-    0% { border-color: rgba(var(--color-highlight-rgb), 0.3); box-shadow: 0 0 5px rgba(var(--color-highlight-rgb), 0.2); }
-    50% { border-color: rgba(var(--color-highlight-rgb), 0.8); box-shadow: 0 0 20px rgba(var(--color-highlight-rgb), 0.4); }
-    100% { border-color: rgba(var(--color-highlight-rgb), 0.3); box-shadow: 0 0 5px rgba(var(--color-highlight-rgb), 0.2); }
-}
-
-@keyframes content-shimmer {
-    0% { background-position: -200% 0; }
-    100% { background-position: 200% 0; }
-}
-
-@keyframes wave-pulse-dense {
-    0% { transform: scale(0.8); opacity: 0.5; }
-    100% { transform: scale(1.4); opacity: 0; }
-}
-
-@keyframes sparkle-twinkle {
-    0%, 100% { opacity: 0; transform: scale(0); }
-    50% { opacity: 1; transform: scale(1); }
-}
-
 .exec-card-dense {
     --liquid-padding: 1.25rem;
     display: flex;
@@ -81,53 +54,14 @@
     height: 100%;
     position: relative;
     overflow: hidden;
+    border: 1px solid rgba(var(--pico-color-rgb), 0.14);
 
     &.leadership {
-        border: 1px solid var(--pico-primary);
-        animation: border-glow 4s infinite ease-in-out;
-
-        &::before {
-            content: '';
-            position: absolute;
-            top: 0; left: -100%; width: 100%; height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(var(--pico-primary-rgb), 0.05), transparent);
-            animation: content-shimmer 8s infinite linear;
-            pointer-events: none;
-        }
+        border-left: 3px solid var(--pico-primary);
     }
 
     &.rank-1 {
-        border: 1px solid var(--color-medal-gold) !important;
-        animation: gold-glow 4s infinite ease-in-out !important;
-
-        .exec-card-header .avatar-container .wave {
-            border-color: rgba(var(--color-highlight-rgb), 0.4) !important;
-        }
-
-        .exec-card-id .role {
-            color: var(--color-medal-gold) !important;
-        }
-
-        .exec-card-footer .email-link:hover {
-            color: var(--color-medal-gold) !important;
-        }
-
-        .sparkle {
-            position: absolute;
-            width: 4px;
-            height: 4px;
-            background: white;
-            border-radius: 50%;
-            box-shadow: 0 0 4px white;
-            pointer-events: none;
-            animation: sparkle-twinkle 3s infinite ease-in-out;
-            z-index: 1;
-            
-            &:nth-child(1) { top: 10%; left: 10%; animation-delay: 0s; }
-            &:nth-child(2) { top: 20%; right: 15%; animation-delay: 1s; }
-            &:nth-child(3) { bottom: 15%; left: 20%; animation-delay: 2s; }
-            &:nth-child(4) { bottom: 10%; right: 10%; animation-delay: 0.5s; }
-        }
+        border-color: var(--pico-primary);
     }
 
     .leader-badge {
@@ -136,9 +70,8 @@
         right: 0.5rem;
         width: 22px;
         height: 22px;
-        color: var(--color-medal-gold);
+        color: var(--pico-primary);
         z-index: 5;
-        filter: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000);
         
         svg { width: 100%; height: 100%; display: block; }
     }
@@ -157,29 +90,6 @@
             justify-content: center;
             flex-shrink: 0;
 
-            .waves {
-                position: absolute;
-                top: 0;
-                left: 0;
-                width: 100%;
-                height: 100%;
-                pointer-events: none;
-                z-index: -1;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-            }
-
-            .wave {
-                position: absolute;
-                width: 100%;
-                height: 100%;
-                border-radius: 50%;
-                border: 2px solid color-mix(in srgb, var(--pico-primary), transparent 60%);
-                animation: wave-pulse-dense 3s infinite ease-out;
-                
-                &:nth-child(2) { animation-delay: 1.5s; }
-            }
         }
         display: flex;
         align-items: center;

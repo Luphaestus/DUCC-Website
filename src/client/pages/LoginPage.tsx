@@ -246,7 +246,7 @@ export default function LoginPage() {
                                 <FaSolidEnvelope style={{ color: "var(--pico-primary)", "font-size": "24px" }} />
                             </div>
                             <h2>Check your email</h2>
-                            <p class="auth-subtitle">We've updated our security system. To access your migrated account, we've sent a secure password reset link to <strong>{email().includes('@') ? email() : email() + '@durham.ac.uk'}</strong>.</p>
+                            <p class="auth-subtitle">We've updated our website. To access your migrated account, we've sent a secure password reset link to <strong>{email().includes('@') ? email() : email() + '@durham.ac.uk'}.</strong> The email may take a few minutes to arrive.</p>
                             
                             <div class="migration-steps" style="text-align: left; margin: 2rem 0; padding: 1rem; background: rgba(var(--pico-card-background-color-rgb), 0.5); border-radius: 12px; font-size: 0.9rem;">
                                 <p style="margin-bottom: 0.5rem;"><strong>Next steps:</strong></p>
@@ -260,7 +260,9 @@ export default function LoginPage() {
                             <button 
                                 class="primary outline full-width" 
                                 style="border-radius: 16px;"
-                                onClick={() => setMigrationRequired(false)}
+                                onClick={() => {                                    
+                                    setMigrationRequired(false)
+                                }}
                             >
                                 Back to Login
                             </button>

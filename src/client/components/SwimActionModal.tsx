@@ -155,7 +155,7 @@ export default function SwimActionModal(props: SwimActionModalProps) {
             isOpen={props.isOpen}
             onClose={props.onClose}
             title={props.mode === 'swim' ? 'Log Swim' : 'Log Bootie'}
-            maxWidth="760px"
+            maxWidth="900px"
         >
             <div class="swim-action-modal">
                 <div class="swim-action-user-section">

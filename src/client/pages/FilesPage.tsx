@@ -78,7 +78,8 @@ export default function FilesPage() {
                 categoryId: params.categoryId,
                 sort: params.sort,
                 order: params.order,
-                limit: '15'
+                limit: '15',
+                includeUsed: 'false'
             }).toString();
 
             const res = await apiRequest('GET', `/api/files?${query}`);

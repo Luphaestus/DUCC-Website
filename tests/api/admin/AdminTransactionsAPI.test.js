@@ -36,6 +36,11 @@ describe('api/admin/AdminTransactionsAPI', () => {
                 amount: 50, description: 'Initial adjustment'
             });
             expect(res1.statusCode).toBe(201);
+            const standaloneTransaction = await world.db.get(
+                'SELECT event_id FROM transactions WHERE user_id = ?',
+                [userId]
+            );
+            expect(standaloneTransaction.event_id).toBeNull();
 
             // Fetch and verify
             const res2 = await world.as('admin').get(`/api/admin/user/${userId}/transactions`);
@@ -62,6 +67,38 @@ describe('api/admin/AdminTransactionsAPI', () => {
         test('Transaction endpoints are forbidden for standard users', async () => {
             const res = await world.as('user').get(`/api/admin/user/${world.data.users['admin']}/transactions`);
             expect(res.statusCode).toBe(403);
+        });
+
+        test('creates an event-free shared cost for selected members only', async () => {
+            const firstUserId = world.data.users['user'];
+            const secondUserId = await world.createUser('second-user', {});
+            const thirdUserId = await world.createUser('third-user', {});
+
+            const response = await world.as('admin').post('/api/admin/finance/shared', {
+                title: 'Equipment delivery',
+                amount: 10,
+                shareType: 'shared',
+                userIds: [firstUserId, secondUserId, thirdUserId]
+            });
+
+            expect(response.statusCode).toBe(201);
+            const rows = await world.db.all(
+                `SELECT m.user_id, m.share_amount, t.amount, t.event_id
+                 FROM shared_finance_members m
+                 JOIN transactions t ON t.id = m.transaction_id
+                 ORDER BY m.user_id`
+            );
+            expect(rows).toHaveLength(3);
+            expect(rows.map(row => Number(row.share_amount))).toEqual([3.34, 3.33, 3.33]);
+            expect(rows.every(row => Number(row.amount) < 0 && row.event_id === null)).toBe(true);
+
+            const listResponse = await world.as('admin').get('/api/admin/finance/shared');
+            expect(listResponse.statusCode).toBe(200);
+            expect(JSON.parse(listResponse.body).data[0]).toMatchObject({
+                title: 'Equipment delivery',
+                share_type: 'shared',
+                member_count: 3
+            });
         });
     });
 });

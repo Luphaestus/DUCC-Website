@@ -110,7 +110,7 @@ export default function SlidesPage() {
                 </div>
             </div>
 
-            <Modal isOpen={showUpload()} onClose={() => setShowUpload(false)} title="Add Slide" maxWidth="800px">
+            <Modal isOpen={showUpload()} onClose={() => setShowUpload(false)} title="Add Slide" maxWidth="900px">
                 <UploadWidget
                     selectMode="single"
                     autoUpload={true}

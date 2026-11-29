@@ -13,12 +13,10 @@ import check from '../../misc/authentication.js';
 import { statusObject } from '../../misc/status.js';
 import { Permissions } from '../../misc/permissions.js';
 import WaitlistDB from '../../db/waitlistDB.js';
-import KitDB from '../../db/kitDB.js';
 import Logger from '../../misc/Logger.js';
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { DatabaseWrapper } from '../../db/db.js';
-import NotificationsAPI from '../NotificationsAPI.js';
-import { NotificationType } from '../../types/notifications.js';
+import { offerNextWaitlistPlace } from '../../misc/waitlistOffers.js';
 
 export default class AttendanceAPI {
     app: FastifyInstance;
@@ -109,6 +107,13 @@ export default class AttendanceAPI {
 
             try {
                 const resultStatus = await this.db.transaction(async (trxDb) => {
+                    await trxDb.get('SELECT id FROM events WHERE id = ? FOR UPDATE', [eventId]);
+                    const pendingOffer = await trxDb.get(
+                        `SELECT id FROM event_waiting_list
+                         WHERE event_id = ? AND user_id = ? AND offer_token IS NOT NULL AND offer_expires_at > NOW()`,
+                        [eventId, request.user.id]
+                    );
+                    if (pendingOffer) return new statusObject(409, 'Accept your waitlist offer before joining this event.');
                     const eventRes = await EventsDB.get_event_by_id(trxDb, request.user.id, eventId)
                     if (eventRes.isError()) return eventRes;
                     const event = eventRes.getData();
@@ -147,15 +152,16 @@ export default class AttendanceAPI {
 
                     const status = await AttendanceDB.attend_event(trxDb, request.user.id, eventId, transactionStatus.getData());
                     if (status.isError()) return status;
+                    await WaitlistDB.remove_user_from_waiting_list(trxDb, eventId, request.user.id);
 
-                    await KitDB.applyUserDefaultKit(trxDb, request.user.id, eventId);
-                    
                     return status;
                 });
 
                 if (resultStatus.isError()) {
                     return resultStatus.getResponse(reply);
                 }
+
+                await WaitlistDB.close_offers_if_full(this.db, eventId);
 
                 const EventHub = (await import('../../misc/EventHub.js')).default;
                 const userFull = await UserDB.getElementsById(this.db, request.user.id, [
@@ -222,59 +228,21 @@ export default class AttendanceAPI {
             const EventHub = (await import('../../misc/EventHub.js')).default;
             EventHub.broadcast('attendance_update', { eventId, userId: request.user.id, action: 'left' });
 
+            let refundReleased = false;
             if (event.upfront_cost > 0) {
                 if (!event.upfront_refund_cutoff || (new Date() <= new Date(event.upfront_refund_cutoff))) {
                     const txIdStatus = await TransactionsDB.get_transactionid_by_event(this.db, eventId, request.user.id);
-                    if (!txIdStatus.isError()) await TransactionsDB.delete_transaction(this.db, txIdStatus.getData());
-                }
-            }
-
-            const nextUserRes = await WaitlistDB.get_next_on_waiting_list(this.db, eventId);
-            const nextUserId = nextUserRes.getData();
-
-            if (nextUserId) {
-                try {
-                    const nextUser = await UserDB.getElementsById(this.db, nextUserId, ['is_member', 'free_sessions', 'filled_legal_info']);
-                    if (!nextUser.isError()) {
-                        const u = nextUser.getData();
-
-                        let eligible = true;
-                        if (!u.filled_legal_info) eligible = false;
-                        if (!u.is_member && u.free_sessions <= 0) eligible = false;
-
-                        if (eligible) {
-                            if (!u.is_member) {
-                                await UserDB.writeElementsById(this.db, nextUserId, { free_sessions: u.free_sessions - 1 });
-                            }
-
-                            let transactionId = null;
-                            if (event.upfront_cost > 0) {
-                                const txRes = await TransactionsDB.add_transaction(this.db, nextUserId, -event.upfront_cost, `${event.title} upfront cost (Waitlist Promotion)`);
-                                if (!txRes.isError()) {
-                                    transactionId = txRes.getData();
-                                }
-                            }
-
-                            await AttendanceDB.attend_event(this.db, nextUserId, eventId, transactionId);
-                            await WaitlistDB.remove_user_from_waiting_list(this.db, eventId, nextUserId);
-
-                            // Send Push Notification
-                            await NotificationsAPI.sendNotificationToUser(
-                                this.db,
-                                nextUserId,
-                                `Promoted from Waitlist: ${event.title} - DUCC`,
-                                `Good news! You've been promoted to the attendee list for "${event.title}".`,
-                                `/event/${eventId}`,
-                                NotificationType.EVENTS
-                            );
-                        }
+                    if (!txIdStatus.isError()) {
+                        const refundStatus = await TransactionsDB.delete_transaction(this.db, txIdStatus.getData());
+                        if (refundStatus.isError()) return refundStatus.getResponse(reply);
+                        refundReleased = true;
                     }
-                } catch (e) {
-                    Logger.error("Error promoting user from waitlist:", e);
                 }
             }
 
-            return status.getResponse(reply);
+            await offerNextWaitlistPlace(this.db, eventId, true);
+
+            return reply.send({ message: status.getMessage(), refundReleased });
         });
 
         /**

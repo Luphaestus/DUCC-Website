@@ -46,7 +46,7 @@
     @include liquid-glass(null, var(--border-radius-lg));
     box-shadow: var(--shadow-glass);
     width: 100%;
-    max-width: 500px;
+    max-width: min(1440px, 94vw);
     max-height: 90vh;
     display: flex;
     flex-direction: column;
@@ -109,6 +109,131 @@
         }
     }
 
+}
+
+.c-modal-content:has(.finance-breakdown-content) {
+    padding: 0 !important;
+
+    .c-modal-body {
+        padding: 0 1.5rem 1.5rem;
+    }
+
+    .finance-breakdown-content {
+        min-width: 0;
+    }
+
+    .table-responsive {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .glass-table {
+        min-width: 620px;
+    }
+
+    @media (max-width: 600px) {
+        .c-modal-body {
+            padding: 0 0.75rem 0.75rem;
+        }
+    }
+}
+
+.c-modal-content:has(.expense-form) {
+    padding: 0 !important;
+
+    .c-modal-header {
+        padding: 1.25rem 1.5rem 0.75rem;
+    }
+
+    .c-modal-body {
+        padding: 0 1.5rem 1.5rem;
+    }
+
+    .expense-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+
+        > label {
+            margin: 0;
+        }
+
+        input:not([type="checkbox"]),
+        select,
+        textarea {
+            width: 100%;
+            margin: 0;
+        }
+
+        .grid-2-col {
+            gap: 1rem;
+            align-items: start;
+        }
+    }
+
+    .expense-form-section {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        padding: 1rem;
+        border: 1px solid rgba(var(--pico-color-rgb), 0.1);
+        border-radius: var(--border-radius-md);
+        background: rgba(var(--pico-background-color-rgb), 0.35);
+
+        label {
+            margin: 0;
+        }
+    }
+
+    .expense-field-label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .expense-checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin: 0;
+        padding: 0.75rem;
+        border: 1px solid rgba(var(--pico-color-rgb), 0.16);
+        border-radius: var(--border-radius-md);
+        background: rgba(var(--pico-background-color-rgb), 0.4);
+
+        input {
+            margin: 0;
+        }
+    }
+
+    .expense-member-picker {
+        min-width: 0;
+    }
+
+    .expense-calculation {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding: 0.9rem 1rem;
+        border-radius: var(--border-radius-md);
+        background: rgba(var(--pico-primary-rgb), 0.08);
+        color: var(--pico-muted-color);
+
+        strong {
+            color: var(--pico-contrast);
+        }
+    }
+
+    @media (max-width: 600px) {
+        .c-modal-header {
+            padding: 1rem 1rem 0.75rem;
+        }
+
+        .c-modal-body {
+            padding: 0 1rem 1rem;
+        }
+    }
 }
 
 .c-modal-close-btn {
