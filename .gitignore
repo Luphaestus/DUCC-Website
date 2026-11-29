@@ -152,7 +152,7 @@ database.db
 .env.deploy
 data/
 .data/
-
+*.sql
 *.gz
 
 # Local reference captures and saved pages (not source)
@@ -164,3 +164,4 @@ Caddyfile.local
 caddy-local-root.crt
 
 
+*.sql
