@@ -2,6 +2,18 @@ services:
   db:
     image: mysql:8.0
     restart: always
+    mem_limit: 336m
+    cpus: 0.75
+    command:
+      - --innodb-buffer-pool-size=128M
+      - --innodb-log-buffer-size=8M
+      - --innodb-redo-log-capacity=64M
+      - --max-connections=16
+      - --table-open-cache=256
+      - --thread-cache-size=8
+      - --tmp-table-size=8M
+      - --max-heap-table-size=8M
+      - --performance-schema=OFF
     environment:
       MYSQL_DATABASE: ${DB_NAME:-ducc_website}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
@@ -17,6 +29,8 @@ services:
   app:
     build: .
     env_file: .env
+    mem_limit: 384m
+    cpus: 1.0
     ports:
       - "127.0.0.1:3000:3000"
     expose:
@@ -33,6 +47,9 @@ services:
       - DB_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
       - DB_NAME=${DB_NAME:-ducc_website}
       - DB_PORT=3306
+      - DB_CONNECTION_LIMIT=${DB_CONNECTION_LIMIT:-8}
+      - DB_QUEUE_LIMIT=${DB_QUEUE_LIMIT:-32}
+      - NODE_OPTIONS=--max-old-space-size=256
       - SESSION_SECRET=${SESSION_SECRET:-dev-secret-key}
       - DOMAIN_NAME=${DOMAIN_NAME}
       - ORIGIN=${ORIGIN}
@@ -53,6 +70,8 @@ services:
   caddy:
     image: caddy:alpine
     restart: unless-stopped
+    mem_limit: 48m
+    cpus: 0.25
     ports:
       - "8088:80"
       - "8444:443"

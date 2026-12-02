@@ -36,6 +36,7 @@ RUN mkdir -p /app/data
 # Set environment to production
 ENV NODE_ENV=prod
 ENV DOCKER=true
+ENV NODE_OPTIONS=--max-old-space-size=256
 # Move database path via environment variable
 ENV DATABASE_PATH=/app/data/database.db
 

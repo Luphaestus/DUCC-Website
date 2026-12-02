@@ -18,7 +18,6 @@ import fastifyPassport from '@fastify/passport';
 import fastifyRateLimit from '@fastify/rate-limit';
 import middie from '@fastify/middie';
 import colors from 'ansi-colors';
-import cliProgress from 'cli-progress';
 
 import { connect, DatabaseWrapper } from './db/db.js';
 import { ensureSchema } from './db/init/tables.js';
@@ -28,9 +27,6 @@ import Logger from './misc/Logger.js';
 import config from './config.js';
 
 import { EmailManager } from './emails/EmailManager.js';
-import { GmailProvider } from './emails/providers/GmailProvider.js';
-import { GmailAPIProvider } from './emails/providers/GmailAPIProvider.js';
-import { BrevoProvider } from './emails/providers/BrevoProvider.js';
 import { installDebugPreviewAuthHook } from './misc/debugPreviewAuth.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -92,7 +88,7 @@ const startServer = async () => {
     await fastify.register(fastifyFormbody);
     await fastify.register(fastifyMultipart, {
       limits: {
-        fileSize: 50 * 1024 * 1024, // 50MB
+        fileSize: 11 * 1024 * 1024, // Preserve the largest imported PDF while bounding concurrent upload memory.
       }
     });
     await fastify.register(fastifyCookie);
@@ -253,12 +249,14 @@ const startServer = async () => {
     // Initialize Email Manager
     const emailManager = EmailManager.getInstance();
     if (config.email.brevoApiKey && config.email.fromEmail) {
+      const { BrevoProvider } = await import('./emails/providers/BrevoProvider.js');
       emailManager.setProvider(new BrevoProvider(
           config.email.brevoApiKey,
           config.email.fromEmail,
           config.email.fromName
       ));
     } else if(config.email.clientId && config.email.clientSecret && config.email.refreshToken && config.email.user) {
+      const { GmailAPIProvider } = await import('./emails/providers/GmailAPIProvider.js');
       emailManager.setProvider(new GmailAPIProvider(
         config.email.user,
         config.email.clientId,
@@ -267,6 +265,7 @@ const startServer = async () => {
       ));
       Logger.info('Email system initialized with Gmail API provider (HTTPS/443).');
     } else if (config.email.user && config.email.pass) {
+      const { GmailProvider } = await import('./emails/providers/GmailProvider.js');
       emailManager.setProvider(new GmailProvider(config.email.user, config.email.pass));
       Logger.info('Email system initialized with Gmail SMTP provider.');
     } else {

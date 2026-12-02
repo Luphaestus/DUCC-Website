@@ -62,6 +62,31 @@ CSRF protection, rate limiting, and `Secure` session cookies. Do not expose
 `npm run dev` publicly: it disables rate limiting and injects the LiveReload
 snippet.
 
+### Resource budget
+
+The Docker Compose services have hard memory limits totaling 768 MiB:
+
+| Service | Memory limit | CPU limit |
+|---|---:|---:|
+| App | 384 MiB | 1 CPU |
+| MySQL | 336 MiB | 0.75 CPU |
+| Caddy | 48 MiB | 0.25 CPU |
+
+This leaves about 256 MiB for the Docker daemon and host OS on a 1 GiB Droplet.
+The deployment host is also expected to have swap configured as additional
+out-of-memory headroom; swap is not physical RAM and sustained swapping can
+significantly hurt response times.
+The Node heap is capped at 256 MiB. MySQL's buffer pool and connection count
+are also bounded, and the app uses an 8-connection database pool with a bounded
+queue. Uploads are limited to 11 MiB; PDF, DOCX, and text extraction plus its
+database write are serialized, and parser dependencies are loaded only when
+needed. The largest PDF currently in `data/files/` is about 10.58 MiB.
+
+These are container limits, not a guarantee that every workload completes
+without an out-of-memory kill. Host and Docker overhead varies; measure the
+deployed stack under representative traffic before sizing the DigitalOcean
+Droplet.
+
 ### Before exposing it
 
 - Reseed the database with `npx tsx server/db/init/init.ts --reseed`. Development

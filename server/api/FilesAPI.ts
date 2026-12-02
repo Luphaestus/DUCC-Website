@@ -21,8 +21,27 @@ import { DatabaseWrapper } from '../db/db.js';
 import { pipeline } from 'stream/promises';
 
 const require = createRequire(import.meta.url);
-const pdf = require('pdf-parse');
-const mammoth = require('mammoth');
+
+class FileExtractionQueue {
+    private tail: Promise<void> = Promise.resolve();
+
+    async run<T>(operation: () => Promise<T>): Promise<T> {
+        const previous = this.tail;
+        let release!: () => void;
+        this.tail = new Promise<void>(resolve => {
+            release = resolve;
+        });
+
+        await previous;
+        try {
+            return await operation();
+        } finally {
+            release();
+        }
+    }
+}
+
+const fileExtractionQueue = new FileExtractionQueue();
 
 export default class FilesAPI {
     app: FastifyInstance;
@@ -161,33 +180,8 @@ export default class FilesAPI {
                         defaultTitle = defaultTitle.slice(0, -originalExt.length);
                     }
 
-                    let content: string | null = null;
                     const stats = await fs.promises.stat(path.join(this.uploadDir, dbFilename));
-
-                    if (fileTypeResult.mime === 'text/plain') {
-                        try {
-                            content = await fs.promises.readFile(path.join(this.uploadDir, dbFilename), 'utf8');
-                        } catch (err) {
-                            Logger.error('Failed to read text file content:', err);
-                        }
-                    } else if (fileTypeResult.mime === 'application/pdf') {
-                        try {
-                            const dataBuffer = await fs.promises.readFile(path.join(this.uploadDir, dbFilename));
-                            const pdfData = await pdf(dataBuffer);
-                            content = pdfData.text;
-                        } catch (err) {
-                            Logger.error('Failed to extract PDF content:', err);
-                        }
-                    } else if (fileTypeResult.mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
-                        try {
-                            const result = await mammoth.extractRawText({ path: path.join(this.uploadDir, dbFilename) });
-                            content = result.value;
-                        } catch (err) {
-                            Logger.error('Failed to extract DOCX content:', err);
-                        }
-                    }
-
-                    const data = {
+                    const createFileRecord = (content: string | null) => FilesDB.createFile(this.db, {
                         title: body.title || defaultTitle,
                         author: body.author || (request.user.first_name + ' ' + request.user.last_name),
                         date: body.date,
@@ -197,8 +191,49 @@ export default class FilesAPI {
                         category_id: body.categoryId,
                         visibility: body.visibility || 'members',
                         content: content
+                    });
+
+                    const extractContent = async (): Promise<string | null> => {
+                        if (fileTypeResult.mime === 'text/plain') {
+                            return fs.promises.readFile(path.join(this.uploadDir, dbFilename), 'utf8');
+                        }
+                        if (fileTypeResult.mime === 'application/pdf') {
+                            const dataBuffer = await fs.promises.readFile(path.join(this.uploadDir, dbFilename));
+                            const pdf = require('pdf-parse');
+                            const pdfData = await pdf(dataBuffer);
+                            return pdfData.text;
+                        }
+                        if (fileTypeResult.mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+                            const mammoth = require('mammoth');
+                            const result = await mammoth.extractRawText({ path: path.join(this.uploadDir, dbFilename) });
+                            return result.value;
+                        }
+                        return null;
                     };
-                    const status = await FilesDB.createFile(this.db, data);
+
+                    const needsExtraction = [
+                        'text/plain',
+                        'application/pdf',
+                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                    ].includes(fileTypeResult.mime);
+
+                    const status = needsExtraction
+                        ? await fileExtractionQueue.run(async () => {
+                            let content: string | null = null;
+                            try {
+                                content = await extractContent();
+                            } catch (error) {
+                                const message = fileTypeResult.mime === 'text/plain'
+                                    ? 'Failed to read text file content:'
+                                    : fileTypeResult.mime === 'application/pdf'
+                                        ? 'Failed to extract PDF content:'
+                                        : 'Failed to extract DOCX content:';
+                                Logger.error(message, error);
+                            }
+                            return createFileRecord(content);
+                        })
+                        : await createFileRecord(null);
+
                     if (status.isError()) {
                         return status.getResponse(reply);
                     }

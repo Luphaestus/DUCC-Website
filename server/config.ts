@@ -97,8 +97,8 @@ const config: Config = {
         database: (process.env.NODE_ENV === 'test' ? 'ducc_test' : (process.env.DB_NAME || 'ducc_website')) + (process.env.VITEST_WORKER_ID ? `_${process.env.VITEST_WORKER_ID}` : ''),
         port: parseInt(process.env.DB_PORT || '3306', 10),
         waitForConnections: true,
-        connectionLimit: 10,
-        queueLimit: 0
+        connectionLimit: parseInt(process.env.DB_CONNECTION_LIMIT || '8', 10),
+        queueLimit: parseInt(process.env.DB_QUEUE_LIMIT || '32', 10)
     },
     email: {
         user: process.env.EMAIL_USER || null,
