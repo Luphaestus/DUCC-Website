@@ -15,6 +15,7 @@ import { Tag } from '../widgets/Tag';
 import Avatar from "@/components/Avatar";
 import Markdown from "@/components/Markdown";
 import Modal from "@/components/Modal";
+import { showConfirmModal, showYesNoModal } from "@/utils/modal";
 
 export default function EventDetailPage() {
     const params = useParams();
@@ -186,6 +187,15 @@ export default function EventDetailPage() {
             return { text: 'Event Ended', disabled: true, class: 'secondary outline' };
         }
 
+        if (status === 'canceled' && !user?.is_instructor) {
+            return {
+                text: 'Event Canceled',
+                disabled: true,
+                class: 'secondary outline',
+                message: 'This event has been canceled.'
+            };
+        }
+
         const refundCutoff = event?.upfront_refund_cutoff ? new Date(event.upfront_refund_cutoff) : null;
         const refundPassed = refundCutoff && new Date() > refundCutoff;
 
@@ -259,14 +269,32 @@ export default function EventDetailPage() {
             };
         }
 
+        if (!user.is_member && Number(user.free_sessions ?? 0) <= 0) {
+            return { text: 'Join Event', disabled: true, class: 'primary' };
+        }
+
         return {
             text: 'Join Event',
             action: handleAttend,
             class: 'primary',
-            message: debtStatus()?.overLimit
-                ? `Your balance is below the club debt limit. You have ${debtStatus()?.daysRemaining ?? 0} day(s) to agree a repayment plan.`
-                : refundPassed ? 'The refund deadline for this event has passed. If you join and then leave, you may not be refunded.' : null
+            message: status === 'canceled' && user?.is_instructor
+                ? 'This event is currently canceled. When you join, you can choose whether to uncancel it.'
+                : debtStatus()?.overLimit
+                    ? `Your balance is below the club debt limit. You have ${debtStatus()?.daysRemaining ?? 0} day(s) to agree a repayment plan.`
+                    : refundPassed ? 'The refund deadline for this event has passed. If you join and then leave, you may not be refunded.' : null
         };
+    });
+
+    const freeSessionsNotice = createMemo(() => {
+        const user = userStatus();
+        if (!user || user.is_member || isAttending()) return null;
+
+        const freeSessions = Math.max(0, Number(user.free_sessions ?? 0));
+        if (freeSessions === 0) {
+            return 'You cannot join events because you are not a member.';
+        }
+
+        return `You have ${freeSessions} free event${freeSessions === 1 ? '' : 's'} left.`;
     });
 
     const handleAttend = async () => {
@@ -275,7 +303,17 @@ export default function EventDetailPage() {
             return;
         }
         try {
-            await apiRequest('POST', `/api/event/${eventId()}/attend`, {});
+            let uncancelChoice: boolean | undefined = undefined;
+            if (eventData()?.is_canceled && userStatus()?.is_instructor) {
+                const choice = await showYesNoModal(
+                    'Uncancel Event?',
+                    'Do you want to uncancel the event?'
+                );
+                if (choice === null) return;
+                uncancelChoice = choice;
+            }
+
+            await apiRequest('POST', `/api/event/${eventId()}/attend`, uncancelChoice !== undefined ? { uncancel: uncancelChoice } : {});
             const upfrontCost = Number(eventData()?.upfront_cost || 0);
             if (upfrontCost > 0) {
                 notifyAccountBalanceChanged();
@@ -290,10 +328,19 @@ export default function EventDetailPage() {
                     ]
                 });
             }
-            notify('Success', 'Joined event!', 'success');
+            notify(
+                'Success',
+                uncancelChoice === true
+                    ? 'Joined event and uncanceled it!'
+                    : uncancelChoice === false
+                        ? 'Joined event (event remains canceled).'
+                        : 'Joined event!',
+                'success'
+            );
             refetchAttendees();
             refetchEvent();
             refetchCoachCount();
+            refetchUserStatus();
             refetchDebtStatus();
         } catch (e: any) {
             notify('Error', e.message, 'error');
@@ -302,6 +349,30 @@ export default function EventDetailPage() {
 
     const handleLeave = async () => {
         try {
+            const event = eventData();
+            const user = userStatus();
+            const eventRequiresCoach = event?.requires_coach === undefined || (event?.requires_coach !== false && event?.requires_coach !== 0);
+            const hasStarted = event ? new Date() >= new Date(event.start) : false;
+
+            if (!event?.is_canceled && !hasStarted && user?.is_instructor && eventRequiresCoach) {
+                let currentCoaches = coachCount() || 0;
+                try {
+                    const res = await apiRequest('GET', `/api/event/${eventId()}/coachCount`, null, true);
+                    if (typeof res?.count === 'number') currentCoaches = res.count;
+                } catch {
+                    // Fall back to cached coachCount
+                }
+
+                if (currentCoaches <= 1) {
+                    const confirmed = await showConfirmModal(
+                        'Leave Event?',
+                        'Leaving this event will cancel it. Are you sure you want to leave?',
+                        { confirmText: 'Yes', cancelText: 'No' }
+                    );
+                    if (!confirmed) return;
+                }
+            }
+
             const leaveResult = await apiRequest('POST', `/api/event/${eventId()}/leave`, {});
             const upfrontCost = Number(eventData()?.upfront_cost || 0);
             const refundCutoff = eventData()?.upfront_refund_cutoff
@@ -324,10 +395,11 @@ export default function EventDetailPage() {
                     ]
                 });
             }
-            notify('Success', 'Left event', 'success');
+            notify('Success', leaveResult?.canceled ? 'Left event. The event has been canceled.' : 'Left event', 'success');
             refetchAttendees();
             refetchEvent();
             refetchCoachCount();
+            refetchUserStatus();
         } catch (e: any) {
             notify('Error', e.message, 'error');
         }
@@ -372,6 +444,12 @@ export default function EventDetailPage() {
                                 <div class="event-modal-header event-image-header" style={{ "--event-image-url": `url('${event().image_url || '/api/files/1/download?view=true'}')` }}>
                                     <div class="header-content">
                                         <div class="event-tags">
+                                            <Show when={event().is_canceled}>
+                                                <Tag name="Canceled" color="red" dimmed={true} />
+                                            </Show>
+                                            <Show when={event().status && !['confirmed', 'pending', 'scheduled'].includes(event().status.toLowerCase())}>
+                                                <Tag name={event().status} color="orange" dimmed={true} />
+                                            </Show>
                                             <For each={event().tags}>
                                                 {(tag) => <Tag name={tag.name} color={tag.color} dimmed={true} />}
                                             </For>
@@ -381,6 +459,18 @@ export default function EventDetailPage() {
                                     </div>
                                 </div>
                                 <div class="event-modal-body">
+                                    <Show when={event().is_canceled}>
+                                        <div class="event-top-banner canceled-banner">
+                                            <div>
+                                                <strong>This event has been canceled</strong>
+                                                <p>
+                                                    {userStatus()?.is_instructor
+                                                        ? 'As a coach, you can still join this event and choose whether to uncancel it.'
+                                                        : 'Signups are currently closed because this event is canceled.'}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </Show>
                                     <Show when={event().enable_waitlist &&
                                         !isAttending() &&
                                         !searchParams.waitlistToken &&
@@ -537,6 +627,14 @@ export default function EventDetailPage() {
                                                     {isLoadingDebtContact() ? 'Loading contact…' : 'Discuss a repayment plan'}
                                                 </button>
                                             </div>
+                                        </Show>
+                                        <Show when={freeSessionsNotice()}>
+                                            {(message) => (
+                                                <div class="action-notice">
+                                                    <FaSolidCircleInfo />
+                                                    <p>{message()}</p>
+                                                </div>
+                                            )}
                                         </Show>
                                         <Show when={joinButtonInfo().message}>
                                             <div class="action-notice">

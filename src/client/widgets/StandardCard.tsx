@@ -11,6 +11,7 @@ export interface EventData {
     id: number;
     start: string | Date;
     end: string | Date;
+    status?: string;
     is_canceled: boolean;
     tags?: any[];
     is_offsite: boolean;
@@ -77,6 +78,12 @@ export function StandardCard(props: { event: EventData, paused?: boolean }) {
 
     // Visible only to coaches or users already signed up for this event
     const showNoCoachBadge = () => !isCanceled() && !isPast() && needsCoach() && (!!user()?.is_instructor || isAttending());
+
+    const customStatus = () => {
+        const s = props.event.status?.trim();
+        if (!s || ['confirmed', 'pending', 'scheduled'].includes(s.toLowerCase())) return null;
+        return s;
+    };
 
     const formatReasonLabel = (reason?: string | null): string | null => {
         if (!reason) return null;
@@ -205,6 +212,9 @@ export function StandardCard(props: { event: EventData, paused?: boolean }) {
                     <div class="footer-right" style={{ display: 'flex', gap: '0.4rem', 'align-items': 'center' }}>
                         <Show when={showNoCoachBadge()}>
                             <span class="status-badge error">No Coach</span>
+                        </Show>
+                        <Show when={!isCanceled() && !isPast() && customStatus()}>
+                            {(label) => <span class="status-badge warning">{label()}</span>}
                         </Show>
                         <Show when={statusBadge()}>
                             {(badge) => (

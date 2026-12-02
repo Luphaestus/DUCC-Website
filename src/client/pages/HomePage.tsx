@@ -71,7 +71,7 @@ export default function HomePage() {
         </div>
 
         <div class="hero-title">
-          <h1>Welcome to<br />Durham  University<br />Canoe Club</h1>
+          <h1>Welcome to<br />Durham University<br />Canoe Club</h1>
           <p>Paddle, Compete, Explore. Connect.</p>
         </div>
 

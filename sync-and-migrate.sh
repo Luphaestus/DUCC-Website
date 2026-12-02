@@ -2,42 +2,55 @@
 set -euo pipefail
 
 # --- Configuration ---
-REMOTE_HOST="root@100.75.198.5"
+LEGACY_HOST="root@100.75.198.5"
 SSH_KEY="$HOME/.ssh/id_ed25519"
 REMOTE_DB="CanoeWebsite"
 
-LOCAL_HOST="127.0.0.1"
-LOCAL_PORT="3306"
-LOCAL_USER="root"
-LOCAL_PASS="password"
+OCI_SSH_ALIAS="oci-ducc"
+OCI_APP_DIR="/home/opc/ducc"
 LOCAL_LEGACY_DB="CanoeWebsite_legacy"
-
-MIGRATE_SCRIPT="run-migration-test.ts"
 
 BACKUP_DIR="./backups"
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
-BACKUP_FILE="${BACKUP_DIR}/${REMOTE_DB}_${TIMESTAMP}.sql.gz"
+FILENAME="${REMOTE_DB}_${TIMESTAMP}.sql.gz"
+LOCAL_BACKUP="${BACKUP_DIR}/${FILENAME}"
 
 mkdir -p "$BACKUP_DIR"
 
-echo "1. Streaming consistent dump of '${REMOTE_DB}' from ${REMOTE_HOST}..."
-ssh -i "$SSH_KEY" "$REMOTE_HOST" \
+echo "1. Downloading compressed dump of '${REMOTE_DB}' from ${LEGACY_HOST}..."
+ssh -i "$SSH_KEY" "$LEGACY_HOST" \
   "mysqldump --single-transaction --quick --routines --triggers --hex-blob ${REMOTE_DB}" \
-  | gzip > "$BACKUP_FILE"
+  | gzip > "$LOCAL_BACKUP"
+echo "   Saved locally: ${LOCAL_BACKUP} ($(du -h "$LOCAL_BACKUP" | cut -f1))"
 
-echo "   Saved local snapshot to ${BACKUP_FILE} ($(du -h "$BACKUP_FILE" | cut -f1))"
+echo "2. Uploading dump to /tmp and migration script to ${OCI_SSH_ALIAS}..."
+scp "$LOCAL_BACKUP" "${OCI_SSH_ALIAS}:/tmp/${FILENAME}"
+scp ./run-migration-test.ts "${OCI_SSH_ALIAS}:${OCI_APP_DIR}/run-migration-test.ts"
 
-echo "2. Recreating local '${LOCAL_LEGACY_DB}' database..."
-MYSQL_PWD="$LOCAL_PASS" mysql -h "$LOCAL_HOST" -P "$LOCAL_PORT" -u "$LOCAL_USER" -e \
-  "DROP DATABASE IF EXISTS \`${LOCAL_LEGACY_DB}\`; CREATE DATABASE \`${LOCAL_LEGACY_DB}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+echo "3. Importing dump and running migration locally on ${OCI_SSH_ALIAS}..."
+ssh "$OCI_SSH_ALIAS" "bash -s" << EOF_REMOTE
+  set -euo pipefail
+  cd "${OCI_APP_DIR}"
 
-echo "3. Importing dump into '${LOCAL_LEGACY_DB}'..."
-gunzip -c "$BACKUP_FILE" | MYSQL_PWD="$LOCAL_PASS" mysql -h "$LOCAL_HOST" -P "$LOCAL_PORT" -u "$LOCAL_USER" "$LOCAL_LEGACY_DB"
+  # Copy updated migration script directly into the running container
+  docker cp run-migration-test.ts ducc-app-1:/app/run-migration-test.ts
 
-echo "4. Running TypeScript migration script (${MIGRATE_SCRIPT} --no-seed)..."
-npx tsx "$MIGRATE_SCRIPT" --no-seed
+  # Extract DB_ROOT_PASSWORD safely
+  DB_ROOT_PASS=\$(grep '^DB_ROOT_PASSWORD=' .env | cut -d= -f2- | tr -d '\r' | sed -e 's/^["'\'']//' -e 's/["'\'']\$//')
 
-if [[ "${1:-}" == "--dev" ]]; then
-  echo "5. Starting dev server..."
-  npm run dev
-fi
+  echo "   -> Recreating '${LOCAL_LEGACY_DB}' inside db container..."
+  docker compose exec -T -e MYSQL_PWD="\$DB_ROOT_PASS" db mysql -u root -e \
+    "DROP DATABASE IF EXISTS \\\`${LOCAL_LEGACY_DB}\\\`; CREATE DATABASE \\\`${LOCAL_LEGACY_DB}\\\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;" < /dev/null
+
+  echo "   -> Importing /tmp/${FILENAME} into '${LOCAL_LEGACY_DB}'..."
+  gunzip -c "/tmp/${FILENAME}" | docker compose exec -T -e MYSQL_PWD="\$DB_ROOT_PASS" db mysql -u root "${LOCAL_LEGACY_DB}"
+
+  echo "   -> Running run-migration-test.ts inside app container..."
+  docker compose exec -T -e DB_HOST=db -e DB_PORT=3306 app npx tsx run-migration-test.ts --no-seed < /dev/null
+
+  echo "   -> Cleaning up remote dump file and restarting app..."
+  rm -f "/tmp/${FILENAME}"
+  docker compose restart app
+EOF_REMOTE
+
+echo "Done. OCI database and files migrated locally on server."

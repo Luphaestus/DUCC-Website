@@ -1,0 +1,41 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "OCI: Live Sync & Vite Watch",
+      "type": "shell",
+      "command": "bash -c 'trap \"exit 0\" INT TERM; while true; do ./.vscode/sync-oci.sh; status=$?; echo \"[sync exited with $status, restarting in 2s...]\"; sleep 2; done'",
+      "runOptions": {
+        "runOn": "folderOpen"
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "dedicated",
+        "close": false,
+        "showReuseMessage": false,
+        "icon": {
+          "id": "sync"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "OCI: Stream Server Logs",
+      "type": "shell",
+      "command": "bash -c 'trap \"exit 0\" INT TERM; while true; do ssh -t oci-ducc \"cd /home/opc/ducc && docker compose logs -f --tail=50 app\"; status=$?; echo \"[log stream exited ($status), reconnecting in 2s...]\"; sleep 2; done'",
+      "runOptions": {
+        "runOn": "folderOpen"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "close": false,
+        "showReuseMessage": false,
+        "icon": {
+          "id": "output"
+        }
+      },
+      "problemMatcher": []
+    }
+  ]
+}

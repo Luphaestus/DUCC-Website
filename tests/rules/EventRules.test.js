@@ -119,13 +119,23 @@ describe('rules/EventRules', () => {
             expect(status.getMessage()).toMatch(/not required/i);
         });
 
-        test('Denied: joining a canceled event', async () => {
+        test('Denied: non-instructor joining a canceled event', async () => {
             await world.db.run('UPDATE events SET is_canceled = 1 WHERE id = ?', [event.id]);
             const updated = await world.db.get('SELECT * FROM events WHERE id = ?', [event.id]);
             const status = await EventRules.canJoinEvent(world.db, updated, user);
             
             expect(status.getStatus()).toBe(400);
             expect(status.getMessage()).toMatch(/canceled/i);
+        });
+
+        test('Allowed: instructor can join a canceled event', async () => {
+            await world.db.run('UPDATE events SET is_canceled = 1 WHERE id = ?', [event.id]);
+            const updated = await world.db.get('SELECT * FROM events WHERE id = ?', [event.id]);
+            const coach = await world.db.get('SELECT * FROM users WHERE first_name = "coach"');
+            await world.db.run('DELETE FROM event_attendees WHERE event_id = ? AND user_id = ?', [event.id, coach.id]);
+            const status = await EventRules.canJoinEvent(world.db, updated, coach);
+
+            expect(status.isError()).toBe(false);
         });
 
         /** Test future event requirement. */

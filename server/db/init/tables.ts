@@ -190,7 +190,7 @@ export async function createTables(db: DatabaseWrapper): Promise<string[]> {
         max_attendees INT,
         upfront_cost DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
         upfront_refund_cutoff DATETIME,
-        status ENUM('confirmed', 'pending', 'scheduled') NOT NULL DEFAULT 'confirmed',
+        status VARCHAR(100) NOT NULL DEFAULT 'confirmed',
         visible_at DATETIME,
         is_canceled TINYINT(1) NOT NULL DEFAULT 0,
         enable_waitlist TINYINT(1) NOT NULL DEFAULT 1,

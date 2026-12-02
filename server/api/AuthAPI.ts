@@ -110,6 +110,21 @@ export default class Auth {
         }
     }
 
+
+    private static readonly EMAIL_COOLDOWN_MS = 60_000;
+    private emailCooldowns = new Map<string, number>();
+
+    private getEmailCooldownSeconds(type: 'reset' | 'verification', email: string): number {
+        const key = `${type}:${email.replace(/\s/g, '').toLowerCase()}`;
+        const now = Date.now();
+        const prev = this.emailCooldowns.get(key);
+        if (prev && now - prev < Auth.EMAIL_COOLDOWN_MS) {
+            return Math.ceil((Auth.EMAIL_COOLDOWN_MS - (now - prev)) / 1000);
+        }
+        this.emailCooldowns.set(key, now);
+        return 0;
+    }
+
     private sendVerificationEmail(email: string, name: string, token: string) {
         const verifyUrl = buildTrustedPublicUrl(`/api/auth/verify/${encodeURIComponent(token)}`);
 
@@ -321,6 +336,28 @@ export default class Auth {
             } catch (err) {
                 Logger.error(err);
                 return reply.status(500).send({ message: 'Failed to resend verification.' });
+            }
+        });
+
+        /**
+        * Check if a password reset / migration token is valid on page load.
+        */
+        this.app.get('/api/auth/verify-reset-token', async (request: FastifyRequest, reply: FastifyReply) => {
+            const { token } = request.query as { token?: string };
+            if (!token || typeof token !== 'string' || !token.trim()) {
+                return reply.status(400).send({ valid: false, message: 'Missing token.' });
+            }
+
+            try {
+                const record = await AuthDB.getValidPasswordReset(this.db, token.trim());
+                if (!record) {
+                    return reply.status(400).send({ valid: false, message: 'This link is invalid or has expired.' });
+                }
+
+                return reply.send({ valid: true });
+            } catch (err) {
+                Logger.error(err);
+                return reply.status(500).send({ valid: false, message: 'Failed to verify token.' });
             }
         });
 
@@ -841,11 +878,24 @@ export default class Auth {
         /**
          * Set new password with token.
          */
+        /**
+         * Set new password with token.
+         */
         const setPasswordHandler = async (request: FastifyRequest, reply: FastifyReply) => {
             const { token, password } = request.body as any;
             const newPassword = password || (request.body as any).newPassword;
 
-            if (!token || !newPassword) return reply.status(400).send({ message: 'Token and new password required.' });
+            if (!token || !newPassword) {
+                return reply.status(400).send({ message: 'Token and new password required.' });
+            }
+
+            const passwordError = ValidationRules.validate('password', newPassword);
+            if (passwordError) {
+                return reply.status(400).send({
+                    message: passwordError,
+                    errors: { password: passwordError }
+                });
+            }
 
             try {
                 const resetRecord = await AuthDB.getValidPasswordReset(this.db, token);
@@ -873,7 +923,17 @@ export default class Auth {
          */
         this.app.post('/api/auth/change-password', { preHandler: [checkAuthentication()] }, async (request: any, reply: FastifyReply) => {
             const { currentPassword, newPassword } = request.body as any;
-            if (!currentPassword || !newPassword) return reply.status(400).send({ message: 'Current and new password required.' });
+            if (!currentPassword || !newPassword) {
+                return reply.status(400).send({ message: 'Current and new password required.' });
+            }
+
+            const passwordError = ValidationRules.validate('password', newPassword);
+            if (passwordError) {
+                return reply.status(400).send({
+                    message: passwordError,
+                    errors: { password: passwordError }
+                });
+            }
 
             try {
                 const user = await AuthDB.getUserById(this.db, request.user.id);

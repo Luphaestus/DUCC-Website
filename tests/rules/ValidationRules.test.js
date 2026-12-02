@@ -59,6 +59,12 @@ describe('rules/ValidationRules', () => {
             expect(ValidationRules.validate('phone', '123456')).toBeDefined(); // Short
             expect(ValidationRules.validate('phone', '1234567890123456')).toBeDefined(); // Long
             expect(ValidationRules.validate('phone', 'abc1234567')).toBeDefined();
+            expect(ValidationRules.validate('phone', '0123.456')).toBeDefined();
+        });
+
+        test('Accepts values at the server-defined length boundaries', () => {
+            expect(ValidationRules.validate('phone', '1234567')).toBeNull();
+            expect(ValidationRules.validate('phone', '123456789012345')).toBeNull();
         });
     });
 

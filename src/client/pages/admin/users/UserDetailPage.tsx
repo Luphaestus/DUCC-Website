@@ -18,6 +18,7 @@ import OverviewTab from "./tabs/OverviewTab";
 import ProfileTab from "./tabs/ProfileTab";
 import AccessTab from "./tabs/AccessTab";
 import TransactionsTab from "./tabs/TransactionsTab";
+import AdvancedTab from "./tabs/AdvancedTab";
 
 export default function UserDetailPage() {
     const { notify } = useNotifications();
@@ -38,6 +39,11 @@ export default function UserDetailPage() {
     });
 
     const canManageUsers = () => viewerPerms()?.includes('user.manage') || viewerPerms()?.includes('user.read');
+    const canEditAdvanced = () => {
+        const permissions = viewerPerms() || [];
+        return permissions.includes('user.manage')
+            || (permissions.includes('user.read') && permissions.includes('user.write'));
+    };
     const canManageTransactions = () => viewerPerms()?.includes('transaction.manage') || viewerPerms()?.includes('transaction.read');
     const canWriteTransactions = () => viewerPerms()?.includes('transaction.manage') || viewerPerms()?.includes('transaction.write');
     const isExec = () => (viewerPerms()?.length || 0) > 0;
@@ -135,7 +141,13 @@ export default function UserDetailPage() {
                                     </button>
                                     <button class="nav-item" classList={{ active: currentTab() === 'profile' }} onClick={() => setSearchParams({ tab: 'profile' })}>
                                         <FaSolidUser /> Account Details
-                                    </button>                                <Show when={canManageUsers()}>
+                                    </button>
+                                    <Show when={canEditAdvanced()}>
+                                        <button class="nav-item" classList={{ active: currentTab() === 'advanced' }} onClick={() => setSearchParams({ tab: 'advanced' })}>
+                                            <FaSolidIdCard /> Advanced
+                                        </button>
+                                    </Show>
+                                    <Show when={canManageUsers()}>
                                         <button class="nav-item" classList={{ active: currentTab() === 'access' }} onClick={() => setSearchParams({ tab: 'access' })}>
                                             <FaSolidShieldHalved /> Access
                                         </button>
@@ -161,6 +173,13 @@ export default function UserDetailPage() {
                                     </Show>
                                     <Show when={currentTab() === 'profile'}>
                                         <ProfileTab user={userData()} permissions={viewerPerms() || []} canManageUsers={canManageUsers() || false} isExec={isExec()} refetchUser={refetch} />
+                                    </Show>
+                                    <Show when={currentTab() === 'advanced' && canEditAdvanced()}>
+                                        <AdvancedTab
+                                            user={userData()}
+                                            canManagePermanentMembership={viewerPerms()?.includes('user.manage') || false}
+                                            refetchUser={refetch}
+                                        />
                                     </Show>
                                     <Show when={currentTab() === 'access'}>
                                         <AccessTab user={userData()} refetchUser={refetch} />

@@ -106,6 +106,7 @@ export default class AttendanceAPI {
             }
 
             try {
+                let uncanceledEvent = false;
                 const resultStatus = await this.db.transaction(async (trxDb) => {
                     await trxDb.get('SELECT id FROM events WHERE id = ? FOR UPDATE', [eventId]);
                     const pendingOffer = await trxDb.get(
@@ -125,9 +126,11 @@ export default class AttendanceAPI {
                     if (canJoin.isError()) return canJoin;
 
                     const membershipStatus = user.getData();
+                    const shouldUncancel = request.body?.uncancel !== false;
 
-                    if (membershipStatus.is_instructor && event.is_canceled) {
+                    if (membershipStatus.is_instructor && event.is_canceled && shouldUncancel) {
                         await EventsDB.setEventCancellation(trxDb, eventId, false);
+                        uncanceledEvent = true;
                     }
 
                     if (!membershipStatus.is_member) {
@@ -174,8 +177,14 @@ export default class AttendanceAPI {
                     user: userFull.getData(), 
                     action: 'joined' 
                 });
+                if (uncanceledEvent) {
+                    EventHub.broadcast('event_update', { action: 'updated', eventId });
+                }
                 
-                return resultStatus.getResponse(reply);
+                return reply.status(resultStatus.getStatus()).send({
+                    message: resultStatus.getMessage(),
+                    uncanceled: uncanceledEvent
+                });
             } catch (error: any) {
                 Logger.error(error);
                 return reply.status(500).send({ message: 'Internal server error' });
@@ -197,15 +206,12 @@ export default class AttendanceAPI {
             if (eventRes.isError()) return reply.status(404).send({ message: 'Event not found' });
             const event = eventRes.getData();
 
-            if (event.is_canceled) return reply.status(400).send({ message: 'Event is canceled' });
+            const membershipStatus = await UserDB.getElementsById(this.db, request.user.id, ['is_instructor', 'is_member', 'free_sessions']);
+            if (membershipStatus.isError()) return membershipStatus.getResponse(reply);
+            const userData = membershipStatus.getData();
 
-            const userStatus = await UserDB.getElementsById(this.db, request.user.id, ['is_instructor']);
-            const requiresCoach = event.requires_coach === undefined || (event.requires_coach !== false && event.requires_coach !== 0);
-            if (requiresCoach && !!userStatus.getData().is_instructor) {
-                const coachCount = await AttendanceDB.getCoachesAttendingCount(this.db, eventId);
-                if (coachCount === 1) {
-                    await EventsDB.setEventCancellation(this.db, eventId, true);
-                }
+            if (event.is_canceled && !userData.is_instructor) {
+                return reply.status(400).send({ message: 'Event is canceled' });
             }
 
             const startDate = new Date(event.start);
@@ -214,11 +220,18 @@ export default class AttendanceAPI {
             if (now >= endDate) return reply.status(400).send({ message: 'Event ended' });
             else if (now >= startDate) return reply.status(400).send({ message: 'Event started' });
 
-            const membershipStatus = await UserDB.getElementsById(this.db, request.user.id, ['is_member', 'free_sessions']);
-            if (membershipStatus.isError()) return membershipStatus.getResponse(reply);
+            let canceledEvent = false;
+            const requiresCoach = event.requires_coach === undefined || (event.requires_coach !== false && event.requires_coach !== 0);
+            if (!event.is_canceled && requiresCoach && !!userData.is_instructor) {
+                const coachCount = await AttendanceDB.getCoachesAttendingCount(this.db, eventId);
+                if (coachCount === 1) {
+                    await EventsDB.setEventCancellation(this.db, eventId, true);
+                    canceledEvent = true;
+                }
+            }
 
-            if (!membershipStatus.getData().is_member) {
-                const updateStatus = await UserDB.writeElementsById(this.db, request.user.id, { free_sessions: membershipStatus.getData().free_sessions + 1 });
+            if (!userData.is_member) {
+                const updateStatus = await UserDB.writeElementsById(this.db, request.user.id, { free_sessions: userData.free_sessions + 1 });
                 if (updateStatus.isError()) return updateStatus.getResponse(reply);
             }
 
@@ -227,22 +240,33 @@ export default class AttendanceAPI {
 
             const EventHub = (await import('../../misc/EventHub.js')).default;
             EventHub.broadcast('attendance_update', { eventId, userId: request.user.id, action: 'left' });
+            if (canceledEvent) {
+                EventHub.broadcast('event_update', { action: 'cancelled', eventId });
+            }
 
             let refundReleased = false;
             if (event.upfront_cost > 0) {
                 if (!event.upfront_refund_cutoff || (new Date() <= new Date(event.upfront_refund_cutoff))) {
-                    const txIdStatus = await TransactionsDB.get_transactionid_by_event(this.db, eventId, request.user.id);
-                    if (!txIdStatus.isError()) {
-                        const refundStatus = await TransactionsDB.delete_transaction(this.db, txIdStatus.getData());
-                        if (refundStatus.isError()) return refundStatus.getResponse(reply);
-                        refundReleased = true;
+                    const alreadyRefundedOnCancel = event.is_canceled
+                        ? await this.db.get(
+                            "SELECT 1 FROM transactions WHERE user_id = ? AND event_id = ? AND amount > 0 AND description LIKE 'Refund for canceled event:%'",
+                            [request.user.id, eventId]
+                        )
+                        : null;
+                    if (!alreadyRefundedOnCancel) {
+                        const txIdStatus = await TransactionsDB.get_transactionid_by_event(this.db, eventId, request.user.id);
+                        if (!txIdStatus.isError()) {
+                            const refundStatus = await TransactionsDB.delete_transaction(this.db, txIdStatus.getData());
+                            if (refundStatus.isError()) return refundStatus.getResponse(reply);
+                            refundReleased = true;
+                        }
                     }
                 }
             }
 
             await offerNextWaitlistPlace(this.db, eventId, true);
 
-            return reply.send({ message: status.getMessage(), refundReleased });
+            return reply.send({ message: status.getMessage(), refundReleased, canceled: canceledEvent });
         });
 
         /**

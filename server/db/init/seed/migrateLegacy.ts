@@ -154,7 +154,9 @@ export async function migrateLegacyDatabase(
     // 1. Migrate Users + Health Details
     const oldUsers = await oldDb.all('SELECT * FROM users');
     const healthRows = await oldDb.all('SELECT * FROM health_details');
-    const healthByLogon = new Map<string, any>(healthRows.map((h: any) => [h.user_logon, h]));
+    const healthByLogon = new Map<string, any>(
+        healthRows.map((h: any) => [String(h.user_logon || '').trim().toLowerCase(), h])
+    );
 
     const userBar = new cliProgress.SingleBar({
         format: colors.cyan('Users   |') + '{bar}' + '| {percentage}% || {value}/{total}',
@@ -162,20 +164,19 @@ export async function migrateLegacyDatabase(
     });
     userBar.start(oldUsers.length, 0);
 
-    const testPasswordHash = await bcrypt.hash('test123', config.auth.bcryptSaltRounds);
-
     await newDb.exec('START TRANSACTION');
     for (let i = 0; i < oldUsers.length; i++) {
         const u = oldUsers[i];
-        const logon: string = u.user_logon.trim();
-        const health = healthByLogon.get(logon);
+        const logon: string = String(u.user_logon || '').trim();
+        const logonKey = logon.toLowerCase();
+        const health = healthByLogon.get(logonKey);
 
         let email = (u.email || '').trim().toLowerCase();
         if (!email || usedEmails.has(email)) {
             const domain = /^[a-z]{4}[0-9]{2}$/i.test(logon) ? 'durham.ac.uk' : 'legacy.ducc.local';
-            email = `${logon.toLowerCase()}@${domain}`;
+            email = `${logonKey}@${domain}`;
             if (usedEmails.has(email)) {
-                email = `${logon.toLowerCase()}+${i}@legacy.ducc.local`;
+                email = `${logonKey}+${i}@legacy.ducc.local`;
             }
         }
         usedEmails.add(email);
@@ -192,8 +193,6 @@ export async function migrateLegacyDatabase(
         const keepHealth = health?.keep ? 1 : 0;
         const createdAt = toSqlDateTime(u.user_last_access, new Date());
 
-        const hashedPassword = email === 'zak.rosin@durham.ac.uk' ? null : null;
-
         const res = await newDb.run(
             `INSERT INTO users (
                 email, hashed_password, first_name, last_name, date_of_birth,
@@ -206,7 +205,7 @@ export async function migrateLegacyDatabase(
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 email,
-                hashedPassword,
+                null,
                 firstName,
                 lastName,
                 dob,
@@ -245,7 +244,7 @@ export async function migrateLegacyDatabase(
             [res.lastID]
         );
 
-        userLogonToId.set(logon, res.lastID);
+        userLogonToId.set(logonKey, res.lastID);
         userBar.update(i + 1);
     }
     await newDb.exec('COMMIT');
@@ -257,7 +256,8 @@ export async function migrateLegacyDatabase(
 
     const execProfiles = await oldDb.all('SELECT * FROM exec_profiles ORDER BY exec_position ASC');
     for (const ep of execProfiles) {
-        const userId = userLogonToId.get(ep.user_logon);
+        const logonKey = String(ep.user_logon || '').trim().toLowerCase();
+        const userId = userLogonToId.get(logonKey);
         if (!userId) continue;
 
         const roleName = LEGACY_EXEC_POSITIONS[ep.exec_position] || `Exec Position ${ep.exec_position}`;
@@ -284,21 +284,27 @@ export async function migrateLegacyDatabase(
         }
     }
 
-    // Remove fallback Admin User if a real Captain was migrated
-    const realCaptain = await newDb.get(
-        `SELECT u.id FROM users u
-         JOIN user_roles ur ON u.id = ur.user_id
-         JOIN roles r ON ur.role_id = r.id
-         WHERE r.name = 'Captain' AND u.email != 'admin@durham.ac.uk' LIMIT 1`
-    );
+    // Remove fallback Admin User from current exec if real current exec members were migrated
+    if (execProfiles.length > 0) {
+        await newDb.run(
+            `DELETE ec FROM exec_committee ec
+             JOIN users u ON ec.user_id = u.id
+             WHERE u.email = 'admin@durham.ac.uk' AND ec.is_current = 1`
+        );
+    }
 
-    const pastExecs = await oldDb.all('SELECT * FROM past_exec');
+    const pastExecs = await oldDb.all('SELECT * FROM past_exec ORDER BY year DESC, `order` ASC');
     for (const pe of pastExecs) {
-        const userId = userLogonToId.get(pe.user_logon) ?? null;
+        const logonKey = String(pe.user_logon || '').trim().toLowerCase();
+        const userId = userLogonToId.get(logonKey) ?? null;
+        const cleanRole = String(pe.role || '').replace(/\s+/g, ' ').trim();
+        const endYear = Number(pe.year);
+        if (!Number.isFinite(endYear) || endYear <= 0) continue;
+
         await newDb.run(
             `INSERT INTO exec_committee (user_id, role_name, display_order, is_current, term_start, term_end)
              VALUES (?, ?, ?, 0, ?, ?)`,
-            [userId, pe.role, (pe.order ?? 0) + 1, `${pe.year - 1}-10-01`, `${pe.year}-06-30`]
+            [userId, cleanRole, (pe.order ?? 0) + 1, `${endYear - 1}-10-01`, `${endYear}-06-30`]
         );
     }
 
@@ -475,7 +481,8 @@ export async function migrateLegacyDatabase(
     await newDb.exec('START TRANSACTION');
     for (const s of oldSignups) {
         const eventId = oldEventToNewId.get(s.event_id);
-        const userId = s.user_logon ? userLogonToId.get(s.user_logon) : undefined;
+        const logonKey = String(s.user_logon || '').trim().toLowerCase();
+        const userId = logonKey ? userLogonToId.get(logonKey) : undefined;
         if (!eventId || !userId) continue;
 
         const key = `${eventId}:${userId}`;
@@ -490,7 +497,6 @@ export async function migrateLegacyDatabase(
              VALUES (?, ?, ?, ?, ?)`,
             [eventId, userId, isAttending, toSqlDateTime(s.entered, new Date()), toSqlDateTime(s.withdrew)]
         );
-
     }
     await newDb.exec('COMMIT');
 
@@ -498,9 +504,9 @@ export async function migrateLegacyDatabase(
     const oldSwims = await oldDb.all('SELECT * FROM swims WHERE valid = 1');
     await newDb.exec('START TRANSACTION');
     for (const sw of oldSwims) {
-        const userId = userLogonToId.get(sw.user_logon);
+        const userId = userLogonToId.get(String(sw.user_logon || '').trim().toLowerCase());
         if (!userId) continue;
-        const addedBy = sw.user_submitted ? (userLogonToId.get(sw.user_submitted) ?? null) : null;
+        const addedBy = sw.user_submitted ? (userLogonToId.get(String(sw.user_submitted).trim().toLowerCase()) ?? null) : null;
         await newDb.run(
             `INSERT INTO swim_history (user_id, added_by, count, bootie_count, message, is_bootie, created_at)
              VALUES (?, ?, 1, 0, ?, 0, ?)`,
@@ -517,8 +523,8 @@ export async function migrateLegacyDatabase(
     const oldQuotes = await oldDb.all('SELECT * FROM quotes');
     await newDb.exec('START TRANSACTION');
     for (const q of oldQuotes) {
-        const quotedUserId = q.user_logon ? (userLogonToId.get(q.user_logon) ?? null) : null;
-        const submittedById = q.user_approver ? (userLogonToId.get(q.user_approver) ?? null) : null;
+        const quotedUserId = q.user_logon ? (userLogonToId.get(String(q.user_logon).trim().toLowerCase()) ?? null) : null;
+        const submittedById = q.user_approver ? (userLogonToId.get(String(q.user_approver).trim().toLowerCase()) ?? null) : null;
         const visibility = !q.approved ? 'hidden' : q.public ? 'public' : 'private';
 
         await newDb.run(
@@ -536,7 +542,7 @@ export async function migrateLegacyDatabase(
 
     await newDb.exec('START TRANSACTION');
     for (const tx of accTxns) {
-        const userId = userLogonToId.get(tx.user_logon);
+        const userId = userLogonToId.get(String(tx.user_logon || '').trim().toLowerCase());
         if (!userId) continue;
         const ev = accEventById.get(tx.event_id);
         const label = ev?.name || `Legacy Event #${tx.event_id}`;
@@ -566,7 +572,7 @@ export async function migrateLegacyDatabase(
 
     for (const kl of oldKeyLogs) {
         if (!kl.contested) {
-            keyHolders.set(kl.key, userLogonToId.get(kl.user_id) ?? null);
+            keyHolders.set(kl.key, userLogonToId.get(String(kl.user_id || '').trim().toLowerCase()) ?? null);
         }
     }
 
@@ -576,8 +582,8 @@ export async function migrateLegacyDatabase(
 
     for (const kl of oldKeyLogs) {
         if (kl.contested) continue;
-        const fromId = userLogonToId.get(kl.from) ?? null;
-        const toId = userLogonToId.get(kl.user_id) ?? null;
+        const fromId = userLogonToId.get(String(kl.from || '').trim().toLowerCase()) ?? null;
+        const toId = userLogonToId.get(String(kl.user_id || '').trim().toLowerCase()) ?? null;
         const actorId = toId || fromId || fallbackAdmin?.id;
         if (!actorId) continue;
 
@@ -638,11 +644,10 @@ export async function migrateLegacyDatabase(
         }
     }
 
-    // 12. Optional: Seed Live Upcoming Week Events & Random Signups (matching development.ts)
+    // 12. Optional: Seed Live Upcoming Week Events & Random Signups
     if (seedUpcomingWeek) {
         Logger.info('[Migration] Seeding upcoming week events and random live signups...');
 
-        // Ensure 'ergs' tag exists (development.ts uses 'ergs' while legacy rules used 'fitness')
         const ergsTagRow = await newDb.get("SELECT id FROM tags WHERE name = 'ergs'");
         if (ergsTagRow) {
             tagIds.set('ergs', ergsTagRow.id);
@@ -971,7 +976,7 @@ export async function migrateLegacyDatabase(
                 continue;
             }
 
-            // Remaining days in the upcoming week: regular schedule + random live signups
+            // Remaining days in the upcoming week
             const seedEventAttendanceAndTrips = async (seededEventId: number, title: string, cost: number, eventMaxAttendees: number) => {
                 const isOffsite = [4, 6].includes(day) || Math.random() > 0.8;
                 if (isOffsite) await newDb.run('UPDATE events SET is_offsite = 1 WHERE id = ?', [seededEventId]);

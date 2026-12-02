@@ -32,7 +32,7 @@ interface EventData {
     is_offsite?: boolean;
     image_id?: number | null;
     upfront_refund_cutoff?: Date | string | null;
-    status?: 'confirmed' | 'pending' | 'scheduled';
+    status?: string;
     visible_at?: Date | string | null;
     is_canceled?: boolean;
     image_url?: string;
@@ -127,7 +127,7 @@ export default class EventsDB {
             SELECT ${this._getEventSelect(userId || undefined)}
             FROM events e 
             WHERE e.start BETWEEN ? AND ?
-            AND (e.status = 'confirmed' OR (e.status = 'scheduled' AND e.visible_at <= NOW()))
+            AND ((e.status != 'pending' AND e.status != 'scheduled') OR (e.status = 'scheduled' AND e.visible_at <= NOW()))
             AND NOT EXISTS (SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = e.id)
             ORDER BY e.start ASC
         `;
@@ -169,7 +169,7 @@ export default class EventsDB {
             SELECT ${this._getEventSelect(userId || undefined)}
             FROM events e 
             WHERE e.start >= ? AND e.start <= ?
-            AND (e.status = 'confirmed' OR (e.status = 'scheduled' AND e.visible_at <= NOW()))
+            AND ((e.status != 'pending' AND e.status != 'scheduled') OR (e.status = 'scheduled' AND e.visible_at <= NOW()))
             AND NOT EXISTS (SELECT 1 FROM debug_scenarios ds WHERE ds.event_id = e.id)
             ORDER BY e.start ASC
         `;
@@ -369,16 +369,18 @@ export default class EventsDB {
      */
     static async createEvent(db: DatabaseWrapper, data: EventData): Promise<statusObject> {
         return db.transaction(async (tx) => {
-            let { title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, tags, signup_required, requires_coach, is_offsite, image_id, upfront_refund_cutoff, status, visible_at } = data;
+            let { title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, tags, signup_required, requires_coach, is_offsite, image_id, upfront_refund_cutoff, status, visible_at, is_canceled } = data;
             
             if (!signup_required && max_attendees && max_attendees > 0) {
                 return new statusObject(400, 'Max attendees cannot be set if signup is not required');
             }
 
+            const normalizedStatus = typeof status === 'string' && status.trim() ? status.trim().slice(0, 100) : 'confirmed';
+
             const result = await tx.run(
-                `INSERT INTO events (title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, signup_required, requires_coach, is_offsite, image_id, upfront_refund_cutoff, status, visible_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, signup_required ? 1 : 0, requires_coach === false || requires_coach === 0 ? 0 : 1, is_offsite ? 1 : 0, image_id, upfront_refund_cutoff, status || 'confirmed', visible_at]
+                `INSERT INTO events (title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, signup_required, requires_coach, is_offsite, image_id, upfront_refund_cutoff, status, visible_at, is_canceled)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, signup_required ? 1 : 0, requires_coach === false || requires_coach === 0 ? 0 : 1, is_offsite ? 1 : 0, image_id, upfront_refund_cutoff, normalizedStatus, visible_at, is_canceled ? 1 : 0]
             );
             const eventId = result.lastID;
 
@@ -410,22 +412,27 @@ export default class EventsDB {
             const allowedFields: (keyof EventData)[] = [
                 'title', 'description', 'location', 'start', 'end', 'difficulty_level',
                 'max_attendees', 'upfront_cost', 'signup_required', 'requires_coach', 'is_offsite',
-                'image_id', 'upfront_refund_cutoff', 'status', 'visible_at'
+                'image_id', 'upfront_refund_cutoff', 'status', 'visible_at', 'is_canceled'
             ];
             
             const updates = Utils.pick(data, allowedFields);
             const merged = { ...existing, ...updates };
 
-            let { title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, signup_required, requires_coach, is_offsite, image_id, upfront_refund_cutoff, status, visible_at } = merged;
+            let { title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, signup_required, requires_coach, is_offsite, image_id, upfront_refund_cutoff, status, visible_at, is_canceled } = merged;
             const tags = data.tags;
 
             if (!signup_required && max_attendees && max_attendees > 0) {
                 return new statusObject(400, 'Max attendees cannot be set if signup is not required');
             }
 
+            if (typeof status !== 'string' || !status.trim()) {
+                return new statusObject(400, 'Status cannot be empty');
+            }
+            status = status.trim().slice(0, 100);
+
             await tx.run(
-                `UPDATE events SET title=?, description=?, location=?, start=?, end=?, difficulty_level=?, max_attendees=?, upfront_cost=?, signup_required=?, requires_coach=?, is_offsite=?, image_id=?, upfront_refund_cutoff=?, status=?, visible_at=? WHERE id=?`,
-                [title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, signup_required ? 1 : 0, requires_coach === false || requires_coach === 0 ? 0 : 1, is_offsite ? 1 : 0, image_id, upfront_refund_cutoff, status, visible_at, id]
+                `UPDATE events SET title=?, description=?, location=?, start=?, end=?, difficulty_level=?, max_attendees=?, upfront_cost=?, signup_required=?, requires_coach=?, is_offsite=?, image_id=?, upfront_refund_cutoff=?, status=?, visible_at=?, is_canceled=? WHERE id=?`,
+                [title, description, location, start, end, difficulty_level, max_attendees, upfront_cost, signup_required ? 1 : 0, requires_coach === false || requires_coach === 0 ? 0 : 1, is_offsite ? 1 : 0, image_id, upfront_refund_cutoff, status, visible_at, is_canceled ? 1 : 0, id]
             );
 
             if (tags && Array.isArray(tags)) {

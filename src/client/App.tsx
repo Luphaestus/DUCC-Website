@@ -29,7 +29,7 @@ import { NoInternetEvent } from "./utils/events/events";
 import { isServerConnected } from "./connection";
 import { initPWA } from "./utils/pwa";
 import { showGoodbye } from "./stores/presidentGoodbye"; 
-
+import { apiRequest } from "./utils/api";
 import { triggerExecGoodbye } from "./stores/presidentGoodbye";
 import { useAuth } from "./stores/auth";
 import { useNotifications } from "./stores/notifications";

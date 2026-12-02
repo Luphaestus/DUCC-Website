@@ -6,7 +6,8 @@ import { useNotifications } from "@/stores/notifications";
 import {
   FaSolidChevronLeft, FaSolidTrashCan, FaSolidXmark,
   FaSolidCopy, FaSolidCloudArrowDown, FaSolidPoundSign,
-  FaSolidCalendarDays, FaSolidFileLines, FaSolidUsers
+  FaSolidCalendarDays, FaSolidFileLines, FaSolidUsers,
+  FaSolidCheck
 } from 'solid-icons/fa';
 import DetailsTab from "./tabs/DetailsTab";
 import FinanceTab from "./tabs/FinanceTab";
@@ -87,6 +88,16 @@ export default function EventDetailPage() {
       await apiRequest('POST', `/api/admin/event/${id()}/cancel`);
       notify('Success', 'Event canceled', 'success');
       navigate('/admin/events');
+    } catch (e: any) { notify('Error', e.message, 'error'); }
+  };
+
+  const handleUncancel = async () => {
+    const ok = await showConfirmModal('Uncancel Event', 'Do you want to uncancel this event?', { confirmText: 'Yes', cancelText: 'No' });
+    if (!ok) return;
+    try {
+      await apiRequest('POST', `/api/admin/event/${id()}/uncancel`);
+      notify('Success', 'Event uncanceled', 'success');
+      refetch();
     } catch (e: any) { notify('Error', e.message, 'error'); }
   };
 
@@ -178,9 +189,15 @@ export default function EventDetailPage() {
                 <button class="nav-item" onClick={openDuplicateModal}>
                   <FaSolidCopy /> Duplicate
                 </button>
-                <button class="nav-item warning" onClick={handleCancel}>
-                  <FaSolidXmark /> Cancel Event
-                </button>
+                <Show when={res().event.is_canceled} fallback={
+                  <button class="nav-item warning" onClick={handleCancel}>
+                    <FaSolidXmark /> Cancel Event
+                  </button>
+                }>
+                  <button class="nav-item success" onClick={handleUncancel}>
+                    <FaSolidCheck /> Uncancel Event
+                  </button>
+                </Show>
                 <button class="nav-item delete" onClick={handleDelete}>
                   <FaSolidTrashCan /> Delete Permanently
                 </button>
@@ -195,6 +212,7 @@ export default function EventDetailPage() {
                   event={{ ...res().event, image_id: res().rawEvent.image_id }}
                   allTags={res().allTags}
                   globalDefaultUrl={res().globalDefaultUrl}
+                  onSaved={() => refetch()}
                 />
               </Show>
               <Show when={currentTab() === 'finance'}>

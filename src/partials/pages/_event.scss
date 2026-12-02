@@ -144,6 +144,12 @@
                 background: rgba(var(--color-warning-rgb), 0.1);
             }
 
+            &.canceled-banner {
+                border-color: rgba(var(--color-bad-rgb), 0.45);
+                border-left-color: var(--color-bad);
+                background: rgba(var(--color-bad-rgb), 0.1);
+            }
+
             &.expired {
                 border-color: var(--pico-muted-color);
                 border-left-color: var(--pico-muted-color);

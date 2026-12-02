@@ -85,9 +85,19 @@ export async function migrateWaitlistOffers(db: DatabaseWrapper): Promise<void> 
     );
 }
 
+export async function migrateEventStatus(db: DatabaseWrapper): Promise<void> {
+    const columns = await db.all('SHOW COLUMNS FROM events');
+    const statusColumn = columns.find(column => column.Field === 'status');
+    if (statusColumn && /^enum\(/i.test(String(statusColumn.Type || ''))) {
+        await db.run("ALTER TABLE events MODIFY COLUMN status VARCHAR(100) NOT NULL DEFAULT 'confirmed'");
+        Logger.info('Updated events.status column to VARCHAR(100) to support custom statuses.');
+    }
+}
+
 export async function migrateSchema(db: DatabaseWrapper): Promise<void> {
     await migrateNullableExpensePayer(db);
     await migrateEventExpenseAccounting(db);
     await migrateDebtTimeout(db);
     await migrateWaitlistOffers(db);
+    await migrateEventStatus(db);
 }

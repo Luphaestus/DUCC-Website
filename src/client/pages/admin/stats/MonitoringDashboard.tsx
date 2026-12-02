@@ -1,155 +1,117 @@
-import { createSignal, createResource, For, Show, createMemo, onMount, onCleanup } from "solid-js";
-import { Dynamic } from "solid-js/web";
+import { createSignal, createResource, Show, createMemo, onMount, onCleanup } from "solid-js";
 import { apiRequest } from "@/utils/api";
 import Panel from "@/components/Panel";
-import { onUpdate } from "@/utils/updates";
-import {
-    FaSolidBolt, FaSolidGaugeHigh, FaSolidDatabase,
-    FaSolidUsers, FaSolidGear
-} from 'solid-icons/fa';
+import { FaSolidServer } from "solid-icons/fa";
+import { LineChart } from "@/components/LineChart";
 
-// Lightweight Line Chart Component (SVG)
-const LineChart = (props: { data: number[], labels: string[], color?: string, height?: number }) => {
-    const height = () => props.height || 100;
-    const max = createMemo(() => Math.max(...props.data, 1));
-
-    const points = createMemo(() => {
-        const len = props.data.length;
-        if (len < 2) return "";
-        return props.data.map((val, i) => {
-            const x = (i / (len - 1)) * 100;
-            const y = height() - (val / max()) * height();
-            return `${x},${y}`;
-        }).join(" ");
-    });
-
-    return (
-        <div class="line-chart">
-            <svg viewBox={`0 0 100 ${height()}`} preserveAspectRatio="none" style={{ width: "100%", height: `${height()}px` }}>
-                <polyline
-                    fill="none"
-                    stroke={props.color || "var(--pico-primary)"}
-                    stroke-width="2"
-                    points={points()}
-                    vector-effect="non-scaling-stroke"
-                />
-            </svg>
-        </div>
-    );
-};
-
-// Circular Gauge Component
-const Gauge = (props: { value: number, label: string, color?: string }) => {
-    const radius = 35;
-    const circumference = 2 * Math.PI * radius;
-    const offset = createMemo(() => circumference - (props.value / 100) * circumference);
-
-    return (
-        <div class="gauge-widget">
-            <svg viewBox="0 0 100 100" class="gauge-svg">
-                <circle
-                    cx="50" cy="50" r={radius}
-                    fill="transparent"
-                    stroke="rgba(var(--pico-color-rgb), 0.1)"
-                    stroke-width="8"
-                />
-                <circle
-                    cx="50" cy="50" r={radius}
-                    fill="transparent"
-                    stroke={props.color || "var(--pico-primary)"}
-                    stroke-width="8"
-                    stroke-dasharray={circumference as any}
-                    stroke-dashoffset={offset() as any}
-                    stroke-linecap="round"
-                    style={{ transition: "stroke-dashoffset 0.5s ease" }}
-                    transform="rotate(-90 50 50)"
-                />
-                <text x="50" y="55" text-anchor="middle" class="gauge-text" fill="currentColor">
-                    {Math.round(props.value)}%
-                </text>
-            </svg>
-            <span class="gauge-label">{props.label}</span>
-        </div>
-    );
-};
+interface SystemSample {
+    cpu_usage: number;
+    memory_usage: number;
+    user_activity_count: number;
+    timestamp: string;
+}
 
 export default function MonitoringDashboard() {
-    const [liveMetrics, setLiveMetrics] = createSignal<any>(null);
-    const [systemStats, { refetch }] = createResource(async () => await apiRequest('GET', '/api/admin/stats/system?hours=6'));
+    const [hours, setHours] = createSignal<number>(24);
+
+    const [systemData, { refetch }] = createResource(
+        hours,
+        async (h) => await apiRequest('GET', `/api/admin/stats/system?hours=${h}`)
+    );
 
     onMount(() => {
-        const cleanup = onUpdate((event) => {
-            if ((event.type as string) === 'system_metrics') {
-                setLiveMetrics(event.data);
-            }
-        });
-        onCleanup(cleanup);
+        const timer = setInterval(() => refetch(), 30000);
+        onCleanup(() => clearInterval(timer));
     });
 
-    const metricHistory = createMemo(() => {
-        const data = systemStats();
-        if (Array.isArray(data)) return data;
-        if (Array.isArray(data?.history)) return data.history;
-        return [];
-    });
+    const history = createMemo<SystemSample[]>(() => systemData()?.history || []);
+    const latest = createMemo<SystemSample | null>(() => systemData()?.latest || null);
 
-    const cpuHistory = createMemo(() => metricHistory().map((h: any) => h.cpu_usage || 0));
-    const memHistory = createMemo(() => metricHistory().map((h: any) => h.memory_usage || 0));
-
-    const [widgets, setWidgets] = createSignal([
-        { id: 'cpu', title: 'CPU Usage', type: 'gauge', value: () => liveMetrics()?.cpu_usage || 0, history: cpuHistory, color: '#ff4757' },
-        { id: 'mem', title: 'Memory Usage', type: 'gauge', value: () => liveMetrics()?.memory_usage || 0, history: memHistory, color: '#2ed573' },
-        { id: 'db', title: 'DB Connections', type: 'stat', value: () => liveMetrics()?.db_connections || 0, icon: FaSolidDatabase },
-        { id: 'sess', title: 'Active Sessions', type: 'stat', value: () => liveMetrics()?.active_sessions || 0, icon: FaSolidUsers }
-    ]);
-
-    // Simple reordering logic
-    const moveWidget = (from: number, to: number) => {
-        const updated = [...widgets()];
-        const [moved] = updated.splice(from, 1);
-        updated.splice(to, 0, moved);
-        setWidgets(updated);
-    };
+    const labels = createMemo(() =>
+        history().map(item => {
+            const d = new Date(item.timestamp);
+            if (Number.isNaN(d.getTime())) return "";
+            return hours() <= 24
+                ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                : d.toLocaleDateString([], { month: "short", day: "numeric", hour: "2-digit" });
+        })
+    );
 
     return (
-        <div class="monitoring-dashboard">
-            <header class="dashboard-header">
-                <h3><FaSolidGaugeHigh /> System Monitoring</h3>
-                <div class="header-actions">
-                    <button class="outline contrast small-btn" onClick={() => refetch()}>Refresh History</button>
-                </div>
-            </header>
+        <Panel title="System Monitoring" icon={FaSolidServer} class="full-width">
+            <div style={{ display: "flex", "justify-content": "space-between", "align-items": "center", "flex-wrap": "wrap", gap: "0.75rem", "margin-bottom": "1rem" }}>
+                <Show when={latest()}>
+                    <div style={{ display: "flex", gap: "1.25rem", "flex-wrap": "wrap", "font-size": "0.9rem" }}>
+                        <span><strong>CPU:</strong> {latest()!.cpu_usage.toFixed(1)}%</span>
+                        <span><strong>Memory:</strong> {latest()!.memory_usage.toFixed(1)}%</span>
+                        <span><strong>User Activity:</strong> {latest()!.user_activity_count}</span>
+                    </div>
+                </Show>
 
-            <div class="metrics-grid">
-                <For each={widgets()}>
-                    {(w, i) => (
-                        <Panel title={w.title} class="metric-widget glass-panel">
-                            <div class="widget-controls">
-                                <button class="icon-only mini-btn" onClick={() => moveWidget(i(), Math.max(0, i() - 1))}>←</button>
-                                <button class="icon-only mini-btn" onClick={() => moveWidget(i(), Math.min(widgets().length - 1, i() + 1))}>→</button>
-                            </div>
-
-                            <Show when={w.type === 'gauge'}>
-                                <div class="gauge-container">
-                                    <Gauge value={w.value()} label={w.title} color={w.color} />
-                                    <div class="mini-chart">
-                                        <Show when={w.history}>
-                                            <LineChart data={w.history!()} labels={[]} color={w.color} />
-                                        </Show>
-                                    </div>
-                                </div>
-                            </Show>
-
-                            <Show when={w.type === 'stat'}>
-                                <div class="stat-container">
-                                    <span class="stat-icon"><Dynamic component={w.icon} /></span>
-                                    <span class="stat-value">{w.value()}</span>
-                                </div>
-                            </Show>
-                        </Panel>
-                    )}
-                </For>
+                <select
+                    value={hours()}
+                    onChange={(e) => setHours(parseInt(e.currentTarget.value, 10))}
+                    style={{ width: "auto", margin: 0 }}
+                >
+                    <option value={6}>Last 6 Hours</option>
+                    <option value={24}>Last 24 Hours</option>
+                    <option value={72}>Last 3 Days</option>
+                    <option value={168}>Last 7 Days</option>
+                </select>
             </div>
-        </div>
+
+            <Show when={!systemData.loading || history().length > 0} fallback={<p>Loading system metrics...</p>}>
+                <div class="charts-row" style={{ "grid-template-columns": "repeat(auto-fit, minmax(280px, 1fr))" }}>
+                    <div class="chart-box">
+                        <h4>CPU Usage (%)</h4>
+                        <LineChart
+                            labels={labels()}
+                            valueSuffix="%"
+                            maxOverride={100}
+                            height={180}
+                            series={[
+                                {
+                                    name: "CPU Usage",
+                                    color: "#ef4444",
+                                    values: history().map(h => h.cpu_usage)
+                                }
+                            ]}
+                        />
+                    </div>
+
+                    <div class="chart-box">
+                        <h4>Memory Usage (%)</h4>
+                        <LineChart
+                            labels={labels()}
+                            valueSuffix="%"
+                            maxOverride={100}
+                            height={180}
+                            series={[
+                                {
+                                    name: "Memory Usage",
+                                    color: "#f59e0b",
+                                    values: history().map(h => h.memory_usage)
+                                }
+                            ]}
+                        />
+                    </div>
+
+                    <div class="chart-box">
+                        <h4>User Activity</h4>
+                        <LineChart
+                            labels={labels()}
+                            height={180}
+                            series={[
+                                {
+                                    name: "Active Requests / Events",
+                                    color: "#06b6d4",
+                                    values: history().map(h => h.user_activity_count)
+                                }
+                            ]}
+                        />
+                    </div>
+                </div>
+            </Show>
+        </Panel>
     );
 }

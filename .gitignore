@@ -165,3 +165,4 @@ caddy-local-root.crt
 
 
 *.sql
+.env.oci

@@ -1,5 +1,5 @@
 // todo clean up
-import { createSignal, createResource, For, Show, onMount, createEffect } from "solid-js";
+import { createSignal, createResource, For, Show, onMount, createEffect, on, untrack } from "solid-js";
 import { apiRequest } from "@/utils/api";
 import { useNotifications } from "@/stores/notifications";
 import { useNavigate, useBeforeLeave } from "@solidjs/router";
@@ -30,6 +30,7 @@ interface EventData {
   upfront_cost: number;
   signup_required: boolean;
   requires_coach?: boolean;
+  is_canceled?: boolean;
   max_attendees: number;
   upfront_refund_cutoff: string | null;
   is_offsite: boolean;
@@ -40,43 +41,58 @@ interface EventData {
   visible_at?: string | null;
 }
 
+const PRESET_STATUSES = [
+  { value: 'confirmed', label: 'Confirmed', description: 'Visible to members' },
+  { value: 'pending', label: 'Draft', description: 'Admin only' },
+  { value: 'scheduled', label: 'Scheduled', description: 'Auto-release' }
+] as const;
+
 export default function DetailsTab(props: { 
   event: EventData, 
   allTags: Tag[], 
-  globalDefaultUrl: string
+  globalDefaultUrl: string,
+  onSaved?: () => void
 }) {
   const { notify } = useNotifications();
   const navigate = useNavigate();
   const isNew = () => !props.event.id;
 
+  const isPresetStatus = (status?: string) => ['confirmed', 'pending', 'scheduled'].includes((status || 'confirmed').trim());
+
   const [formState, setFormState] = createSignal<EventData>({
     ...props.event,
-    requires_coach: props.event.requires_coach ?? true
+    status: props.event.status || 'confirmed',
+    requires_coach: props.event.requires_coach ?? true,
+    is_canceled: !!props.event.is_canceled
   });
+  const [isCustomStatus, setIsCustomStatus] = createSignal(!isPresetStatus(props.event.status));
   const [selectedTags, setSelectedTagIds] = createSignal<number[]>(props.event.tags?.map(t => t.id) || []);
   const [isDirty, setIsDirty] = createSignal(false);
 
   createEffect(() => {
+    const nextStatus = props.event.status || 'confirmed';
     setFormState({
       ...props.event,
-      requires_coach: props.event.requires_coach ?? true
+      status: nextStatus,
+      requires_coach: props.event.requires_coach ?? true,
+      is_canceled: !!props.event.is_canceled
     });
+    setIsCustomStatus(!isPresetStatus(nextStatus));
     setSelectedTagIds(props.event.tags?.map(t => t.id) || []);
     setIsDirty(false);
   });
 
   // Automatically update default image based on tags
-  createEffect(async () => {
-    const tagIds = selectedTags();
-    if (!formState().image_id) {
+  createEffect(on(selectedTags, async (tagIds) => {
+    if (!untrack(() => formState().image_id)) {
       try {
         const res = await apiRequest('POST', '/api/admin/events/calculate-fallback-image', { tagIds });
-        setFormState(prev => ({ ...prev, image_url: res.url }));
+        setFormState(prev => prev.image_url === res.url ? prev : { ...prev, image_url: res.url });
       } catch (e) {
-        setFormState(prev => ({ ...prev, image_url: props.globalDefaultUrl }));
+        setFormState(prev => prev.image_url === props.globalDefaultUrl ? prev : { ...prev, image_url: props.globalDefaultUrl });
       }
     }
-  });
+  }));
 
   useBeforeLeave(async (e) => {
     if (isDirty()) {
@@ -126,10 +142,30 @@ export default function DetailsTab(props: {
     setSelectedTagIds(next);
   };
 
+  const selectPresetStatus = (status: string) => {
+    setIsCustomStatus(false);
+    updateField('status', status);
+  };
+
+  const activateCustomStatus = () => {
+    setIsCustomStatus(true);
+    if (isPresetStatus(formState().status)) {
+      updateField('status', '');
+    }
+  };
+
   const handleSubmit = async (e: Event) => {
     e.preventDefault();
+    const trimmedStatus = String(formState().status || '').trim();
+    if (!trimmedStatus) {
+      notify('Error', 'Please enter a status.', 'error');
+      return;
+    }
+
     const data = {
       ...formState(),
+      status: trimmedStatus,
+      is_canceled: !!formState().is_canceled,
       tags: selectedTags(),
       upfront_refund_cutoff: formState().upfront_refund_cutoff || null,
       visible_at: formState().visible_at || null
@@ -144,6 +180,7 @@ export default function DetailsTab(props: {
       } else {
         await apiRequest('PUT', `/api/admin/event/${props.event.id}`, data);
         setIsDirty(false);
+        props.onSaved?.();
         notify('Success', 'Event updated', 'success');
       }
     } catch (err: any) {
@@ -203,28 +240,79 @@ export default function DetailsTab(props: {
               }} required /></label>
             </div>
 
-            <div class="grid-2-col">
-              <label>Visibility Status
-                <select value={formState().status || 'confirmed'} onChange={e => updateField('status', e.currentTarget.value)}>
-                  <option value="confirmed">Confirmed (Visible)</option>
-                  <option value="pending">Draft (Admin Only)</option>
-                  <option value="scheduled">Scheduled (Auto-Release)</option>
-                </select>
-              </label>
-              <Show when={formState().status === 'scheduled'}>
-                <label>Release Date & Time
-                  <input type="datetime-local" value={formState().visible_at?.slice(0, 16) || ''} onChange={e => {
-                    const { date, valid } = smartDateAdjust(e.currentTarget.value);
-                    if (valid) updateField('visible_at', date.toISOString());
-                  }} onFocus={e => {
-                    if (!e.currentTarget.value) {
-                      const d = new Date();
-                      d.setMinutes(0, 0, 0);
-                      updateField('visible_at', d.toISOString());
-                    }
-                  }} required />
-                </label>
+            <div class="status-editor-section">
+              <label class="block">Status</label>
+              <div class="status-preset-grid" role="group" aria-label="Event status">
+                <For each={PRESET_STATUSES}>
+                  {(preset) => (
+                    <button
+                      type="button"
+                      class="status-preset-btn"
+                      classList={{ active: !isCustomStatus() && (formState().status || 'confirmed') === preset.value }}
+                      onClick={() => selectPresetStatus(preset.value)}
+                    >
+                      <strong>{preset.label}</strong>
+                      <span>{preset.description}</span>
+                    </button>
+                  )}
+                </For>
+                <button
+                  type="button"
+                  class="status-preset-btn"
+                  classList={{ active: isCustomStatus() }}
+                  onClick={activateCustomStatus}
+                >
+                  <strong>Custom</strong>
+                  <span>Enter any label</span>
+                </button>
+              </div>
+
+              <Show when={isCustomStatus()}>
+                <div class="custom-status-input-row">
+                  <label>Custom Status Label
+                    <input
+                      type="text"
+                      maxLength={100}
+                      value={formState().status || ''}
+                      onInput={e => updateField('status', e.currentTarget.value)}
+                      placeholder="e.g. Tentative, High Water, Rescheduled"
+                      required
+                    />
+                  </label>
+                </div>
               </Show>
+
+              <Show when={!isCustomStatus() && formState().status === 'scheduled'}>
+                <div class="custom-status-input-row">
+                  <label>Release Date & Time
+                    <input type="datetime-local" value={formState().visible_at?.slice(0, 16) || ''} onChange={e => {
+                      const { date, valid } = smartDateAdjust(e.currentTarget.value);
+                      if (valid) updateField('visible_at', date.toISOString());
+                    }} onFocus={e => {
+                      if (!e.currentTarget.value) {
+                        const d = new Date();
+                        d.setMinutes(0, 0, 0);
+                        updateField('visible_at', d.toISOString());
+                      }
+                    }} required />
+                  </label>
+                </div>
+              </Show>
+
+              <div class="revamp-checkbox-item event-canceled-toggle">
+                <label class="checkbox-container">
+                  <input
+                    type="checkbox"
+                    checked={!!formState().is_canceled}
+                    onChange={e => updateField('is_canceled', e.currentTarget.checked)}
+                  />
+                  <span class="checkmark"></span>
+                  <div class="checkbox-text">
+                    <strong>Event Canceled</strong>
+                    <p>Marks this event as canceled. Members cannot join; coaches can choose whether to uncancel if they join.</p>
+                  </div>
+                </label>
+              </div>
             </div>
           </Panel>
 

@@ -12,17 +12,21 @@ const __dirname = path.dirname(__filename);
 const seedUpcomingWeek = !process.argv.includes('--no-seed') && process.env.SEED_UPCOMING !== 'false';
 
 const DB_CONFIG = {
-    host: '127.0.0.1',
-    port: 3306,
+    host: process.env.DB_HOST || '127.0.0.1',
+    port: Number(process.env.DB_PORT || 3306),
     user: 'root',
-    password: 'password'
+    password: process.env.DB_ROOT_PASSWORD || 'password'
 };
+const TARGET_DB = process.env.DB_NAME || 'ducc_website';
 
 async function main() {
-    // 1. Connect without a default database to drop and recreate ducc_website
+    // 1. Connect without a default database to drop and recreate target DB
     const rootDb = await connect(DB_CONFIG);
-    await rootDb.exec('DROP DATABASE IF EXISTS `ducc_website`');
-    await rootDb.exec('CREATE DATABASE `ducc_website` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+    await rootDb.exec(`DROP DATABASE IF EXISTS \`${TARGET_DB}\``);
+    await rootDb.exec(`CREATE DATABASE \`${TARGET_DB}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    if (process.env.DB_USER && process.env.DB_USER !== 'root') {
+        await rootDb.exec(`GRANT ALL PRIVILEGES ON \`${TARGET_DB}\`.* TO '${process.env.DB_USER}'@'%'; FLUSH PRIVILEGES;`);
+    }
     await rootDb.close();
 
     // 2. Clear extracted files in data/files/
@@ -36,7 +40,7 @@ async function main() {
 
     // 3. Connect to legacy & fresh target databases
     const oldDb = await connect({ ...DB_CONFIG, database: 'CanoeWebsite_legacy' });
-    const newDb = await connect({ ...DB_CONFIG, database: 'ducc_website' });
+    const newDb = await connect({ ...DB_CONFIG, database: TARGET_DB });
 
     const newlyCreatedTables = await createTables(newDb);
     await seedEssential(newDb, newlyCreatedTables);
@@ -61,4 +65,3 @@ main().catch((err) => {
     console.error('Migration failed:', err);
     process.exit(1);
 });
-

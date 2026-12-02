@@ -187,6 +187,9 @@ export default function EventsPage() {
                                 <span class={`badge ${event.status === 'confirmed' ? 'success' : event.status === 'scheduled' ? 'warning' : 'neutral'}`}>
                                     {event.status}
                                 </span>
+                                <Show when={event.is_canceled}>
+                                    <span class="badge error" style={{ "margin-left": "0.35rem" }}>canceled</span>
+                                </Show>
                             </td>
                             <td data-label="Date">{new Date(event.start).toLocaleString('en-GB')}</td>
                             <td data-label="Location">{event.location}</td>

@@ -2,7 +2,6 @@ import { render } from "solid-js/web";
 import { createSignal, JSX } from "solid-js";
 import Modal from "@/components/Modal";
 import { GlassButtonSmall } from "@/components/LiquidButton";
-import { apiRequest } from "@/utils/api";
 
 let activeModalPromise: Promise<any> | null = null;
 
@@ -55,59 +54,105 @@ export async function showAlertModal(title: string, message: string): Promise<vo
     return activeModalPromise;
 }
 
+interface ConfirmModalOptions {
+    confirmText?: string;
+    cancelText?: string;
+}
+
+function openChoiceModal<T>(
+    title: string,
+    message: string,
+    onDismissValue: T,
+    confirmText: string,
+    cancelText: string,
+    confirmValue: T,
+    cancelValue: T
+): Promise<T> {
+    return (async () => {
+        if (activeModalPromise) await activeModalPromise;
+
+        activeModalPromise = new Promise<T>((resolve) => {
+            const mount = document.createElement('div');
+            document.body.appendChild(mount);
+
+            const [isOpen, setIsOpen] = createSignal(true);
+
+            const close = (result: T) => {
+                setIsOpen(false);
+                setTimeout(() => {
+                    unmount();
+                    mount.remove();
+                    activeModalPromise = null;
+                    resolve(result);
+                }, 400); // Allow time for exit animation
+            };
+
+            const unmount = render(() => (
+                <Modal
+                    title={title}
+                    isOpen={isOpen()}
+                    onClose={() => close(onDismissValue)}
+                    maxWidth="500px"
+                    footer={
+                        <>
+                            <button
+                                type="button"
+                                class="btn-cancel secondary"
+                                onClick={() => close(cancelValue)}
+                            >
+                                {cancelText}
+                            </button>
+                            <button
+                                type="button"
+                                class="btn-confirm primary"
+                                onClick={() => close(confirmValue)}
+                            >
+                                {confirmText}
+                            </button>
+                        </>
+                    }
+                >
+                    <p innerHTML={message}></p>
+                </Modal>
+            ), mount);
+        });
+
+        return activeModalPromise;
+    })();
+}
+
 /**
  * Utility to show a confirmation modal.
  */
-export async function showConfirmModal(title: string, message: string): Promise<boolean> {
-    if (activeModalPromise) await activeModalPromise;
+export async function showConfirmModal(
+    title: string,
+    message: string,
+    options?: ConfirmModalOptions
+): Promise<boolean> {
+    return openChoiceModal<boolean>(
+        title,
+        message,
+        false,
+        options?.confirmText || 'Confirm',
+        options?.cancelText || 'Cancel',
+        true,
+        false
+    );
+}
 
-    activeModalPromise = new Promise((resolve) => {
-        const mount = document.createElement('div');
-        document.body.appendChild(mount);
-
-        const [isOpen, setIsOpen] = createSignal(true);
-
-        const close = (result: boolean) => {
-            setIsOpen(false);
-            setTimeout(() => {
-                unmount();
-                mount.remove();
-                activeModalPromise = null;
-                resolve(result);
-            }, 400); // Allow time for exit animation
-        };
-
-        const unmount = render(() => (
-            <Modal
-                title={title}
-                isOpen={isOpen()}
-                onClose={() => close(false)}
-                maxWidth="500px"
-                footer={
-                    <>
-                        <button
-                            type="button"
-                            class="btn-cancel secondary"
-                            onClick={() => close(false)}
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            class="btn-confirm primary"
-                            onClick={() => close(true)}
-                        >
-                            Confirm
-                        </button>
-                    </>
-                }
-            >
-                <p innerHTML={message}></p>
-            </Modal>
-        ), mount);
-    });
-
-    return activeModalPromise;
+/**
+ * Utility to show a Yes/No modal where dismissing returns null.
+ */
+export async function showYesNoModal(title: string, message: string): Promise<boolean | null> {
+    return openChoiceModal<boolean | null>(
+        title,
+        message,
+        null,
+        'Yes',
+        'No',
+        true,
+        false
+    );
 }
 
 /**
@@ -171,94 +216,6 @@ export async function showPasswordModal(title: string, message: string): Promise
                     onKeyDown={e => e.key === 'Enter' && close(password())}
                     autofocus
                 />
-            </Modal>
-        ), mount);
-    });
-
-    return activeModalPromise;
-}
-
-/**
- * Utility to show a change password modal.
- */
-export async function showChangePasswordModal(userEmail?: string): Promise<{ currentPassword: string; newPassword: string } | null> {
-    if (activeModalPromise) await activeModalPromise;
-
-    activeModalPromise = new Promise((resolve) => {
-        const mount = document.createElement('div');
-        document.body.appendChild(mount);
-
-        const [isOpen, setIsOpen] = createSignal(true);
-        const [currentPassword, setCurrentPassword] = createSignal("");
-        const [newPassword, setNewPassword] = createSignal("");
-        const [isResetting, setIsResetting] = createSignal(false);
-
-        const close = (result: any) => {
-            setIsOpen(false);
-            setTimeout(() => {
-                unmount();
-                mount.remove();
-                activeModalPromise = null;
-                resolve(result);
-            }, 400);
-        };
-
-        const handleForgot = async () => {
-            if (!userEmail) return;
-            setIsResetting(true);
-            try {
-                await apiRequest('POST', '/api/auth/reset-password-request', { email: userEmail });
-                await showAlertModal('Reset Sent', 'A password reset link has been sent to your email.');
-                close(null);
-            } catch (e: any) {
-                await showAlertModal('Error', 'Failed to send reset link: ' + e.message);
-            } finally {
-                setIsResetting(false);
-            }
-        };
-
-        const unmount = render(() => (
-            <Modal
-                title="Change Password"
-                isOpen={isOpen()}
-                onClose={() => close(null)}
-                footer={
-                    <div class="btn-group full-width" style={{ gap: '1rem', display: 'flex' }}>
-                        <GlassButtonSmall
-                            class="btn-cancel secondary"
-                            style={{ flex: 1 }}
-                            borderRadius={16}
-                            tintOpacity={0.1}
-                            onClick={() => close(null)}
-                        >
-                            Cancel
-                        </GlassButtonSmall>
-                        <GlassButtonSmall
-                            class="btn-confirm primary"
-                            style={{ flex: 1 }}
-                            borderRadius={16}
-                            tintOpacity={0.2}
-                            onClick={() => close({ currentPassword: currentPassword(), newPassword: newPassword() })}
-                        >
-                            Change Password
-                        </GlassButtonSmall>
-                    </div>
-                }
-            >
-                <p>Please enter your current password and a new password.</p>
-                <div class="modern-form">
-                    <label>Current Password
-                        <input type="password" value={currentPassword()} onInput={e => setCurrentPassword(e.currentTarget.value)} autofocus />
-                    </label>
-                    <div style={{ "text-align": "right", "margin-top": "-0.5rem", "margin-bottom": "1rem" }}>
-                        <a href="javascript:void(0)" class="small-text underline" onClick={handleForgot} style={{ opacity: isResetting() ? 0.5 : 1 }}>
-                            {isResetting() ? 'Sending...' : 'Forgot Password?'}
-                        </a>
-                    </div>
-                    <label>New Password
-                        <input type="password" value={newPassword()} onInput={e => setNewPassword(e.currentTarget.value)} />
-                    </label>
-                </div>
             </Modal>
         ), mount);
     });

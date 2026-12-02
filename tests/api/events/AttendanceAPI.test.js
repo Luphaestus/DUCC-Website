@@ -231,6 +231,28 @@ describe('api/events/AttendanceAPI', () => {
             expect(JSON.parse(res.body).message).toMatch(/No coach/i);
         });
 
+        test('Instructors can join canceled events and choose to uncancel or keep canceled', async () => {
+            await world.createEvent('CanceledCoachEvent', { is_canceled: 1 });
+            const eventId = world.data.events['CanceledCoachEvent'];
+            await world.createUser('coach_rejoin', { is_instructor: 1, filled_legal_info: 1, is_member: 1 });
+
+            // Join without uncanceling
+            const resKeepCanceled = await world.as('coach_rejoin').post(`/api/event/${eventId}/attend`, { uncancel: false });
+            expect(resKeepCanceled.statusCode).toBe(201);
+            let event = await world.db.get('SELECT is_canceled FROM events WHERE id = ?', [eventId]);
+            expect(event.is_canceled).toBe(1);
+
+            // Coach can leave canceled event
+            const resLeaveCanceled = await world.as('coach_rejoin').post(`/api/event/${eventId}/leave`);
+            expect(resLeaveCanceled.statusCode).toBe(200);
+
+            // Rejoin and uncancel
+            const resUncancel = await world.as('coach_rejoin').post(`/api/event/${eventId}/attend`, { uncancel: true });
+            expect(resUncancel.statusCode).toBe(201);
+            event = await world.db.get('SELECT is_canceled FROM events WHERE id = ?', [eventId]);
+            expect(event.is_canceled).toBe(0);
+        });
+
         test('Instructors can join events solo', async () => {
             await world.createEvent('EmptyEvent');
             await world.createUser('coach_alone', { is_instructor: 1, filled_legal_info: 1, is_member: 1 });

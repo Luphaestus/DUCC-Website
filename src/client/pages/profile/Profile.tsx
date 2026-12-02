@@ -5,7 +5,14 @@ import { useAuth } from "@/stores/auth";
 import { useNotifications } from "@/stores/notifications";
 import Modal from "@/components/Modal";
 import UploadWidget from "@/components/UploadWidget";
-import { showConfirmModal, showPasswordModal, showChangePasswordModal } from "@/utils/modal";
+import { showConfirmModal, showPasswordModal } from "@/utils/modal";
+import { createFormErrors } from "@/components/auth/AuthCard";
+import {
+    PasswordFields,
+    PasswordVisibilityToggle,
+    createPasswordReveal,
+    validatePasswordPair
+} from "@/components/auth/PasswordFields";
 import { smartDateAdjust } from "@/utils/utils";
 import {
     LoginEvent,
@@ -519,6 +526,74 @@ function SettingsPanelsSection() {
         await refreshPushState();
     };
 
+    const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = createSignal(false);
+    const [currentPassword, setCurrentPassword] = createSignal("");
+    const currentPwReveal = createPasswordReveal(currentPassword);
+    const [showCurrentPassword, setShowCurrentPassword] = createSignal(false);
+    const [newPassword, setNewPassword] = createSignal("");
+    const [confirmNewPassword, setConfirmNewPassword] = createSignal("");
+    const [isChangingPassword, setIsChangingPassword] = createSignal(false);
+    const [isSendingReset, setIsSendingReset] = createSignal(false);
+    const {
+        errors: pwErrors,
+        shaking: pwShaking,
+        triggerError: triggerPwError,
+        clearError: clearPwError
+    } = createFormErrors();
+
+    const closeChangePasswordModal = () => {
+        setIsChangePasswordModalOpen(false);
+        setCurrentPassword("");
+        setShowCurrentPassword(false);
+        setNewPassword("");
+        setConfirmNewPassword("");
+    };
+
+    const handleChangePasswordSubmit = async (e: Event) => {
+        e.preventDefault();
+        const validationErrors = validatePasswordPair(newPassword(), confirmNewPassword());
+        if (!currentPassword()) {
+            validationErrors.currentPassword = "Current password is required";
+        }
+        if (Object.keys(validationErrors).length > 0) {
+            triggerPwError(validationErrors);
+            return;
+        }
+
+        setIsChangingPassword(true);
+        try {
+            await apiRequest("POST", "/api/auth/change-password", {
+                currentPassword: currentPassword(),
+                newPassword: newPassword()
+            });
+            notify("Success", "Password changed.", "success");
+            closeChangePasswordModal();
+        } catch (err: any) {
+            if (err.errors?.password) {
+                triggerPwError({ password: err.errors.password });
+            } else {
+                triggerPwError({ currentPassword: err.message || "Failed to change password." });
+            }
+        } finally {
+            setIsChangingPassword(false);
+        }
+    };
+
+    const handleForgotPasswordInModal = async () => {
+        const email = profile()?.email;
+        if (!email || isSendingReset()) return;
+        setIsSendingReset(true);
+        try {
+            await apiRequest("POST", "/api/auth/reset-password-request", { email });
+            closeChangePasswordModal();
+            notify("Success", "A password reset link has been sent to your email.", "success");
+        } catch (err: any) {
+            notify("Error", err.message || "Failed to send reset link.", "error");
+        } finally {
+            setIsSendingReset(false);
+        }
+    };
+
     const [isTOTPModalOpen, setIsTOTPModalOpen] = createSignal(false);
     const [totpSetup, setTOTPSetup] = createSignal<{ qrCodeData: string; secret: string } | null>(null);
 
@@ -755,17 +830,7 @@ function SettingsPanelsSection() {
                     totpEnabled={!!profile()?.totp_enabled}
                     email2FAEnabled={!!profile()?.email_2fa_enabled}
                     passkeyCount={passkeys()?.length || 0}
-                    onChangePassword={async () => {
-                        const passwords = await showChangePasswordModal(profile()?.email);
-                        if (passwords) {
-                            try {
-                                await apiRequest("POST", "/api/auth/change-password", passwords);
-                                notify("Success", "Password changed.", "success");
-                            } catch (err: any) {
-                                notify("Error", err.message || "Failed to change password.", "error");
-                            }
-                        }
-                    }}
+                    onChangePassword={() => setIsChangePasswordModalOpen(true)}
                     onSetupTOTP={handleSetupTOTP}
                     onDisableTOTP={handleDisableTOTP}
                     onToggleEmail2FA={handleToggleEmail2FA}
@@ -812,6 +877,100 @@ function SettingsPanelsSection() {
                     onUnsubscribe={handleUnsubscribe}
                 />
             </section>
+
+            <Modal isOpen={isChangePasswordModalOpen()} title="Change Password" onClose={closeChangePasswordModal}>
+                <form onSubmit={handleChangePasswordSubmit} class="modern-form">
+                    <div class="modern-form-group" style={{ "margin-bottom": "0.5rem" }}>
+                        <label for="current-password">Current Password</label>
+                        <div
+                            class="glass-input-group"
+                            classList={{ "is-invalid": !!pwErrors().currentPassword, shaking: pwShaking().currentPassword }}
+                            style={{ position: "relative" }}
+                        >
+                            <div class="icon">
+                                <FaSolidKey />
+                            </div>
+                            <input
+                                id="current-password"
+                                type={currentPwReveal.visible() || currentPwReveal.isMorphing() ? "text" : "password"}
+                                autocomplete="current-password"
+                                placeholder="••••••••"
+                                value={currentPwReveal.isMorphing() ? currentPwReveal.displayValue() : currentPassword()}
+                                readOnly={currentPwReveal.isMorphing()}
+                                onInput={(e) => {
+                                    if (!currentPwReveal.isMorphing()) {
+                                        clearPwError("currentPassword");
+                                        setCurrentPassword(e.currentTarget.value);
+                                    }
+                                }}
+                                autofocus
+                                required
+                            />
+                            <PasswordVisibilityToggle
+                                visible={currentPwReveal.visible()}
+                                onToggle={currentPwReveal.toggle}
+                            />
+                        </div>
+                        <div
+                            style={{
+                                display: "flex",
+                                "justify-content": "space-between",
+                                "align-items": "center",
+                                "margin-top": "0.45rem",
+                            }}
+                        >
+                            <span>
+                                <Show when={pwErrors().currentPassword}>
+                                    <small class="error-text" style={{ margin: 0 }}>{pwErrors().currentPassword}</small>
+                                </Show>
+                            </span>
+                            <a
+                                href="javascript:void(0)"
+                                class="small-text underline"
+                                onClick={handleForgotPasswordInModal}
+                                style={{
+                                    opacity: isSendingReset() ? 0.5 : 1,
+                                    "font-size": "0.8rem",
+                                    "margin-left": "auto",
+                                }}
+                            >
+                                {isSendingReset() ? "Sending..." : "Forgot Password?"}
+                            </a>
+                        </div>
+                    </div>
+
+                    <hr style={{ border: "none", "border-top": "1px solid rgba(255, 255, 255, 0.08)", margin: "1.25rem 0" }} />
+
+                    <PasswordFields
+                        passwordId="settings-new-password"
+                        confirmId="settings-confirm-password"
+                        passwordLabel="New Password"
+                        password={newPassword()}
+                        confirmPassword={confirmNewPassword()}
+                        passwordError={pwErrors().password}
+                        confirmError={pwErrors().confirmPassword}
+                        passwordShaking={pwShaking().password}
+                        confirmShaking={pwShaking().confirmPassword}
+                        onPasswordInput={(val) => {
+                            clearPwError("password");
+                            setNewPassword(val);
+                        }}
+                        onConfirmInput={(val) => {
+                            clearPwError("confirmPassword");
+                            setConfirmNewPassword(val);
+                        }}
+                    />
+
+                    <div class="form-actions" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem;">
+                        <button type="button" class="secondary" onClick={closeChangePasswordModal} disabled={isChangingPassword()}>
+                            Cancel
+                        </button>
+                        <button type="submit" class="primary" disabled={isChangingPassword()}>
+                            {isChangingPassword() ? "Updating..." : "Change Password"}
+                        </button>
+                    </div>
+                </form>
+            </Modal>
 
             <Modal isOpen={isTOTPModalOpen()} title="Setup TOTP" onClose={() => setIsTOTPModalOpen(false)}>
                 <div class="totp-setup-flow">

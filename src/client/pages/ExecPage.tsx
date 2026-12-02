@@ -66,34 +66,37 @@ export default function ExecPage() {
         const data = execData();
         if (!data || !Array.isArray(data.past)) return [];
 
-        // Group by committee (defined by the President)
-        const groups: { president: ExecMember, members: ExecMember[], term: string }[] = [];
+        const yearMap = new Map<string, { sortKey: number; term: string; members: ExecMember[] }>();
 
-        // Find all presidents in past data
-        const presidents = data.past.filter(m => m.role_name === 'President').sort((a, b) => {
-            return new Date(b.term_end).getTime() - new Date(a.term_end).getTime();
-        });
+        for (const m of data.past) {
+            const startYear = m.term_start ? String(m.term_start).slice(0, 4) : '';
+            const endYear = m.term_end ? String(m.term_end).slice(0, 4) : '';
+            const term = startYear && endYear && startYear !== endYear
+                ? `${startYear}/${endYear}`
+                : endYear || startYear || 'Unknown';
+            const sortKey = Number(endYear || startYear || 0);
 
-        presidents.forEach(pres => {
-            const presEndDate = new Date(pres.term_end).getTime();
-            const presStartDate = pres.term_start ? new Date(pres.term_start).getTime() : 0;
+            if (!yearMap.has(term)) {
+                yearMap.set(term, { sortKey, term, members: [] });
+            }
+            yearMap.get(term)!.members.push(m);
+        }
 
-            // Members who served under this president (approximate by overlapping term_end)
-            const members = data.past.filter(m => {
-                if (m.id === pres.id) return false;
-                const mEndDate = new Date(m.term_end).getTime();
-                // If they ended on the same day as the president, they are likely in that committee
-                return Math.abs(mEndDate - presEndDate) < (1000 * 60 * 60 * 24 * 7); // 1 week tolerance
-            }).sort((a, b) => (a.display_order || 99) - (b.display_order || 99));
+        return Array.from(yearMap.values())
+            .sort((a, b) => b.sortKey - a.sortKey)
+            .map(({ term, members }) => {
+                const sorted = [...members].sort((a, b) => (a.display_order || 99) - (b.display_order || 99));
+                const head =
+                    sorted.find(m => m.role_name === 'President' || m.role_name === 'Captain') ||
+                    sorted[0];
+                const rest = sorted.filter(m => m.id !== head.id);
 
-            groups.push({
-                president: pres,
-                members: members,
-                term: `${pres.term_start?.split('-')[0] || ''}/${pres.term_end?.split('-')[0] || ''}`
+                return {
+                    president: head,
+                    members: rest,
+                    term
+                };
             });
-        });
-
-        return groups;
     });
 
     const handleDeleteMember = async (id: number) => {

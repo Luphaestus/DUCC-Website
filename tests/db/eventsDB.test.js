@@ -36,6 +36,31 @@ describe('db/eventsDB', () => {
         expect(eventRes.getData().title).toBe('Test Event');
     });
 
+    test('createEvent and updateEvent support custom status strings and visibility', async () => {
+        const start = new Date(Date.now() + 3600000).toISOString();
+        const end = new Date(Date.now() + 7200000).toISOString();
+        const createRes = await EventsDB.createEvent(world.db, {
+            title: 'Custom Status Event',
+            start,
+            end,
+            difficulty_level: 1,
+            upfront_cost: 0,
+            status: 'High Water'
+        });
+        expect(createRes.getStatus()).toBe(201);
+        const eventId = createRes.getData().id;
+
+        const updateRes = await EventsDB.updateEvent(world.db, eventId, { status: 'Tentative', is_canceled: true });
+        expect(updateRes.getStatus()).toBe(200);
+
+        const updated = (await EventsDB.getEventByIdAdmin(world.db, eventId)).getData();
+        expect(updated.status).toBe('Tentative');
+        expect(updated.is_canceled).toBe(1);
+
+        const rangeRes = await EventsDB.get_events_in_range(world.db, new Date(Date.now() - 3600000), new Date(Date.now() + 86400000), null);
+        expect(rangeRes.getData().some((e) => e.id === eventId)).toBe(true);
+    });
+
     /** Test cancelEvent refunds. */
     test('cancelEvent automatically refunds transactions and restores free sessions', async () => {
         await world.createUser('user', { is_member: 0, free_sessions: 1 });

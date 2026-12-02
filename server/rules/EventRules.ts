@@ -47,7 +47,7 @@ export default class EventRules {
             return new statusObject(400, 'Signup is not required for this event');
         }
 
-        if (event.is_canceled) return new statusObject(400, 'Event is canceled');
+        if (event.is_canceled && !user.is_instructor) return new statusObject(400, 'Event is canceled');
 
         const now = new Date();
         if (now >= new Date(event.end)) return new statusObject(400, 'Event has ended');

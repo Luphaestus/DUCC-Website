@@ -296,6 +296,8 @@ export default function CalendarWidget(props: CalendarWidgetProps) {
         return processed;
     };
 
+    const statusClass = (status?: string) => `status-${(status || 'confirmed').toLowerCase().replace(/[^a-z0-9_-]/g, '-')}`;
+
     const getEventStyle = (event: CalendarEvent, col = 0, total = 1, localStart?: Date, localEnd?: Date) => {
         const start = localStart || new Date(event.start);
         const end = localEnd || new Date(event.end);
@@ -544,7 +546,7 @@ export default function CalendarWidget(props: CalendarWidgetProps) {
 
                                                     return (
                                                         <div
-                                                            class={`calendar-event status-${event.status}`}
+                                                            class={`calendar-event ${statusClass(event.status)}`}
                                                             classList={{ 'is-dragging': isDragging, 'canceled': event.is_canceled, 'past': new Date(event.end) < now() }}
                                                             style={style}
                                                             onMouseDown={(e) => handleEventMouseDown(e, event)}
@@ -607,7 +609,7 @@ export default function CalendarWidget(props: CalendarWidgetProps) {
                                             <For each={events()?.filter(e => new Date(e.start).toDateString() === day.toDateString())}>
                                                 {(e) => (
                                                     <div
-                                                        class={`event-bar status-${e.status}`}
+                                                        class={`event-bar ${statusClass(e.status)}`}
                                                         classList={{ 'canceled': e.is_canceled }}
                                                         title={e.title}
                                                         onClick={(ev) => {

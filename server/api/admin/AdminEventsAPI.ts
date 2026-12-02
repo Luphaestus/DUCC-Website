@@ -509,6 +509,21 @@ export default class AdminEvents {
         });
 
         /**
+         * Uncancel an event.
+         */
+        this.app.post('/api/admin/event/:id/uncancel', { preHandler: [check('perm:event.write.all | perm:event.manage.all | perm:event.write.scoped | perm:event.manage.scoped')] }, async (request: any, reply: FastifyReply) => {
+            if (!await Permissions.canManageEvent(this.db, request.user.id, parseInt(request.params.id))) {
+                return reply.status(403).send({ message: 'Not authorized for this event' });
+            }
+            const result = await EventsDB.setEventCancellation(this.db, parseInt(request.params.id), false);
+            if (!result.isError()) {
+                const EventHub = (await import('../../misc/EventHub.js')).default;
+                EventHub.broadcast('event_update', { action: 'updated', eventId: request.params.id });
+            }
+            return result.getResponse(reply);
+        });
+
+        /**
          * Delete an event from the database.
          */
         this.app.delete('/api/admin/event/:id', { preHandler: [check('perm:event.delete | perm:event.manage.all | perm:event.manage.scoped')] }, async (request: any, reply: FastifyReply) => {

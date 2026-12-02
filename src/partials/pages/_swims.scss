@@ -1,5 +1,56 @@
 @use "../mixins" as *;
 
+/* Toggle Switch */
+.swims-toggle-container {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 3rem;
+    position: relative;
+    z-index: 5;
+
+    .toggle-wrapper {
+        @include liquid-glass(0.25rem, var(--border-radius-pill));
+        display: flex;
+        position: relative;
+
+        button {
+            background: transparent;
+            border: none;
+            padding: 0.5rem 1.5rem;
+            color: var(--pico-muted-color);
+            font-weight: 600;
+            z-index: 2;
+            transition: color 0.2s ease;
+            box-shadow: none;
+
+            &.active {
+                color: white;
+            }
+
+            &:hover:not(.active) {
+                color: var(--pico-color);
+            }
+        }
+
+        .toggle-bg {
+            position: absolute;
+            top: 0.25rem;
+            left: 0.25rem;
+            height: calc(100% - 0.5rem);
+            width: calc(50% - 0.25rem);
+            background: var(--pico-primary);
+            border-radius: var(--border-radius-pill);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        &[data-state="alltime"] .toggle-bg {
+            transform: translateX(100%);
+        }
+    }
+}
+
 #swims-view {
     width: 100%;
     padding: 2rem;
@@ -22,57 +73,6 @@
         h1 {
             text-align: center;
             justify-content: center;
-        }
-    }
-
-    /* Toggle Switch */
-    .swims-toggle-container {
-        display: flex;
-        justify-content: center;
-        margin-bottom: 3rem;
-        position: relative;
-        z-index: 5;
-
-        .toggle-wrapper {
-            @include liquid-glass(0.25rem, var(--border-radius-pill));
-            display: flex;
-            position: relative;
-
-            button {
-                background: transparent;
-                border: none;
-                padding: 0.5rem 1.5rem;
-                color: var(--pico-muted-color);
-                font-weight: 600;
-                z-index: 2;
-                transition: color 0.2s ease;
-                box-shadow: none;
-
-                &.active {
-                    color: white;
-                }
-
-                &:hover:not(.active) {
-                    color: var(--pico-color);
-                }
-            }
-
-            .toggle-bg {
-                position: absolute;
-                top: 0.25rem;
-                left: 0.25rem;
-                height: calc(100% - 0.5rem);
-                width: calc(50% - 0.25rem);
-                background: var(--pico-primary);
-                border-radius: var(--border-radius-pill);
-                transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-                z-index: 1;
-                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-            }
-
-            &[data-state="alltime"] .toggle-bg {
-                transform: translateX(100%);
-            }
         }
     }
 

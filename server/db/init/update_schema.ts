@@ -12,7 +12,7 @@ import Logger from '../../misc/Logger.js';
         try {
             await db.run(`
                 ALTER TABLE events 
-                ADD COLUMN status ENUM('confirmed', 'pending', 'scheduled') NOT NULL DEFAULT 'confirmed'
+                ADD COLUMN status VARCHAR(100) NOT NULL DEFAULT 'confirmed'
             `);
             Logger.info('Added status column to events table.');
         } catch (e: any) {
