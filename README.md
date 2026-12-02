@@ -1,12 +1,12 @@
 # DUCC Website
 
 ## Technical Stack
-- Node.js / Express.js
-- SQLite
-- Passport.js
+- Node.js / TypeScript
+- Fastify / MySQL
+- SolidJS / Vite
 - SASS / PicoCSS
 - Docker / Caddy
-- Jest
+- Vitest
 
 ## Installation
 ```bash
@@ -16,7 +16,7 @@ npm run db:init
 
 ## Commands
 - `npm run dev`: Vite watch build and Nodemon server (run `npm run dev:seed` first to populate sample data).
-- `npm test`: Executes Jest test suite (initializes database.test.db).
+- `npm test`: Executes the Vitest suite against the MySQL test database.
 - `npm run sass:build`: Compiles SASS to public directory.
 - `npm run apidoc`: Generates the API documentation html file from the openapi.json file.
 
@@ -113,13 +113,14 @@ Deployment requires a `.env.deploy` file containing `SERVER_IP`, `SERVER_PASSWOR
 - `-h, --help`: Displays usage information.
 
 ## Directory Structure
-- `public/`: Frontend assets and client-side logic.
-  - `js/widgets/`: Reusable UI components.
-  - `js/pages/`: Page-specific logic.
-- `server/`: Express application and API routes.
-- `server/db/`: SQLite drivers and initialization scripts.
-- `src/`: SASS partials.
-- `tests/`: Integration and unit tests.
+- `src/client/`: SolidJS application, components, pages, state, and utilities.
+- `src/partials/` and `src/theme/`: Sass components and theme definitions.
+- `public/`: Static assets served by the backend.
+- `server/api/`: Fastify route modules, grouped by domain and access area.
+- `server/db/`: Domain database modules plus schema, migrations, and seed data.
+- `server/misc/`: Shared server utilities and background jobs.
+- `server/emails/`: Email providers, templates, and delivery helpers.
+- `tests/`: API, database, rules, and client tests.
 - `Caddyfile`: Reverse proxy and TLS configuration.
 - `Dockerfile`: Container image definition.
 - `docker-compose.yml`: Service definitions.

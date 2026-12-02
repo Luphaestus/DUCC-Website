@@ -64,9 +64,8 @@ export default class QuotesAPI {
                 return reply.status(403).send({ message: 'Only members can access quote data.' });
             }
 
-            // Simplified user list for dropdown
             try {
-                const users = await this.db.all('SELECT id, first_name, last_name FROM users ORDER BY first_name ASC');
+                const users = await QuotesDB.getQuoteUsers(this.db);
                 return reply.status(200).send(users);
             } catch (e) {
                 return reply.status(500).send({ message: 'Database error' });
@@ -76,13 +75,7 @@ export default class QuotesAPI {
         /** Get a random public quote. */
         this.app.get('/api/quotes/random', async (request: FastifyRequest, reply: FastifyReply) => {
             try {
-                const quote = await this.db.get(`
-                    SELECT q.*, u.first_name as quoted_first_name, u.last_name as quoted_last_name
-                    FROM quotes q
-                    LEFT JOIN users u ON q.quoted_user_id = u.id
-                    WHERE q.visibility = 'public'
-                    ORDER BY RAND() LIMIT 1
-                `);
+                const quote = await QuotesDB.getRandomPublicQuote(this.db);
                 if (!quote) return reply.status(404).send({ message: 'No quotes found.' });
                 return reply.status(200).send(quote);
             } catch (e) {

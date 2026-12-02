@@ -29,6 +29,13 @@ interface ExecMemberData {
 }
 
 export default class ExecDB extends BaseDB {
+    static async getCurrentExecMember(db: DatabaseWrapper, userId: number | string): Promise<{ id: number } | undefined> {
+        return db.get(
+            'SELECT id FROM exec_committee WHERE user_id = ? AND is_current = 1',
+            [userId]
+        );
+    }
+
     /**
      * Get the current executive committee members.
      * @param {boolean} includeHidden - If true, returns hidden members too (for admin).

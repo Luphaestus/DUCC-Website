@@ -20,6 +20,20 @@ interface GetQuotesOptions {
 }
 
 export default class QuotesDB extends BaseDB {
+    static async getQuoteUsers(db: DatabaseWrapper): Promise<any[]> {
+        return db.all('SELECT id, first_name, last_name FROM users ORDER BY first_name ASC');
+    }
+
+    static async getRandomPublicQuote(db: DatabaseWrapper): Promise<any | undefined> {
+        return db.get(`
+            SELECT q.*, u.first_name as quoted_first_name, u.last_name as quoted_last_name
+            FROM quotes q
+            LEFT JOIN users u ON q.quoted_user_id = u.id
+            WHERE q.visibility = 'public'
+            ORDER BY RAND() LIMIT 1
+        `);
+    }
+
     /**
      * Fetch quotes with filtering and visibility rules.
      */

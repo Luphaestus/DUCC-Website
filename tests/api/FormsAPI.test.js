@@ -172,4 +172,69 @@ describe('api/FormsAPI', () => {
             expect(res.statusCode).toBe(200); // Should succeed
         });
     });
+
+    describe('Form access controls', () => {
+        test('users cannot view or submit a form restricted to another role', async () => {
+            const restrictedRoleId = await world.createRole('RestrictedFormReader');
+            await world.createUser('restrictedMember', {}, ['RestrictedFormReader']);
+            const formResult = await world.db.run(
+                'INSERT INTO forms (title, is_global, allow_multiple_responses) VALUES (?, 1, 1)',
+                ['Restricted form']
+            );
+            await world.db.run(
+                'INSERT INTO form_visibility_roles (form_id, role_id) VALUES (?, ?)',
+                [formResult.lastID, restrictedRoleId]
+            );
+            await world.db.run(
+                'INSERT INTO form_questions (form_id, type, prompt) VALUES (?, ?, ?)',
+                [formResult.lastID, 'text', 'Restricted question']
+            );
+
+            const viewResponse = await world.as('member').get(`/api/forms/${formResult.lastID}`);
+            const submitResponse = await world.as('member').post(
+                `/api/forms/${formResult.lastID}/submit`,
+                { answers: {} }
+            );
+
+            expect(viewResponse.statusCode).toBe(404);
+            expect(submitResponse.statusCode).toBe(404);
+
+            const allowedViewResponse = await world.as('restrictedMember').get(`/api/forms/${formResult.lastID}`);
+            const allowedSubmitResponse = await world.as('restrictedMember').post(
+                `/api/forms/${formResult.lastID}/submit`,
+                { answers: {} }
+            );
+            expect(allowedViewResponse.statusCode).toBe(200);
+            expect(allowedSubmitResponse.statusCode).toBe(200);
+
+            const submissions = await world.db.get(
+                'SELECT COUNT(*) AS count FROM form_submissions WHERE form_id = ?',
+                [formResult.lastID]
+            );
+            expect(submissions.count).toBe(0);
+        });
+
+        test('submission rejects question IDs belonging to another form', async () => {
+            const formResult = await world.db.run(
+                'INSERT INTO forms (title, is_global, allow_multiple_responses) VALUES (?, 1, 1)',
+                ['Visible form']
+            );
+            const otherFormResult = await world.db.run(
+                'INSERT INTO forms (title, is_global, allow_multiple_responses) VALUES (?, 1, 1)',
+                ['Other visible form']
+            );
+            const questionResult = await world.db.run(
+                'INSERT INTO form_questions (form_id, type, prompt) VALUES (?, ?, ?)',
+                [otherFormResult.lastID, 'text', 'Other form question']
+            );
+
+            const response = await world.as('member').post(
+                `/api/forms/${formResult.lastID}/submit`,
+                { answers: { [questionResult.lastID]: 'unexpected' } }
+            );
+
+            expect(response.statusCode).toBe(400);
+            expect(JSON.parse(response.body).error).toMatch(/do not belong to this form/i);
+        });
+    });
 });

@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { DatabaseWrapper } from '../db/db.js';
+import FormsDB from '../db/formsDB.js';
 import checkAuthentication from '../misc/authentication.js';
 import Logger from '../misc/Logger.js';
 import { Permissions } from '../misc/permissions.js';
@@ -420,7 +421,7 @@ export default class FormsAPI {
         // Get Form for Viewing/Submitting
         this.app.get('/api/forms/:id', { preHandler: [checkAuthentication()] }, async (req: any, reply) => {
             try {
-                const form = await this.db.get('SELECT id, title, description, is_global, event_id, expires_at, allow_multiple_responses FROM forms WHERE id = ?', [req.params.id]);
+                const form = await FormsDB.getVisibleForm(this.db, req.params.id, req.user.id);
                 if (!form) return reply.status(404).send({ error: 'Form not found' });
 
                 const isClosed = form.expires_at && new Date(form.expires_at) < new Date();
@@ -527,15 +528,24 @@ export default class FormsAPI {
         this.app.post('/api/forms/:id/submit', { preHandler: [checkAuthentication()] }, async (req: any, reply) => {
             const formId = req.params.id;
             const userId = req.user.id;
-            const { answers } = req.body; // { question_id: value }
+            const answers = req.body?.answers;
 
             try {
-                // Check if form is closed
-                const form = await this.db.get('SELECT expires_at, allow_multiple_responses FROM forms WHERE id = ?', [formId]);
+                if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
+                    return reply.status(400).send({ error: 'Answers must be an object keyed by question ID.' });
+                }
+
+                const form = await FormsDB.getVisibleForm(this.db, formId, userId);
                 if (!form) return reply.status(404).send({ error: 'Form not found.' });
 
                 if (form.expires_at && new Date(form.expires_at) < new Date()) {
                     return reply.status(403).send({ error: 'This form is now closed for submissions.' });
+                }
+
+                const questionIds = await FormsDB.getQuestionIds(this.db, formId);
+                const validQuestionIds = new Set(questionIds.map(question => String(question.id)));
+                if (Object.keys(answers).some(questionId => !validQuestionIds.has(questionId))) {
+                    return reply.status(400).send({ error: 'One or more questions do not belong to this form.' });
                 }
 
                 // Check if user has already submitted and if multiple responses are allowed

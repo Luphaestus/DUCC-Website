@@ -29,6 +29,10 @@ function splitAmount(amount: number, count: number): number[] {
 }
 
 export default class ExpensesDB extends BaseDB {
+    static async getExpenseById(db: DatabaseWrapper, id: number | string): Promise<any | undefined> {
+        return db.get('SELECT * FROM event_expenses WHERE id = ?', [id]);
+    }
+
     /**
      * Create a new expense.
      */

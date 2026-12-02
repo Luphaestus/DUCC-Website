@@ -76,7 +76,7 @@ export default class ExpensesAPI {
             const id = request.params.id;
             const userId = request.user.id;
 
-            const expense = await this.db.get('SELECT * FROM event_expenses WHERE id = ?', [id]);
+            const expense = await ExpensesDB.getExpenseById(this.db, id);
             if (!expense) return reply.status(404).send({ message: 'Expense not found.' });
 
             if (expense.user_id !== userId) {
@@ -99,7 +99,7 @@ export default class ExpensesAPI {
             const id = request.params.id;
             const userId = request.user.id;
 
-            const expense = await this.db.get('SELECT * FROM event_expenses WHERE id = ?', [id]);
+            const expense = await ExpensesDB.getExpenseById(this.db, id);
             if (!expense) return reply.status(404).send({ message: 'Expense not found.' });
 
             if (expense.user_id !== userId) {

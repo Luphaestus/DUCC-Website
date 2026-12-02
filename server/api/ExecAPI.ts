@@ -55,7 +55,7 @@ export default class ExecAPI {
 
             try {
                 // Find the active exec committee entry for the current user
-                const execEntry = await this.db.get('SELECT id FROM exec_committee WHERE user_id = ? AND is_current = 1', [userId]);
+                const execEntry = await ExecDB.getCurrentExecMember(this.db, userId);
 
                 if (!execEntry) {
                     return reply.status(404).send({ message: 'No active exec entry found for this user.' });
